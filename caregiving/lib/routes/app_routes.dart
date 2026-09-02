@@ -1,16 +1,9 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import '../pages/login_page.dart';
 import '../pages/home_page.dart';
-<<<<<<< HEAD
-<<<<<<< HEAD
 import '../pages/profile_page.dart';
 import '../pages/peoples_page.dart';
-=======
->>>>>>> 50fb1c3 (Login and Home)
-=======
-import '../pages/profile_page.dart';
-import '../pages/peoples_page.dart';
->>>>>>> fa88c79 (comit 4)
+import '../pages/schedule_page.dart';
 
 /// All named route constants for the app.
 class AppRoutes {
@@ -18,16 +11,9 @@ class AppRoutes {
 
   static const String login = '/login';
   static const String home = '/home';
-<<<<<<< HEAD
-<<<<<<< HEAD
   static const String profile = '/profile';
   static const String peoples = '/peoples';
-=======
->>>>>>> 50fb1c3 (Login and Home)
-=======
-  static const String profile = '/profile';
-  static const String peoples = '/peoples';
->>>>>>> fa88c79 (comit 4)
+  static const String schedule = '/schedule';
 
   /// Route generator — pass this to [MaterialApp.onGenerateRoute].
   static Route<dynamic> generateRoute(RouteSettings settings) {
@@ -44,14 +30,39 @@ class AppRoutes {
           settings: settings,
         );
 
-<<<<<<< HEAD
-<<<<<<< HEAD
-=======
->>>>>>> fa88c79 (comit 4)
       case peoples:
         return PageRouteBuilder(
           settings: settings,
           pageBuilder: (_, a, b) => const PeoplesPage(),
+          transitionDuration: const Duration(milliseconds: 380),
+          reverseTransitionDuration: const Duration(milliseconds: 320),
+          transitionsBuilder: (_, animation, secondaryAnimation, child) {
+            final curvedAnim = CurvedAnimation(
+              parent: animation,
+              curve: Curves.easeOutCubic,
+              reverseCurve: Curves.easeInCubic,
+            );
+
+            return SlideTransition(
+              position: Tween<Offset>(
+                begin: const Offset(1.0, 0.0),
+                end: Offset.zero,
+              ).animate(curvedAnim),
+              child: FadeTransition(
+                opacity: CurvedAnimation(
+                  parent: animation,
+                  curve: const Interval(0.0, 0.7, curve: Curves.easeOut),
+                ),
+                child: child,
+              ),
+            );
+          },
+        );
+
+      case schedule:
+        return PageRouteBuilder(
+          settings: settings,
+          pageBuilder: (_, a, b) => const SchedulePage(),
           transitionDuration: const Duration(milliseconds: 380),
           reverseTransitionDuration: const Duration(milliseconds: 320),
           transitionsBuilder: (_, animation, secondaryAnimation, child) {
@@ -92,7 +103,7 @@ class AppRoutes {
 
             return SlideTransition(
               position: Tween<Offset>(
-                begin: const Offset(1.0, 0.0), // slides in smoothly from the right
+                begin: const Offset(1.0, 0.0),
                 end: Offset.zero,
               ).animate(curvedAnim),
               child: FadeTransition(
@@ -106,13 +117,7 @@ class AppRoutes {
           },
         );
 
-<<<<<<< HEAD
-=======
->>>>>>> 50fb1c3 (Login and Home)
-=======
->>>>>>> fa88c79 (comit 4)
       default:
-        // Fallback: unknown route → back to login
         return MaterialPageRoute(
           builder: (_) => Scaffold(
             body: Center(
