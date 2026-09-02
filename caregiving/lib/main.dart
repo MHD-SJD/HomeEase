@@ -21,8 +21,8 @@ class CareConnectApp extends StatelessWidget {
         fontFamily: 'Roboto',
         useMaterial3: true,
       ),
-      // Starting route
-      initialRoute: AppRoutes.login,
+      // Starting route (VeryFirst landing screen -> Continue -> Welcome screen)
+      initialRoute: AppRoutes.veryFirst,
       // All routes handled centrally
       onGenerateRoute: AppRoutes.generateRoute,
     );
