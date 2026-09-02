@@ -2,10 +2,15 @@ import 'package:flutter/material.dart';
 import '../pages/login_page.dart';
 import '../pages/home_page.dart';
 <<<<<<< HEAD
+<<<<<<< HEAD
 import '../pages/profile_page.dart';
 import '../pages/peoples_page.dart';
 =======
 >>>>>>> 50fb1c3 (Login and Home)
+=======
+import '../pages/profile_page.dart';
+import '../pages/peoples_page.dart';
+>>>>>>> fa88c79 (comit 4)
 
 /// All named route constants for the app.
 class AppRoutes {
@@ -14,10 +19,15 @@ class AppRoutes {
   static const String login = '/login';
   static const String home = '/home';
 <<<<<<< HEAD
+<<<<<<< HEAD
   static const String profile = '/profile';
   static const String peoples = '/peoples';
 =======
 >>>>>>> 50fb1c3 (Login and Home)
+=======
+  static const String profile = '/profile';
+  static const String peoples = '/peoples';
+>>>>>>> fa88c79 (comit 4)
 
   /// Route generator — pass this to [MaterialApp.onGenerateRoute].
   static Route<dynamic> generateRoute(RouteSettings settings) {
@@ -35,6 +45,9 @@ class AppRoutes {
         );
 
 <<<<<<< HEAD
+<<<<<<< HEAD
+=======
+>>>>>>> fa88c79 (comit 4)
       case peoples:
         return PageRouteBuilder(
           settings: settings,
@@ -93,8 +106,11 @@ class AppRoutes {
           },
         );
 
+<<<<<<< HEAD
 =======
 >>>>>>> 50fb1c3 (Login and Home)
+=======
+>>>>>>> fa88c79 (comit 4)
       default:
         // Fallback: unknown route → back to login
         return MaterialPageRoute(

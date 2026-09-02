@@ -1,8 +1,12 @@
 <<<<<<< HEAD
+<<<<<<< HEAD
 import 'package:flutter/material.dart';
 =======
 ﻿import 'package:flutter/material.dart';
 >>>>>>> 33c4d7e (comit 3)
+=======
+import 'package:flutter/material.dart';
+>>>>>>> fa88c79 (comit 4)
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  WaterDropNavBar — floating dark-pill bottom navigation bar
@@ -31,10 +35,14 @@ class WaterDropNavBar extends StatelessWidget {
   static const _activeIcons = [
     Icons.home_rounded,
 <<<<<<< HEAD
+<<<<<<< HEAD
     Icons.groups_rounded,
 =======
     Icons.grid_view_rounded,
 >>>>>>> 33c4d7e (comit 3)
+=======
+    Icons.groups_rounded,
+>>>>>>> fa88c79 (comit 4)
     Icons.calendar_month_rounded,
     Icons.person_rounded,
   ];
@@ -42,10 +50,14 @@ class WaterDropNavBar extends StatelessWidget {
   static const _inactiveIcons = [
     Icons.home_outlined,
 <<<<<<< HEAD
+<<<<<<< HEAD
     Icons.groups_outlined,
 =======
     Icons.grid_view_outlined,
 >>>>>>> 33c4d7e (comit 3)
+=======
+    Icons.groups_outlined,
+>>>>>>> fa88c79 (comit 4)
     Icons.calendar_month_outlined,
     Icons.person_outline_rounded,
   ];

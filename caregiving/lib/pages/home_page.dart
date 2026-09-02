@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 <<<<<<< HEAD
 <<<<<<< HEAD
 import 'package:flutter/services.dart';
+<<<<<<< HEAD
 import '../components/bottom_nav_bar.dart';
 import '../components/services_section.dart';
 import 'peoples_page.dart';
@@ -52,7 +53,13 @@ class HomePage extends StatefulWidget {
 import 'package:flutter/services.dart';
 >>>>>>> 33c4d7e (comit 3)
 import '../routes/app_routes.dart';
+=======
+>>>>>>> fa88c79 (comit 4)
 import '../components/bottom_nav_bar.dart';
+import '../components/services_section.dart';
+import 'peoples_page.dart';
+import 'schedule_page.dart';
+import 'profile_page.dart';
 
 // ─────────────────────────────────────────────
 //  Design tokens  (image-inspired light theme)
@@ -65,25 +72,6 @@ const _kText     = Color(0xFF1A3C5E);
 const _kSubtext  = Color(0xFF8FA3B1);
 const _kHeaderGreen = Color(0xFF2D6A4F); // dark forest green like the image
 
-// ─────────────────────────────────────────────
-//  Service categories data
-// ─────────────────────────────────────────────
-class _Service {
-  final IconData icon;
-  final String   label;
-  final Color    bg;
-  final Color    fg;
-  const _Service(this.icon, this.label, this.bg, this.fg);
-}
-
-const _kServices = [
-  _Service(Icons.medication_rounded,      'Medications',   Color(0xFFE8F8F8), Color(0xFF2BAAAA)),
-  _Service(Icons.event_available_rounded, 'Appointments',  Color(0xFFEEECFF), Color(0xFF6C63FF)),
-  _Service(Icons.monitor_heart_outlined,  'Health Log',    Color(0xFFFFECEF), Color(0xFFE85D7A)),
-  _Service(Icons.groups_rounded,          'Care Team',     Color(0xFFFFF4E4), Color(0xFFE09000)),
-  _Service(Icons.local_hospital_outlined, 'Emergency',     Color(0xFFFFE9E9), Color(0xFFD93025)),
-  _Service(Icons.self_improvement,        'Wellness',      Color(0xFFE9F5EC), Color(0xFF2E7D45)),
-];
 
 // ─────────────────────────────────────────────
 //  Upcoming tasks
@@ -398,29 +386,29 @@ class _HomePageState extends State<HomePage> {
   @override
   void dispose() { _ctrl.dispose(); super.dispose(); }
 
-  void _logout() =>
-      Navigator.pushReplacementNamed(context, AppRoutes.login);
-
   // ── build ────────────────────────────────────
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: _kBg,
       extendBody: true,
-      body: FadeTransition(
-        opacity: _fade,
-        child: SlideTransition(
-          position: _slide,
-          child: CustomScrollView(
-            slivers: [
-              _buildSliverHeader(),
-              SliverToBoxAdapter(child: _buildServicesSection()),
-              SliverToBoxAdapter(child: _buildStatsRow()),
-              SliverToBoxAdapter(child: _buildTasksSection()),
-              const SliverToBoxAdapter(child: SizedBox(height: 110)),
-            ],
+      body: IndexedStack(
+        index: _navIndex,
+        children: [
+          _buildHomeBody(),
+          PeoplesPage(
+            showBottomNav: false,
+            onNavigateTab: (i) => setState(() => _navIndex = i),
           ),
-        ),
+          SchedulePage(
+            showBottomNav: false,
+            onNavigateTab: (i) => setState(() => _navIndex = i),
+          ),
+          ProfilePage(
+            showBottomNav: false,
+            onNavigateTab: (i) => setState(() => _navIndex = i),
+          ),
+        ],
       ),
       bottomNavigationBar: WaterDropNavBar(
         currentIndex: _navIndex,
@@ -428,6 +416,39 @@ class _HomePageState extends State<HomePage> {
       ),
     );
   }
+
+  Widget _buildHomeBody() {
+    return FadeTransition(
+      opacity: _fade,
+      child: SlideTransition(
+        position: _slide,
+        child: CustomScrollView(
+          slivers: [
+            _buildSliverHeader(),
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.only(top: 24),
+                child: ServicesSection(
+                  onActionTap: () => setState(() => _navIndex = 1),
+                  onServiceTap: (s) {
+                    if (s.label == 'Care Team') {
+                      setState(() => _navIndex = 1);
+                    }
+                  },
+                ),
+              ),
+            ),
+            SliverToBoxAdapter(child: _buildStatsRow()),
+            SliverToBoxAdapter(child: _buildTasksSection()),
+            const SliverToBoxAdapter(child: SizedBox(height: 110)),
+          ],
+        ),
+      ),
+    );
+  }
+
+
+
 
 
   // ── Sliver hero header (image-style green header) ────────
@@ -466,9 +487,9 @@ class _HomePageState extends State<HomePage> {
                             color: Colors.white, size: 20),
                       ),
                     ),
-                    // Avatar + logout
+                    // Avatar (Navigate to Profile Tab)
                     GestureDetector(
-                      onTap: _logout,
+                      onTap: () => setState(() => _navIndex = 3),
                       child: Container(
                         width:  40,
                         height: 40,
@@ -983,27 +1004,6 @@ class TaskCard extends StatelessWidget {
     );
   }
 
-  // ── Services ─────────────────────────────────
-  Widget _buildServicesSection() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _sectionHeader('Our Services', 'See all'),
-        const SizedBox(height: 14),
-        SizedBox(
-          height: 96,
-          child: ListView.separated(
-            padding:     const EdgeInsets.symmetric(horizontal: 20),
-            scrollDirection: Axis.horizontal,
-            itemCount:   _kServices.length,
-            separatorBuilder: (_, s) => const SizedBox(width: 16),
-            itemBuilder: (_, i) => _ServiceChip(svc: _kServices[i]),
-          ),
-        ),
-        const SizedBox(height: 28),
-      ],
-    );
-  }
 
 
 
@@ -1071,79 +1071,6 @@ class TaskCard extends StatelessWidget {
 
 }
 
-// ─────────────────────────────────────────────
-//  Service chip (horizontal scroll)
-// ─────────────────────────────────────────────
-class _ServiceChip extends StatefulWidget {
-  final _Service svc;
-  const _ServiceChip({required this.svc});
-  @override
-  State<_ServiceChip> createState() => _ServiceChipState();
-}
-
-class _ServiceChipState extends State<_ServiceChip>
-    with SingleTickerProviderStateMixin {
-  late AnimationController _c;
-  @override
-  void initState() {
-    super.initState();
-    _c = AnimationController(vsync: this,
-        duration: const Duration(milliseconds: 100),
-        lowerBound: 0.93, upperBound: 1.0, value: 1.0);
-  }
-  @override
-  void dispose() { _c.dispose(); super.dispose(); }
-
-  @override
-  Widget build(BuildContext context) {
-    final s = widget.svc;
-    return GestureDetector(
-      onTapDown:   (_) => _c.reverse(),
-      onTapUp:     (_) => _c.forward(),
-      onTapCancel: ()  => _c.forward(),
-      onTap:       ()  {},
-      child: ScaleTransition(
-        scale: _c,
-        child: SizedBox(
-          width: 72,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                width:  56,
-                height: 56,
-                decoration: BoxDecoration(
-                  color:        s.bg,
-                  borderRadius: BorderRadius.circular(18),
-                  boxShadow: [
-                    BoxShadow(
-                      color:      s.fg.withValues(alpha: 0.15),
-                      blurRadius: 8,
-                      offset:     const Offset(0, 3),
-                    ),
-                  ],
-                ),
-                child: Icon(s.icon, color: s.fg, size: 26),
-              ),
-              const SizedBox(height: 7),
-              Text(
-                s.label,
-                textAlign: TextAlign.center,
-                maxLines:  1,
-                overflow:  TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color:      _kText,
-                  fontSize:   10,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
 
 // ─────────────────────────────────────────────
 //  Mini stat card
