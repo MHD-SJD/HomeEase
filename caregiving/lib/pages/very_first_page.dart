@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../routes/app_routes.dart';
 
@@ -13,7 +13,14 @@ const _kSubtext     = Color(0xFF8FA3B1);
 const _kCardBg      = Colors.white;
 
 class VeryFirstPage extends StatefulWidget {
-  const VeryFirstPage({super.key});
+  final bool isEmbedded;
+  final VoidCallback? onContinue;
+
+  const VeryFirstPage({
+    super.key,
+    this.isEmbedded = false,
+    this.onContinue,
+  });
 
   @override
   State<VeryFirstPage> createState() => _VeryFirstPageState();
@@ -48,7 +55,11 @@ class _VeryFirstPageState extends State<VeryFirstPage>
   }
 
   void _goToWelcome() {
-    Navigator.pushNamed(context, AppRoutes.welcome);
+    if (widget.onContinue != null) {
+      widget.onContinue!();
+    } else {
+      Navigator.pushNamed(context, AppRoutes.welcome);
+    }
   }
 
   @override

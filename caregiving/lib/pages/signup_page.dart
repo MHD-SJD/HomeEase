@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../routes/app_routes.dart';
-import '../components/auth_page_indicator.dart';
 
 // ─────────────────────────────────────────────
 //  Design tokens
@@ -14,7 +13,16 @@ const _kText        = Color(0xFF1A3C5E);
 const _kSubtext     = Color(0xFF8FA3B1);
 
 class SignupPage extends StatefulWidget {
-  const SignupPage({super.key});
+  final bool isEmbedded;
+  final VoidCallback? onBack;
+  final VoidCallback? onGoToLogin;
+
+  const SignupPage({
+    super.key,
+    this.isEmbedded = false,
+    this.onBack,
+    this.onGoToLogin,
+  });
 
   @override
   State<SignupPage> createState() => _SignupPageState();
@@ -294,7 +302,11 @@ class _SignupPageState extends State<SignupPage>
                             ),
                             GestureDetector(
                               onTap: () {
-                                Navigator.pushReplacementNamed(context, AppRoutes.login);
+                                if (widget.onGoToLogin != null) {
+                                  widget.onGoToLogin!();
+                                } else {
+                                  Navigator.pushReplacementNamed(context, AppRoutes.login);
+                                }
                               },
                               child: const Text(
                                 'Log In',
@@ -307,27 +319,8 @@ class _SignupPageState extends State<SignupPage>
                             ),
                           ],
                         ),
-                        const SizedBox(height: 20),
 
-                        // ── Animated Step Indicator ──
-                        AuthPageIndicator(
-                          activeIndex: 2,
-                          activeColor: _kHeaderGreen,
-                          inactiveColor: const Color(0xFFD0DEC8),
-                          onTap: (i) {
-                            if (i == 0) {
-                              if (Navigator.canPop(context)) {
-                                Navigator.pop(context);
-                              } else {
-                                Navigator.pushReplacementNamed(context, AppRoutes.welcome);
-                              }
-                            } else if (i == 1) {
-                              Navigator.pushReplacementNamed(context, AppRoutes.login);
-                            }
-                          },
-                        ),
-
-                        const SizedBox(height: 10),
+                        const SizedBox(height: 36),
                       ],
                     ),
                   ),
@@ -368,7 +361,9 @@ class _SignupPageState extends State<SignupPage>
                   children: [
                     GestureDetector(
                       onTap: () {
-                        if (Navigator.canPop(context)) {
+                        if (widget.onBack != null) {
+                          widget.onBack!();
+                        } else if (Navigator.canPop(context)) {
                           Navigator.pop(context);
                         } else {
                           Navigator.pushReplacementNamed(context, AppRoutes.welcome);

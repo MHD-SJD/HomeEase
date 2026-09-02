@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
-import '../pages/very_first_page.dart';
-import '../pages/welcome_page.dart';
-import '../pages/signup_page.dart';
+import '../pages/auth_flow_page.dart';
 import '../pages/login_page.dart';
+import '../pages/signup_page.dart';
 import '../pages/home_page.dart';
 import '../pages/profile_page.dart';
 import '../pages/peoples_page.dart';
@@ -26,14 +25,20 @@ class AppRoutes {
     switch (settings.name) {
       case veryFirst:
         return MaterialPageRoute(
-          builder: (_) => const VeryFirstPage(),
+          builder: (_) => const AuthFlowPage(initialPage: 0),
           settings: settings,
         );
 
       case welcome:
+        return MaterialPageRoute(
+          builder: (_) => const AuthFlowPage(initialPage: 1),
+          settings: settings,
+        );
+
+      case login:
         return PageRouteBuilder(
           settings: settings,
-          pageBuilder: (_, a, b) => const WelcomePage(),
+          pageBuilder: (_, a, b) => const LoginPage(),
           transitionDuration: const Duration(milliseconds: 380),
           reverseTransitionDuration: const Duration(milliseconds: 320),
           transitionsBuilder: (_, animation, secondaryAnimation, child) {
@@ -74,36 +79,7 @@ class AppRoutes {
 
             return SlideTransition(
               position: Tween<Offset>(
-                begin: const Offset(1.0, 0.0), // slides in from right side
-                end: Offset.zero,
-              ).animate(curvedAnim),
-              child: FadeTransition(
-                opacity: CurvedAnimation(
-                  parent: animation,
-                  curve: const Interval(0.0, 0.7, curve: Curves.easeOut),
-                ),
-                child: child,
-              ),
-            );
-          },
-        );
-
-      case login:
-        return PageRouteBuilder(
-          settings: settings,
-          pageBuilder: (_, a, b) => const LoginPage(),
-          transitionDuration: const Duration(milliseconds: 380),
-          reverseTransitionDuration: const Duration(milliseconds: 320),
-          transitionsBuilder: (_, animation, secondaryAnimation, child) {
-            final curvedAnim = CurvedAnimation(
-              parent: animation,
-              curve: Curves.easeOutQuart,
-              reverseCurve: Curves.easeInQuart,
-            );
-
-            return SlideTransition(
-              position: Tween<Offset>(
-                begin: const Offset(1.0, 0.0), // slides in from right side
+                begin: const Offset(1.0, 0.0), // slides in smoothly from right
                 end: Offset.zero,
               ).animate(curvedAnim),
               child: FadeTransition(

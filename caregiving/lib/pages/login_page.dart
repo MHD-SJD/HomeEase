@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../routes/app_routes.dart';
-import '../components/auth_page_indicator.dart';
 
 // ─────────────────────────────────────────────
 //  Design tokens
@@ -14,7 +13,16 @@ const _kSubtext     = Color(0xFF8FA3B1);
 const _kCardBg      = Colors.white;
 
 class LoginPage extends StatefulWidget {
-  const LoginPage({super.key});
+  final bool isEmbedded;
+  final VoidCallback? onBack;
+  final VoidCallback? onGoToSignUp;
+
+  const LoginPage({
+    super.key,
+    this.isEmbedded = false,
+    this.onBack,
+    this.onGoToSignUp,
+  });
 
   @override
   State<LoginPage> createState() => _LoginPageState();
@@ -105,7 +113,9 @@ class _LoginPageState extends State<LoginPage>
                         alignment: Alignment.topLeft,
                         child: GestureDetector(
                           onTap: () {
-                            if (Navigator.canPop(context)) {
+                            if (widget.onBack != null) {
+                              widget.onBack!();
+                            } else if (Navigator.canPop(context)) {
                               Navigator.pop(context);
                             } else {
                               Navigator.pushReplacementNamed(context, AppRoutes.welcome);
@@ -409,7 +419,11 @@ class _LoginPageState extends State<LoginPage>
                             ),
                             GestureDetector(
                               onTap: () {
-                                Navigator.pushReplacementNamed(context, AppRoutes.signup);
+                                if (widget.onGoToSignUp != null) {
+                                  widget.onGoToSignUp!();
+                                } else {
+                                  Navigator.pushReplacementNamed(context, AppRoutes.signup);
+                                }
                               },
                               child: const Text(
                                 'Sign up',
@@ -423,27 +437,7 @@ class _LoginPageState extends State<LoginPage>
                           ],
                         ),
 
-                        const SizedBox(height: 20),
-
-                        // ── Animated Step Indicator ──
-                        AuthPageIndicator(
-                          activeIndex: 1,
-                          activeColor: _kHeaderGreen,
-                          inactiveColor: const Color(0xFFD0DEC8),
-                          onTap: (i) {
-                            if (i == 0) {
-                              if (Navigator.canPop(context)) {
-                                Navigator.pop(context);
-                              } else {
-                                Navigator.pushReplacementNamed(context, AppRoutes.welcome);
-                              }
-                            } else if (i == 2) {
-                              Navigator.pushReplacementNamed(context, AppRoutes.signup);
-                            }
-                          },
-                        ),
-
-                        const SizedBox(height: 24),
+                        const SizedBox(height: 36),
                       ],
                     ),
                   ),
