@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../components/bottom_nav_bar.dart';
 import '../components/services_section.dart';
@@ -11,13 +11,113 @@ import 'profile_page.dart';
 // ─────────────────────────────────────────────
 const _kBg          = Color(0xFFF4F7FB);
 const _kCard        = Colors.white;
-const _kPrimary     = Color(0xFF1A3C5E);
 const _kText        = Color(0xFF1A3C5E);
 const _kSubtext     = Color(0xFF8FA3B1);
 const _kHeaderGreen = Color(0xFF2D6A4F);
 
 // ─────────────────────────────────────────────
-//  Upcoming tasks data
+//  Service Count Data for All 10 Services
+// ─────────────────────────────────────────────
+class _ServiceCountItem {
+  final String title, subtitle, count;
+  final IconData icon;
+  final Color bg, fg;
+
+  const _ServiceCountItem({
+    required this.title,
+    required this.subtitle,
+    required this.count,
+    required this.icon,
+    required this.bg,
+    required this.fg,
+  });
+}
+
+const List<_ServiceCountItem> _kServiceCountsList = [
+  _ServiceCountItem(
+    title: 'Home Cleaning',
+    subtitle: 'Dusting & Housekeeping',
+    count: '142 Registered',
+    icon: Icons.cleaning_services_rounded,
+    bg: Color(0xFFE8F8F8),
+    fg: Color(0xFF2BAAAA),
+  ),
+  _ServiceCountItem(
+    title: 'Deep Cleaning',
+    subtitle: 'Full House Sanitization',
+    count: '98 Registered',
+    icon: Icons.sanitizer_rounded,
+    bg: Color(0xFFEEECFF),
+    fg: Color(0xFF6C63FF),
+  ),
+  _ServiceCountItem(
+    title: 'Kitchen Cleaning',
+    subtitle: 'Stove & Sink Degrease',
+    count: '116 Registered',
+    icon: Icons.kitchen_rounded,
+    bg: Color(0xFFFFECEF),
+    fg: Color(0xFFE85D7A),
+  ),
+  _ServiceCountItem(
+    title: 'Bathroom Cleaning',
+    subtitle: 'Tile Scrubbing & Disinfect',
+    count: '84 Registered',
+    icon: Icons.bathtub_rounded,
+    bg: Color(0xFFFFF4E4),
+    fg: Color(0xFFE09000),
+  ),
+  _ServiceCountItem(
+    title: 'Sofa Cleaning',
+    subtitle: 'Steam Upholstery Care',
+    count: '73 Registered',
+    icon: Icons.chair_rounded,
+    bg: Color(0xFFE9F5EC),
+    fg: Color(0xFF2E7D45),
+  ),
+  _ServiceCountItem(
+    title: 'Carpet Cleaning',
+    subtitle: 'Rug Shampoo & Vacuum',
+    count: '65 Registered',
+    icon: Icons.layers_rounded,
+    bg: Color(0xFFF3E5F5),
+    fg: Color(0xFF8E24AA),
+  ),
+  _ServiceCountItem(
+    title: 'Mattress Cleaning',
+    subtitle: 'Dust Mite Extraction',
+    count: '52 Registered',
+    icon: Icons.bed_rounded,
+    bg: Color(0xFFE0F7FA),
+    fg: Color(0xFF00838F),
+  ),
+  _ServiceCountItem(
+    title: 'Window Cleaning',
+    subtitle: 'Glass & Frame Wiping',
+    count: '44 Registered',
+    icon: Icons.window_rounded,
+    bg: Color(0xFFFFF8E1),
+    fg: Color(0xFFF57F17),
+  ),
+  _ServiceCountItem(
+    title: 'Office Cleaning',
+    subtitle: 'Workstation & Desk Clean',
+    count: '89 Registered',
+    icon: Icons.corporate_fare_rounded,
+    bg: Color(0xFFE8EAF6),
+    fg: Color(0xFF3F51B5),
+  ),
+  _ServiceCountItem(
+    title: 'Move-in / Move-out',
+    subtitle: 'Empty Property Handover',
+    count: '110 Registered',
+    icon: Icons.local_shipping_rounded,
+    bg: Color(0xFFEFEBE9),
+    fg: Color(0xFF6D4C41),
+  ),
+];
+
+// ─────────────────────────────────────────────
+//  Upcoming service bookings data
 // ─────────────────────────────────────────────
 class _Task {
   final String title, time, status, subtitle;
@@ -27,10 +127,10 @@ class _Task {
 }
 
 const _kTasks = [
-  _Task(Icons.medication_rounded, 'Morning Medication', 'Amlodipine 5mg + Vitamin D', '8:00 AM', 'Done', Color(0xFF2BAAAA)),
-  _Task(Icons.medical_services_rounded, "Doctor's Appointment", 'Dr. Perera – Cardiology', '2:30 PM', 'Upcoming', Color(0xFF6C63FF)),
-  _Task(Icons.directions_walk_rounded, 'Evening Walk', '30 min – Neighbourhood park', '5:00 PM', 'Pending', Color(0xFFE09000)),
-  _Task(Icons.medication_rounded, 'Night Medication', 'Metformin 500mg', '9:00 PM', 'Pending', Color(0xFFE09000)),
+  _Task(Icons.sanitizer_rounded, 'Deep Cleaning Service', 'Whole House Sanitization & Scrub', '10:00 AM Today', 'Confirmed', Color(0xFF2D6A4F)),
+  _Task(Icons.chair_rounded, 'Sofa & Upholstery Steam', 'Living Room 3-Seater Set', '2:30 PM Today', 'In Progress', Color(0xFF2BAAAA)),
+  _Task(Icons.local_shipping_rounded, 'Move-in Deep Clean', 'Full Villa Pre-Handover Clean', '9:00 AM Tomorrow', 'Scheduled', Color(0xFF6C63FF)),
+  _Task(Icons.kitchen_rounded, 'Kitchen Cleaning', 'Stove, Oven & Sink Degreasing', '4:00 PM Tomorrow', 'Scheduled', Color(0xFFE09000)),
 ];
 
 // ─────────────────────────────────────────────
@@ -119,7 +219,7 @@ class _HomePageState extends State<HomePage>
                 ),
               ),
             ),
-            SliverToBoxAdapter(child: _buildStatsRow()),
+            SliverToBoxAdapter(child: _buildCountsSection()),
             SliverToBoxAdapter(child: _buildTasksSection()),
             const SliverToBoxAdapter(child: SizedBox(height: 110)),
           ],
@@ -174,7 +274,7 @@ class _HomePageState extends State<HomePage>
                 ),
                 const SizedBox(height: 18),
                 const Text(
-                  'Hello, Caregiver!',
+                  'Hello, Member!',
                   style: TextStyle(
                     color: Colors.white70,
                     fontSize: 14,
@@ -229,7 +329,7 @@ class _HomePageState extends State<HomePage>
                       const Expanded(
                         child: TextField(
                           decoration: InputDecoration(
-                            hintText: 'What service are you looking for?',
+                            hintText: 'Search home cleaning & care services...',
                             hintStyle: TextStyle(color: _kSubtext, fontSize: 13),
                             border: InputBorder.none,
                             isDense: true,
@@ -250,28 +350,76 @@ class _HomePageState extends State<HomePage>
     );
   }
 
-  // ── Stats row ────────────────────────────────
-  Widget _buildStatsRow() {
+  // ── Horizontally Swipable "Counts" Section ───────────────────────
+  Widget _buildCountsSection() {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
-      child: Row(
-        children: const [
-          Expanded(child: _MiniStat('72', 'bpm', 'Heart Rate', Icons.favorite_rounded, Color(0xFFFF6584), Color(0xFFFFECEF))),
-          SizedBox(width: 12),
-          Expanded(child: _MiniStat('98%', '', 'SpO₂', Icons.water_drop_rounded, Color(0xFF2BAAAA), Color(0xFFE8F8F8))),
-          SizedBox(width: 12),
-          Expanded(child: _MiniStat('4,210', '', 'Steps', Icons.directions_walk_rounded, Color(0xFF6C63FF), Color(0xFFEEECFF))),
+      padding: const EdgeInsets.fromLTRB(0, 0, 0, 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  'Counts',
+                  style: TextStyle(
+                    color: _kText,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.2,
+                  ),
+                ),
+                GestureDetector(
+                  onTap: () => setState(() => _navIndex = 1),
+                  child: const Row(
+                    children: [
+                      Text(
+                        'See all (10)',
+                        style: TextStyle(
+                          color: _kHeaderGreen,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      SizedBox(width: 4),
+                      Icon(Icons.arrow_forward_ios_rounded, color: _kHeaderGreen, size: 12),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          SizedBox(
+            height: 125,
+            child: ListView.separated(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              scrollDirection: Axis.horizontal,
+              physics: const BouncingScrollPhysics(),
+              itemCount: _kServiceCountsList.length,
+              separatorBuilder: (_, s) => const SizedBox(width: 14),
+              itemBuilder: (ctx, i) {
+                final item = _kServiceCountsList[i];
+                return _CountCard(
+                  item: item,
+                  onTap: () => setState(() => _navIndex = 1),
+                );
+              },
+            ),
+          ),
         ],
       ),
     );
   }
 
-  // ── Tasks section ────────────────────────────
+  // ── Active Service Bookings Section ────────────────────────────
   Widget _buildTasksSection() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _sectionHeader("Today's Tasks", 'View all'),
+        _sectionHeader('Active & Scheduled Bookings', 'View history'),
         const SizedBox(height: 14),
         ListView.separated(
           shrinkWrap: true,
@@ -301,7 +449,7 @@ class _HomePageState extends State<HomePage>
             Text(
               action,
               style: const TextStyle(
-                color: Color(0xFF3ECFCF),
+                color: _kHeaderGreen,
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
               ),
@@ -312,62 +460,101 @@ class _HomePageState extends State<HomePage>
 }
 
 // ─────────────────────────────────────────────
-//  Mini stat card
+//  Count Card Component (Swipable)
 // ─────────────────────────────────────────────
-class _MiniStat extends StatelessWidget {
-  final String value, unit, label;
-  final IconData icon;
-  final Color fg, bg;
-  const _MiniStat(this.value, this.unit, this.label, this.icon, this.fg, this.bg);
+class _CountCard extends StatelessWidget {
+  final _ServiceCountItem item;
+  final VoidCallback onTap;
+
+  const _CountCard({
+    required this.item,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: _kCard,
-        borderRadius: BorderRadius.circular(18),
-        boxShadow: [
-          BoxShadow(
-            color: _kPrimary.withValues(alpha: 0.06),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 32,
-            height: 32,
-            decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(10)),
-            child: Icon(icon, color: fg, size: 17),
-          ),
-          const SizedBox(height: 10),
-          RichText(
-            text: TextSpan(
-              text: value,
-              style: const TextStyle(color: _kText, fontSize: 18, fontWeight: FontWeight.w800),
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 165,
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: _kCard,
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.04),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                if (unit.isNotEmpty)
-                  TextSpan(
-                    text: ' $unit',
-                    style: const TextStyle(color: _kSubtext, fontSize: 11, fontWeight: FontWeight.w400),
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: item.bg,
+                    borderRadius: BorderRadius.circular(13),
                   ),
+                  child: Icon(item.icon, color: item.fg, size: 20),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: item.fg.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    item.count,
+                    style: TextStyle(
+                      color: item.fg,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
               ],
             ),
-          ),
-          const SizedBox(height: 2),
-          Text(label, style: const TextStyle(color: _kSubtext, fontSize: 10)),
-        ],
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  item.title,
+                  style: const TextStyle(
+                    color: _kText,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  item.subtitle,
+                  style: const TextStyle(
+                    color: _kSubtext,
+                    fontSize: 11,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
 }
 
 // ─────────────────────────────────────────────
-//  Task tile
+//  Task / Booking Tile
 // ─────────────────────────────────────────────
 class _TaskTile extends StatelessWidget {
   final _Task task;
@@ -375,16 +562,15 @@ class _TaskTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final done = task.status == 'Done';
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: _kCard,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: _kPrimary.withValues(alpha: 0.05),
-            blurRadius: 10,
+            color: Colors.black.withValues(alpha: 0.03),
+            blurRadius: 8,
             offset: const Offset(0, 3),
           ),
         ],
@@ -392,31 +578,34 @@ class _TaskTile extends StatelessWidget {
       child: Row(
         children: [
           Container(
-            width: 46,
-            height: 46,
+            padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
               color: task.color.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(14),
             ),
             child: Icon(task.icon, color: task.color, size: 22),
           ),
-          const SizedBox(width: 14),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   task.title,
-                  style: TextStyle(
-                    color: done ? _kSubtext : _kText,
+                  style: const TextStyle(
+                    color: _kText,
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
-                    decoration: done ? TextDecoration.lineThrough : null,
-                    decorationColor: _kSubtext,
                   ),
                 ),
                 const SizedBox(height: 3),
-                Text(task.subtitle, style: const TextStyle(color: _kSubtext, fontSize: 11)),
+                Text(
+                  task.subtitle,
+                  style: const TextStyle(
+                    color: _kSubtext,
+                    fontSize: 12,
+                  ),
+                ),
               ],
             ),
           ),
@@ -425,14 +614,18 @@ class _TaskTile extends StatelessWidget {
             children: [
               Text(
                 task.time,
-                style: const TextStyle(color: _kSubtext, fontSize: 11, fontWeight: FontWeight.w500),
+                style: const TextStyle(
+                  color: _kText,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 4),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
                   color: task.color.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
                   task.status,
