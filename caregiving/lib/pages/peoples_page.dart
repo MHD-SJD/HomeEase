@@ -1,0 +1,697 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import '../routes/app_routes.dart';
+import '../components/bottom_nav_bar.dart';
+
+// ─────────────────────────────────────────────
+//  Design tokens
+// ─────────────────────────────────────────────
+const _kBg          = Color(0xFFF4F7FB);
+const _kCard        = Colors.white;
+const _kPrimary     = Color(0xFF1A3C5E);
+const _kText        = Color(0xFF1A3C5E);
+const _kSubtext     = Color(0xFF8FA3B1);
+const _kHeaderGreen = Color(0xFF2D6A4F);
+const _kGold        = Color(0xFFE09000);
+const _kGreenActive = Color(0xFF2E7D45);
+
+class CaregiverPerson {
+  final String name;
+  final String role;
+  final String category;
+  final double rating;
+  final int reviewsCount;
+  final String experience;
+  final String location;
+  final String rate;
+  final bool isAvailable;
+  final List<String> tags;
+  final IconData avatarIcon;
+  final List<Color> avatarGradient;
+
+  const CaregiverPerson({
+    required this.name,
+    required this.role,
+    required this.category,
+    required this.rating,
+    required this.reviewsCount,
+    required this.experience,
+    required this.location,
+    required this.rate,
+    required this.isAvailable,
+    required this.tags,
+    required this.avatarIcon,
+    required this.avatarGradient,
+  });
+}
+
+const _kCaregivers = [
+  CaregiverPerson(
+    name: 'Sanduni Fernando',
+    role: 'Registered Senior Care Nurse',
+    category: 'Nurses',
+    rating: 4.9,
+    reviewsCount: 142,
+    experience: '7+ yrs exp',
+    location: 'Colombo 03',
+    rate: 'LKR 2,500/hr',
+    isAvailable: true,
+    tags: ['Verified', 'CPR Certified', 'Medication Mgmt'],
+    avatarIcon: Icons.person_rounded,
+    avatarGradient: [Color(0xFF2BAAAA), Color(0xFF1A3C5E)],
+  ),
+  CaregiverPerson(
+    name: 'Dr. Anoma Jayasinghe',
+    role: 'Geriatric & Palliative Specialist',
+    category: 'Specialists',
+    rating: 5.0,
+    reviewsCount: 98,
+    experience: '12+ yrs exp',
+    location: 'Nugegoda',
+    rate: 'LKR 4,000/hr',
+    isAvailable: true,
+    tags: ['MD Qualified', 'Dementia Care', 'On-Call'],
+    avatarIcon: Icons.medical_services_rounded,
+    avatarGradient: [Color(0xFF6C63FF), Color(0xFF3D35CC)],
+  ),
+  CaregiverPerson(
+    name: 'Kamal Perera',
+    role: 'Certified Physiotherapist & Mobility Coach',
+    category: 'Therapists',
+    rating: 4.8,
+    reviewsCount: 116,
+    experience: '5+ yrs exp',
+    location: 'Rajagiriya',
+    rate: 'LKR 2,800/hr',
+    isAvailable: false,
+    tags: ['Physical Rehab', 'Stroke Recovery', 'Mobility'],
+    avatarIcon: Icons.self_improvement_rounded,
+    avatarGradient: [Color(0xFFE09000), Color(0xFFCC7A00)],
+  ),
+  CaregiverPerson(
+    name: 'Dilani Silva',
+    role: 'Elderly Home Care Companion',
+    category: 'Elderly Care',
+    rating: 4.9,
+    reviewsCount: 84,
+    experience: '4+ yrs exp',
+    location: 'Dehiwala',
+    rate: 'LKR 1,800/hr',
+    isAvailable: true,
+    tags: ['Daily Living', 'Meal Prep', 'Friendly'],
+    avatarIcon: Icons.favorite_rounded,
+    avatarGradient: [Color(0xFFE85D7A), Color(0xFFCC2B50)],
+  ),
+  CaregiverPerson(
+    name: 'Ruwan Rathnayake',
+    role: 'Emergency Medical Technician (EMT)',
+    category: 'Emergency',
+    rating: 4.95,
+    reviewsCount: 73,
+    experience: '8+ yrs exp',
+    location: 'Colombo 07',
+    rate: 'LKR 3,200/hr',
+    isAvailable: true,
+    tags: ['First Responder', 'ICU Experience', '24/7'],
+    avatarIcon: Icons.local_hospital_rounded,
+    avatarGradient: [Color(0xFFD93025), Color(0xFF900000)],
+  ),
+  CaregiverPerson(
+    name: 'Nadeesha Wickramasinghe',
+    role: 'Certified Nutrition & Diabetes Nurse',
+    category: 'Nurses',
+    rating: 4.85,
+    reviewsCount: 65,
+    experience: '6+ yrs exp',
+    location: 'Mount Lavinia',
+    rate: 'LKR 2,200/hr',
+    isAvailable: true,
+    tags: ['Diet Plan', 'Insulin Tracking', 'Vitals'],
+    avatarIcon: Icons.healing_rounded,
+    avatarGradient: [Color(0xFF2E7D45), Color(0xFF1B4D27)],
+  ),
+];
+
+class PeoplesPage extends StatefulWidget {
+  final bool showBottomNav;
+  final ValueChanged<int>? onNavigateTab;
+
+  const PeoplesPage({
+    super.key,
+    this.showBottomNav = true,
+    this.onNavigateTab,
+  });
+
+  @override
+  State<PeoplesPage> createState() => _PeoplesPageState();
+}
+
+class _PeoplesPageState extends State<PeoplesPage>
+    with SingleTickerProviderStateMixin {
+  int _navIndex = 1; // Peoples tab is index 1
+  String _selectedCategory = 'All';
+  String _searchQuery = '';
+
+  late AnimationController _ctrl;
+  late Animation<double> _fade;
+  late Animation<Offset> _slide;
+
+  final TextEditingController _searchCtrl = TextEditingController();
+
+  final List<String> _categories = [
+    'All',
+    'Nurses',
+    'Specialists',
+    'Therapists',
+    'Elderly Care',
+    'Emergency',
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: Brightness.light,
+    ));
+    _ctrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 400),
+    )..forward();
+    _fade = CurvedAnimation(parent: _ctrl, curve: Curves.easeOut);
+    _slide = Tween<Offset>(begin: const Offset(0, 0.03), end: Offset.zero)
+        .animate(CurvedAnimation(parent: _ctrl, curve: Curves.easeOut));
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    _searchCtrl.dispose();
+    super.dispose();
+  }
+
+  void _onNavTap(int index) {
+    if (widget.onNavigateTab != null) {
+      widget.onNavigateTab!(index);
+    } else {
+      if (index == _navIndex) return;
+      if (index == 0) {
+        if (Navigator.canPop(context)) {
+          Navigator.pop(context);
+        } else {
+          Navigator.pushReplacementNamed(context, AppRoutes.home);
+        }
+      } else if (index == 3) {
+        Navigator.pushNamed(context, AppRoutes.profile);
+      } else {
+        setState(() => _navIndex = index);
+      }
+    }
+  }
+
+  List<CaregiverPerson> get _filteredCaregivers {
+    return _kCaregivers.where((c) {
+      final matchesCategory =
+          _selectedCategory == 'All' || c.category == _selectedCategory;
+      final matchesSearch = _searchQuery.isEmpty ||
+          c.name.toLowerCase().contains(_searchQuery.toLowerCase()) ||
+          c.role.toLowerCase().contains(_searchQuery.toLowerCase()) ||
+          c.location.toLowerCase().contains(_searchQuery.toLowerCase());
+      return matchesCategory && matchesSearch;
+    }).toList();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final list = _filteredCaregivers;
+
+    return Scaffold(
+      backgroundColor: _kBg,
+      extendBody: true,
+      body: FadeTransition(
+        opacity: _fade,
+        child: SlideTransition(
+          position: _slide,
+          child: CustomScrollView(
+            slivers: [
+              _buildHeader(),
+              SliverToBoxAdapter(child: _buildCategoryFilter()),
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Available Caregivers (${list.length})',
+                        style: const TextStyle(
+                          color: _kText,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const Text(
+                        'Sort: Rating',
+                        style: TextStyle(
+                          color: _kSubtext,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              if (list.isEmpty)
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: const [
+                        Icon(Icons.search_off_rounded, size: 54, color: _kSubtext),
+                        SizedBox(height: 12),
+                        Text(
+                          'No caregivers found',
+                          style: TextStyle(color: _kText, fontSize: 16, fontWeight: FontWeight.w700),
+                        ),
+                        SizedBox(height: 4),
+                        Text(
+                          'Try searching for another specialty or name',
+                          style: TextStyle(color: _kSubtext, fontSize: 13),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              else
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 120),
+                  sliver: SliverList(
+                    delegate: SliverChildBuilderDelegate(
+                      (context, index) {
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 14),
+                          child: _CaregiverCard(caregiver: list[index]),
+                        );
+                      },
+                      childCount: list.length,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+      bottomNavigationBar: widget.showBottomNav
+          ? WaterDropNavBar(
+              currentIndex: _navIndex,
+              onTap: _onNavTap,
+            )
+          : null,
+    );
+  }
+
+
+  // ── Top Header ──────────────────────────────────────────
+  Widget _buildHeader() {
+    return SliverToBoxAdapter(
+      child: Container(
+        decoration: const BoxDecoration(
+          color: _kHeaderGreen,
+          borderRadius: BorderRadius.only(
+            bottomLeft: Radius.circular(32),
+            bottomRight: Radius.circular(32),
+          ),
+        ),
+        child: SafeArea(
+          bottom: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+            child: Column(
+              children: [
+                // Top row
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    GestureDetector(
+                      onTap: () {
+                        if (Navigator.canPop(context)) {
+                          Navigator.pop(context);
+                        } else {
+                          Navigator.pushReplacementNamed(context, AppRoutes.home);
+                        }
+                      },
+                      child: Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.15),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Icon(
+                          Icons.arrow_back_ios_new_rounded,
+                          color: Colors.white,
+                          size: 18,
+                        ),
+                      ),
+                    ),
+                    const Text(
+                      'Caregivers Team',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    GestureDetector(
+                      onTap: () => Navigator.pushNamed(context, AppRoutes.profile),
+                      child: Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.15),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Icon(
+                          Icons.person_rounded,
+                          color: Colors.white,
+                          size: 20,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 20),
+
+                // Search Bar
+                Container(
+                  height: 50,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(14),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.12),
+                        blurRadius: 10,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    children: [
+                      const SizedBox(width: 14),
+                      const Icon(Icons.search_rounded, color: _kSubtext, size: 20),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: TextField(
+                          controller: _searchCtrl,
+                          onChanged: (val) => setState(() => _searchQuery = val),
+                          decoration: const InputDecoration(
+                            hintText: 'Search caregiver by name or role...',
+                            hintStyle: TextStyle(color: _kSubtext, fontSize: 13),
+                            border: InputBorder.none,
+                            isDense: true,
+                            contentPadding: EdgeInsets.zero,
+                          ),
+                          style: const TextStyle(color: _kText, fontSize: 13),
+                        ),
+                      ),
+                      if (_searchQuery.isNotEmpty)
+                        GestureDetector(
+                          onTap: () {
+                            _searchCtrl.clear();
+                            setState(() => _searchQuery = '');
+                          },
+                          child: const Padding(
+                            padding: EdgeInsets.symmetric(horizontal: 10),
+                            child: Icon(Icons.close_rounded, size: 18, color: _kSubtext),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ── Category filter chips ─────────────────────────────────
+  Widget _buildCategoryFilter() {
+    return Container(
+      height: 44,
+      margin: const EdgeInsets.only(top: 18),
+      child: ListView.separated(
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        scrollDirection: Axis.horizontal,
+        itemCount: _categories.length,
+        separatorBuilder: (_, s) => const SizedBox(width: 8),
+        itemBuilder: (_, i) {
+          final cat = _categories[i];
+          final selected = cat == _selectedCategory;
+          return GestureDetector(
+            onTap: () => setState(() => _selectedCategory = cat),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              decoration: BoxDecoration(
+                color: selected ? _kHeaderGreen : _kCard,
+                borderRadius: BorderRadius.circular(20),
+                boxShadow: [
+                  BoxShadow(
+                    color: selected
+                        ? _kHeaderGreen.withValues(alpha: 0.3)
+                        : _kPrimary.withValues(alpha: 0.05),
+                    blurRadius: 8,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
+              ),
+              child: Text(
+                cat,
+                style: TextStyle(
+                  color: selected ? Colors.white : _kText,
+                  fontSize: 12,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────
+//  Caregiver Card
+// ─────────────────────────────────────────────
+class _CaregiverCard extends StatelessWidget {
+  final CaregiverPerson caregiver;
+
+  const _CaregiverCard({required this.caregiver});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = caregiver;
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: _kCard,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: _kPrimary.withValues(alpha: 0.06),
+            blurRadius: 14,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Row: Avatar + Info + Available badge
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Avatar with online status
+              Stack(
+                alignment: Alignment.bottomRight,
+                children: [
+                  Container(
+                    width: 54,
+                    height: 54,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: LinearGradient(
+                        colors: c.avatarGradient,
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                    ),
+                    child: Icon(c.avatarIcon, color: Colors.white, size: 28),
+                  ),
+                  Container(
+                    width: 14,
+                    height: 14,
+                    decoration: BoxDecoration(
+                      color: c.isAvailable ? _kGreenActive : _kSubtext,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Colors.white, width: 2),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(width: 14),
+
+              // Name, Role & Location
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            c.name,
+                            style: const TextStyle(
+                              color: _kText,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        const Icon(Icons.verified_rounded, size: 16, color: Color(0xFF2BAAAA)),
+                      ],
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      c.role,
+                      style: const TextStyle(
+                        color: _kSubtext,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    Row(
+                      children: [
+                        const Icon(Icons.star_rounded, size: 15, color: _kGold),
+                        const SizedBox(width: 3),
+                        Text(
+                          '${c.rating} (${c.reviewsCount})',
+                          style: const TextStyle(
+                            color: _kText,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          '• ${c.experience}',
+                          style: const TextStyle(color: _kSubtext, fontSize: 11),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 12),
+
+          // Tags row
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: c.tags.map((tag) {
+              return Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE8F8F8),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  tag,
+                  style: const TextStyle(
+                    color: Color(0xFF2BAAAA),
+                    fontSize: 10,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+
+          const SizedBox(height: 14),
+          const Divider(height: 1, color: Color(0xFFE8EEF3)),
+          const SizedBox(height: 12),
+
+          // Bottom Action Row: Location + Rate + Book Button
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(Icons.location_on_outlined, size: 13, color: _kSubtext),
+                      const SizedBox(width: 3),
+                      Text(c.location, style: const TextStyle(color: _kSubtext, fontSize: 11)),
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    c.rate,
+                    style: const TextStyle(
+                      color: _kHeaderGreen,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ],
+              ),
+              Row(
+                children: [
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFEEECFF),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(Icons.chat_bubble_outline_rounded, color: Color(0xFF6C63FF), size: 18),
+                  ),
+                  const SizedBox(width: 8),
+                  ElevatedButton(
+                    onPressed: () {},
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: _kHeaderGreen,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      elevation: 0,
+                    ),
+                    child: const Text(
+                      'Book Care',
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
