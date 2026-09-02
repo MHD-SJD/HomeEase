@@ -10,7 +10,18 @@ const _kThemeGreen = Color(0xFF1B4D3E);
 const _kAccentGreen = Color(0xFF2D6A4F);
 
 class WelcomePage extends StatefulWidget {
-  const WelcomePage({super.key});
+  final bool isEmbedded;
+  final VoidCallback? onBack;
+  final VoidCallback? onSignUp;
+  final VoidCallback? onLogin;
+
+  const WelcomePage({
+    super.key,
+    this.isEmbedded = false,
+    this.onBack,
+    this.onSignUp,
+    this.onLogin,
+  });
 
   @override
   State<WelcomePage> createState() => _WelcomePageState();
@@ -120,7 +131,9 @@ class _WelcomePageState extends State<WelcomePage>
                         children: [
                           GestureDetector(
                             onTap: () {
-                              if (Navigator.canPop(context)) {
+                              if (widget.onBack != null) {
+                                widget.onBack!();
+                              } else if (Navigator.canPop(context)) {
                                 Navigator.pop(context);
                               } else {
                                 Navigator.pushReplacementNamed(context, AppRoutes.veryFirst);
@@ -175,7 +188,11 @@ class _WelcomePageState extends State<WelcomePage>
                         height: 56,
                         child: ElevatedButton(
                           onPressed: () {
-                            Navigator.pushNamed(context, AppRoutes.signup);
+                            if (widget.onSignUp != null) {
+                              widget.onSignUp!();
+                            } else {
+                              Navigator.pushNamed(context, AppRoutes.signup);
+                            }
                           },
                           style: ElevatedButton.styleFrom(
                             backgroundColor: Colors.white,
@@ -213,7 +230,11 @@ class _WelcomePageState extends State<WelcomePage>
                         height: 56,
                         child: OutlinedButton(
                           onPressed: () {
-                            Navigator.pushNamed(context, AppRoutes.login);
+                            if (widget.onLogin != null) {
+                              widget.onLogin!();
+                            } else {
+                              Navigator.pushNamed(context, AppRoutes.login);
+                            }
                           },
                           style: OutlinedButton.styleFrom(
                             backgroundColor: Colors.white.withValues(alpha: 0.15),
@@ -243,18 +264,20 @@ class _WelcomePageState extends State<WelcomePage>
 
                       const SizedBox(height: 24),
 
-                      // ── Animated Indicator ──
-                      AuthPageIndicator(
-                        activeIndex: 0,
-                        activeColor: Colors.white,
-                        inactiveColor: Colors.white.withValues(alpha: 0.4),
-                        onTap: (i) {
-                          if (i == 1) Navigator.pushNamed(context, AppRoutes.login);
-                          if (i == 2) Navigator.pushNamed(context, AppRoutes.signup);
-                        },
-                      ),
-
-                      const SizedBox(height: 12),
+                      // ── Animated Indicator (if standalone) ──
+                      if (!widget.isEmbedded) ...[
+                        AuthPageIndicator(
+                          activeIndex: 1,
+                          activeColor: Colors.white,
+                          inactiveColor: Colors.white.withValues(alpha: 0.4),
+                          onTap: (i) {
+                            if (i == 2) Navigator.pushNamed(context, AppRoutes.login);
+                            if (i == 3) Navigator.pushNamed(context, AppRoutes.signup);
+                          },
+                        ),
+                        const SizedBox(height: 12),
+                      ] else
+                        const SizedBox(height: 36),
                     ],
                   ),
                 ),

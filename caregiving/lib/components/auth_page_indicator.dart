@@ -1,10 +1,11 @@
 ﻿import 'package:flutter/material.dart';
 
 // ─────────────────────────────────────────────
-//  AuthPageIndicator — Animated Pill & Dot Bar
+//  AuthPageIndicator — Animated Sliding Pill & Dot Bar
 // ─────────────────────────────────────────────
 class AuthPageIndicator extends StatelessWidget {
-  final int activeIndex; // 0 = Welcome, 1 = Login, 2 = Signup
+  final int activeIndex;
+  final int itemCount;
   final Color activeColor;
   final Color inactiveColor;
   final ValueChanged<int>? onTap;
@@ -12,8 +13,9 @@ class AuthPageIndicator extends StatelessWidget {
   const AuthPageIndicator({
     super.key,
     required this.activeIndex,
+    this.itemCount = 4,
     this.activeColor = Colors.white,
-    this.inactiveColor = const Color(0x66FFFFFF),
+    this.inactiveColor = const Color(0x55FFFFFF),
     this.onTap,
   });
 
@@ -21,15 +23,16 @@ class AuthPageIndicator extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
-      children: List.generate(3, (index) {
+      mainAxisSize: MainAxisSize.min,
+      children: List.generate(itemCount, (index) {
         final isActive = activeIndex == index;
         return GestureDetector(
           onTap: onTap != null ? () => onTap!(index) : null,
           behavior: HitTestBehavior.opaque,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4.0, vertical: 6.0),
+            padding: const EdgeInsets.symmetric(horizontal: 3.5, vertical: 6.0),
             child: AnimatedContainer(
-              duration: const Duration(milliseconds: 350),
+              duration: const Duration(milliseconds: 380),
               curve: Curves.easeOutCubic,
               width: isActive ? 26 : 6,
               height: 5.5,
