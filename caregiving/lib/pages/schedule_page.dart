@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../routes/app_routes.dart';
 import '../components/bottom_nav_bar.dart';
@@ -126,11 +126,7 @@ class _SchedulePageState extends State<SchedulePage>
     } else {
       if (index == _navIndex) return;
       if (index == 0) {
-        if (Navigator.canPop(context)) {
-          Navigator.pop(context);
-        } else {
-          Navigator.pushReplacementNamed(context, AppRoutes.home);
-        }
+        Navigator.pushReplacementNamed(context, AppRoutes.home);
       } else if (index == 1) {
         Navigator.pushReplacementNamed(context, AppRoutes.peoples);
       } else if (index == 3) {

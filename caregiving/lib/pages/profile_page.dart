@@ -63,8 +63,6 @@ class _ProfilePageState extends State<ProfilePage>
   void _navigateBack() {
     if (widget.onNavigateTab != null) {
       widget.onNavigateTab!(0);
-    } else if (Navigator.canPop(context)) {
-      Navigator.pop(context);
     } else {
       Navigator.pushReplacementNamed(context, AppRoutes.home);
     }
