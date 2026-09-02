@@ -39,27 +39,21 @@ class AppRoutes {
         return PageRouteBuilder(
           settings: settings,
           pageBuilder: (_, a, b) => const LoginPage(),
-          transitionDuration: const Duration(milliseconds: 380),
-          reverseTransitionDuration: const Duration(milliseconds: 320),
+          transitionDuration: const Duration(milliseconds: 420),
+          reverseTransitionDuration: const Duration(milliseconds: 350),
           transitionsBuilder: (_, animation, secondaryAnimation, child) {
             final curvedAnim = CurvedAnimation(
               parent: animation,
-              curve: Curves.easeOutQuart,
-              reverseCurve: Curves.easeInQuart,
+              curve: Curves.easeOutCubic,
+              reverseCurve: Curves.easeInCubic,
             );
 
             return SlideTransition(
               position: Tween<Offset>(
-                begin: const Offset(1.0, 0.0), // slides in smoothly from right
+                begin: const Offset(1.0, 0.0), // slides straight in from right side to left side
                 end: Offset.zero,
               ).animate(curvedAnim),
-              child: FadeTransition(
-                opacity: CurvedAnimation(
-                  parent: animation,
-                  curve: const Interval(0.0, 0.7, curve: Curves.easeOut),
-                ),
-                child: child,
-              ),
+              child: child,
             );
           },
         );
@@ -68,27 +62,21 @@ class AppRoutes {
         return PageRouteBuilder(
           settings: settings,
           pageBuilder: (_, a, b) => const SignupPage(),
-          transitionDuration: const Duration(milliseconds: 380),
-          reverseTransitionDuration: const Duration(milliseconds: 320),
+          transitionDuration: const Duration(milliseconds: 420),
+          reverseTransitionDuration: const Duration(milliseconds: 350),
           transitionsBuilder: (_, animation, secondaryAnimation, child) {
             final curvedAnim = CurvedAnimation(
               parent: animation,
-              curve: Curves.easeOutQuart,
-              reverseCurve: Curves.easeInQuart,
+              curve: Curves.easeOutCubic,
+              reverseCurve: Curves.easeInCubic,
             );
 
             return SlideTransition(
               position: Tween<Offset>(
-                begin: const Offset(1.0, 0.0), // slides in smoothly from right
+                begin: const Offset(1.0, 0.0), // slides straight in from right side to left side
                 end: Offset.zero,
               ).animate(curvedAnim),
-              child: FadeTransition(
-                opacity: CurvedAnimation(
-                  parent: animation,
-                  curve: const Interval(0.0, 0.7, curve: Curves.easeOut),
-                ),
-                child: child,
-              ),
+              child: child,
             );
           },
         );

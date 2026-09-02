@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../components/bottom_nav_bar.dart';
 import '../components/services_section.dart';
@@ -115,11 +115,7 @@ class _HomePageState extends State<HomePage>
                 padding: const EdgeInsets.only(top: 24),
                 child: ServicesSection(
                   onActionTap: () => setState(() => _navIndex = 1),
-                  onServiceTap: (s) {
-                    if (s.label == 'Care Team') {
-                      setState(() => _navIndex = 1);
-                    }
-                  },
+                  onServiceTap: (s) => setState(() => _navIndex = 1),
                 ),
               ),
             ),

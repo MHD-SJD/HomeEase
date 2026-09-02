@@ -7,7 +7,6 @@ import '../routes/app_routes.dart';
 // ─────────────────────────────────────────────
 const _kBg          = Color(0xFFF4F7FB);
 const _kCard        = Colors.white;
-const _kPrimary     = Color(0xFF1A3C5E);
 const _kHeaderGreen = Color(0xFF2D6A4F);
 const _kText        = Color(0xFF1A3C5E);
 const _kSubtext     = Color(0xFF8FA3B1);
@@ -32,18 +31,21 @@ class _SignupPageState extends State<SignupPage>
     with SingleTickerProviderStateMixin {
   final _formKey = GlobalKey<FormState>();
 
-  final _nameCtrl     = TextEditingController();
-  final _emailCtrl    = TextEditingController();
-  final _phoneCtrl    = TextEditingController();
-  final _passwordCtrl = TextEditingController();
-  final _confirmCtrl  = TextEditingController();
+  final _nameCtrl        = TextEditingController();
+  final _ageCtrl         = TextEditingController();
+  final _emailCtrl       = TextEditingController();
+  final _phoneCtrl       = TextEditingController();
+  final _streetNoCtrl    = TextEditingController();
+  final _cityCtrl        = TextEditingController();
+  final _hometownCtrl    = TextEditingController();
+  final _fullAddressCtrl = TextEditingController();
+  final _passwordCtrl    = TextEditingController();
+  final _confirmCtrl     = TextEditingController();
 
   bool _obscurePassword = true;
   bool _obscureConfirm  = true;
   bool _agreeToTerms    = false;
   bool _isLoading       = false;
-
-  String _selectedRole = 'Caregiver'; // 'Caregiver' or 'Family/Patient'
 
   late AnimationController _ctrl;
   late Animation<double> _fade;
@@ -58,19 +60,24 @@ class _SignupPageState extends State<SignupPage>
     ));
     _ctrl = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 600),
+      duration: const Duration(milliseconds: 400),
     )..forward();
     _fade = CurvedAnimation(parent: _ctrl, curve: Curves.easeOut);
-    _slide = Tween<Offset>(begin: const Offset(0, 0.05), end: Offset.zero)
-        .animate(CurvedAnimation(parent: _ctrl, curve: Curves.easeOutCubic));
+    _slide = Tween<Offset>(begin: Offset.zero, end: Offset.zero)
+        .animate(_ctrl);
   }
 
   @override
   void dispose() {
     _ctrl.dispose();
     _nameCtrl.dispose();
+    _ageCtrl.dispose();
     _emailCtrl.dispose();
     _phoneCtrl.dispose();
+    _streetNoCtrl.dispose();
+    _cityCtrl.dispose();
+    _hometownCtrl.dispose();
+    _fullAddressCtrl.dispose();
     _passwordCtrl.dispose();
     _confirmCtrl.dispose();
     super.dispose();
@@ -97,7 +104,7 @@ class _SignupPageState extends State<SignupPage>
         setState(() => _isLoading = false);
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Account created successfully! Welcome to CareConnect.'),
+            content: Text('Member account created successfully! Welcome to CareConnect.'),
             backgroundColor: _kHeaderGreen,
           ),
         );
@@ -125,8 +132,8 @@ class _SignupPageState extends State<SignupPage>
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        // Role Selector
-                        _buildRoleSelector(),
+                        // Member Role Badge
+                        _buildMemberBadge(),
                         const SizedBox(height: 24),
 
                         // Full Name
@@ -138,6 +145,25 @@ class _SignupPageState extends State<SignupPage>
                           validator: (val) {
                             if (val == null || val.trim().isEmpty) {
                               return 'Please enter your full name';
+                            }
+                            return null;
+                          },
+                        ),
+                        const SizedBox(height: 16),
+
+                        // Age
+                        _buildLabel('Age'),
+                        _buildTextField(
+                          controller: _ageCtrl,
+                          hint: 'Enter your age (e.g. 28)',
+                          icon: Icons.cake_outlined,
+                          keyboardType: TextInputType.number,
+                          validator: (val) {
+                            if (val == null || val.trim().isEmpty) {
+                              return 'Please enter your age';
+                            }
+                            if (int.tryParse(val.trim()) == null) {
+                              return 'Please enter a valid age';
                             }
                             return null;
                           },
@@ -177,7 +203,70 @@ class _SignupPageState extends State<SignupPage>
                             return null;
                           },
                         ),
+                        const SizedBox(height: 24),
+
+                        // ── Address Section Header ──
+                        _buildSectionHeader('Address Details'),
+                        const SizedBox(height: 14),
+
+                        // Street Number (Optional)
+                        _buildLabel('Street Number (Optional)'),
+                        _buildTextField(
+                          controller: _streetNoCtrl,
+                          hint: 'e.g. No. 12/A or Street 04',
+                          icon: Icons.tag_rounded,
+                        ),
                         const SizedBox(height: 16),
+
+                        // City
+                        _buildLabel('City'),
+                        _buildTextField(
+                          controller: _cityCtrl,
+                          hint: 'e.g. Colombo',
+                          icon: Icons.location_city_outlined,
+                          validator: (val) {
+                            if (val == null || val.trim().isEmpty) {
+                              return 'Please enter your city';
+                            }
+                            return null;
+                          },
+                        ),
+                        const SizedBox(height: 16),
+
+                        // Home Town
+                        _buildLabel('Home Town'),
+                        _buildTextField(
+                          controller: _hometownCtrl,
+                          hint: 'e.g. Kandy / Galle / Hometown',
+                          icon: Icons.holiday_village_outlined,
+                          validator: (val) {
+                            if (val == null || val.trim().isEmpty) {
+                              return 'Please enter your home town';
+                            }
+                            return null;
+                          },
+                        ),
+                        const SizedBox(height: 16),
+
+                        // Full Address
+                        _buildLabel('Full Address'),
+                        _buildTextField(
+                          controller: _fullAddressCtrl,
+                          hint: 'Enter your complete postal address...',
+                          icon: Icons.home_outlined,
+                          maxLines: 3,
+                          validator: (val) {
+                            if (val == null || val.trim().isEmpty) {
+                              return 'Please enter your full address';
+                            }
+                            return null;
+                          },
+                        ),
+                        const SizedBox(height: 24),
+
+                        // ── Security Section ──
+                        _buildSectionHeader('Security'),
+                        const SizedBox(height: 14),
 
                         // Password
                         _buildLabel('Password'),
@@ -406,7 +495,7 @@ class _SignupPageState extends State<SignupPage>
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Create an account to connect with trusted care services.',
+                  'Create your Member account to access trusted healthcare services.',
                   style: TextStyle(
                     color: Colors.white.withValues(alpha: 0.8),
                     fontSize: 13,
@@ -420,30 +509,35 @@ class _SignupPageState extends State<SignupPage>
     );
   }
 
-  // ── Role Selector ─────────────────────────────────────────
-  Widget _buildRoleSelector() {
+  // ── Member Badge ──────────────────────────────────────────
+  Widget _buildMemberBadge() {
     return Container(
-      padding: const EdgeInsets.all(4),
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
       decoration: BoxDecoration(
-        color: const Color(0xFFEAEFF5),
+        color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: _buildRoleButton(
-              title: 'Caregiver',
-              icon: Icons.medical_services_outlined,
-              isSelected: _selectedRole == 'Caregiver',
-              onTap: () => setState(() => _selectedRole = 'Caregiver'),
-            ),
+        border: Border.all(color: _kHeaderGreen.withValues(alpha: 0.25), width: 1.5),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
           ),
-          Expanded(
-            child: _buildRoleButton(
-              title: 'Patient / Family',
-              icon: Icons.people_outline_rounded,
-              isSelected: _selectedRole == 'Family/Patient',
-              onTap: () => setState(() => _selectedRole = 'Family/Patient'),
+        ],
+      ),
+      child: const Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(Icons.badge_outlined, color: _kHeaderGreen, size: 22),
+          SizedBox(width: 10),
+          Text(
+            'Member Registration',
+            style: TextStyle(
+              color: _kHeaderGreen,
+              fontSize: 15,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 0.3,
             ),
           ),
         ],
@@ -451,50 +545,27 @@ class _SignupPageState extends State<SignupPage>
     );
   }
 
-  Widget _buildRoleButton({
-    required String title,
-    required IconData icon,
-    required bool isSelected,
-    required VoidCallback onTap,
-  }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        decoration: BoxDecoration(
-          color: isSelected ? Colors.white : Colors.transparent,
-          borderRadius: BorderRadius.circular(13),
-          boxShadow: isSelected
-              ? [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.08),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
-                  ),
-                ]
-              : null,
+  // ── Section Header ────────────────────────────────────────
+  Widget _buildSectionHeader(String title) {
+    return Row(
+      children: [
+        Text(
+          title,
+          style: const TextStyle(
+            color: _kHeaderGreen,
+            fontSize: 15,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 0.2,
+          ),
         ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              icon,
-              size: 18,
-              color: isSelected ? _kHeaderGreen : _kSubtext,
-            ),
-            const SizedBox(width: 6),
-            Text(
-              title,
-              style: TextStyle(
-                color: isSelected ? _kText : _kSubtext,
-                fontSize: 13,
-                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-              ),
-            ),
-          ],
+        const SizedBox(width: 10),
+        Expanded(
+          child: Container(
+            height: 1,
+            color: _kHeaderGreen.withValues(alpha: 0.2),
+          ),
         ),
-      ),
+      ],
     );
   }
 
@@ -520,6 +591,7 @@ class _SignupPageState extends State<SignupPage>
     TextInputType? keyboardType,
     bool obscureText = false,
     Widget? suffixIcon,
+    int maxLines = 1,
     String? Function(String?)? validator,
   }) {
     return Container(
@@ -528,73 +600,100 @@ class _SignupPageState extends State<SignupPage>
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: _kPrimary.withValues(alpha: 0.04),
+            color: Colors.black.withValues(alpha: 0.03),
             blurRadius: 10,
-            offset: const Offset(0, 3),
+            offset: const Offset(0, 4),
           ),
         ],
       ),
       child: TextFormField(
         controller: controller,
-        obscureText: obscureText,
         keyboardType: keyboardType,
-        validator: validator,
-        style: const TextStyle(color: _kText, fontSize: 14, fontWeight: FontWeight.w600),
+        obscureText: obscureText,
+        maxLines: maxLines,
+        style: const TextStyle(
+          color: _kText,
+          fontSize: 15,
+          fontWeight: FontWeight.w500,
+        ),
         decoration: InputDecoration(
           hintText: hint,
-          hintStyle: const TextStyle(color: _kSubtext, fontSize: 13, fontWeight: FontWeight.w400),
-          prefixIcon: Icon(icon, color: _kHeaderGreen, size: 20),
+          hintStyle: const TextStyle(color: _kSubtext, fontSize: 14),
+          prefixIcon: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, color: _kHeaderGreen, size: 20),
+                const SizedBox(width: 10),
+                Container(width: 1, height: 20, color: const Color(0xFFE2E8F0)),
+              ],
+            ),
+          ),
           suffixIcon: suffixIcon,
+          filled: true,
+          fillColor: _kCard,
+          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(16),
             borderSide: BorderSide.none,
           ),
-          filled: true,
-          fillColor: _kCard,
-          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(16),
+            borderSide: const BorderSide(color: Color(0xFFEAEFF5), width: 1.2),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(16),
+            borderSide: const BorderSide(color: _kHeaderGreen, width: 1.8),
+          ),
+          errorBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(16),
+            borderSide: const BorderSide(color: Color(0xFFE53935), width: 1.2),
+          ),
+          focusedErrorBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(16),
+            borderSide: const BorderSide(color: Color(0xFFE53935), width: 1.8),
+          ),
         ),
+        validator: validator,
       ),
     );
   }
 }
 
 // ─────────────────────────────────────────────
-//  Signup Header Wave Lines Painter
+//  Signup Wave Pattern Painter
 // ─────────────────────────────────────────────
 class _SignupWavePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
-    final ribbonPaint1 = Paint()
-      ..color = Colors.white.withValues(alpha: 0.10)
+    final paint = Paint()
+      ..color = Colors.white.withValues(alpha: 0.07)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.0;
 
-    final ribbonPaint2 = Paint()
-      ..color = const Color(0xFF40916C).withValues(alpha: 0.22)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 3.5;
-
-    final path1 = Path()
-      ..moveTo(-size.width * 0.1, size.height * 0.3)
-      ..cubicTo(
-        size.width * 0.3, size.height * 0.1,
-        size.width * 0.6, size.height * 0.8,
-        size.width * 1.1, size.height * 0.45,
+    final path = Path()
+      ..moveTo(-30, size.height * 0.4)
+      ..quadraticBezierTo(
+        size.width * 0.4,
+        size.height * 0.1,
+        size.width + 30,
+        size.height * 0.6,
       );
-    canvas.drawPath(path1, ribbonPaint2);
-    canvas.drawPath(path1, ribbonPaint1);
 
     final path2 = Path()
-      ..moveTo(-size.width * 0.05, size.height * 0.65)
-      ..cubicTo(
-        size.width * 0.35, size.height * 0.45,
-        size.width * 0.7, size.height * 0.95,
-        size.width * 1.1, size.height * 0.75,
+      ..moveTo(-20, size.height * 0.7)
+      ..quadraticBezierTo(
+        size.width * 0.6,
+        size.height * 0.3,
+        size.width + 20,
+        size.height * 0.9,
       );
-    canvas.drawPath(path2, ribbonPaint1);
+
+    canvas.drawPath(path, paint);
+    canvas.drawPath(path2, paint);
   }
 
   @override
   bool shouldRepaint(CustomPainter oldDelegate) => false;
 }
-

@@ -48,98 +48,156 @@ class CaregiverPerson {
 const _kCaregivers = [
   CaregiverPerson(
     name: 'Sanduni Fernando',
-    role: 'Registered Senior Care Nurse',
-    category: 'Nurses',
+    role: 'Senior Home Cleaning Specialist',
+    category: 'Home Cleaning',
     rating: 4.9,
     reviewsCount: 142,
     experience: '7+ yrs exp',
     location: 'Colombo 03',
-    rate: 'LKR 2,500/hr',
+    rate: 'LKR 3,500/session',
     isAvailable: true,
-    tags: ['Verified', 'CPR Certified', 'Medication Mgmt'],
-    avatarIcon: Icons.person_rounded,
+    tags: ['Verified', 'Dusting & Mopping', 'Housekeeping'],
+    avatarIcon: Icons.cleaning_services_rounded,
     avatarGradient: [Color(0xFF2BAAAA), Color(0xFF1A3C5E)],
   ),
   CaregiverPerson(
     name: 'Dr. Anoma Jayasinghe',
-    role: 'Geriatric & Palliative Specialist',
-    category: 'Specialists',
+    role: 'Deep Cleaning & Sanitization Expert',
+    category: 'Deep Cleaning',
     rating: 5.0,
     reviewsCount: 98,
     experience: '12+ yrs exp',
     location: 'Nugegoda',
-    rate: 'LKR 4,000/hr',
+    rate: 'LKR 7,500/session',
     isAvailable: true,
-    tags: ['MD Qualified', 'Dementia Care', 'On-Call'],
-    avatarIcon: Icons.medical_services_rounded,
+    tags: ['Stain Removal', 'Sanitization', 'Heavy Duty'],
+    avatarIcon: Icons.sanitizer_rounded,
     avatarGradient: [Color(0xFF6C63FF), Color(0xFF3D35CC)],
   ),
   CaregiverPerson(
     name: 'Kamal Perera',
-    role: 'Certified Physiotherapist & Mobility Coach',
-    category: 'Therapists',
+    role: 'Kitchen & Appliance Deep Cleaner',
+    category: 'Kitchen Cleaning',
     rating: 4.8,
     reviewsCount: 116,
     experience: '5+ yrs exp',
     location: 'Rajagiriya',
-    rate: 'LKR 2,800/hr',
-    isAvailable: false,
-    tags: ['Physical Rehab', 'Stroke Recovery', 'Mobility'],
-    avatarIcon: Icons.self_improvement_rounded,
-    avatarGradient: [Color(0xFFE09000), Color(0xFFCC7A00)],
+    rate: 'LKR 4,200/session',
+    isAvailable: true,
+    tags: ['Degreasing', 'Stove & Sink', 'Oven Clean'],
+    avatarIcon: Icons.kitchen_rounded,
+    avatarGradient: [Color(0xFFE85D7A), Color(0xFFCC2B50)],
   ),
   CaregiverPerson(
     name: 'Dilani Silva',
-    role: 'Elderly Home Care Companion',
-    category: 'Elderly Care',
+    role: 'Bathroom & Tile Scrubbing Specialist',
+    category: 'Bathroom Cleaning',
     rating: 4.9,
     reviewsCount: 84,
     experience: '4+ yrs exp',
     location: 'Dehiwala',
-    rate: 'LKR 1,800/hr',
+    rate: 'LKR 3,200/session',
     isAvailable: true,
-    tags: ['Daily Living', 'Meal Prep', 'Friendly'],
-    avatarIcon: Icons.favorite_rounded,
-    avatarGradient: [Color(0xFFE85D7A), Color(0xFFCC2B50)],
+    tags: ['Tile Scrubbing', 'Disinfection', 'Shower Clean'],
+    avatarIcon: Icons.bathtub_rounded,
+    avatarGradient: [Color(0xFFE09000), Color(0xFFCC7A00)],
   ),
   CaregiverPerson(
     name: 'Ruwan Rathnayake',
-    role: 'Emergency Medical Technician (EMT)',
-    category: 'Emergency',
+    role: 'Sofa & Upholstery Steam Cleaner',
+    category: 'Sofa Cleaning',
     rating: 4.95,
     reviewsCount: 73,
     experience: '8+ yrs exp',
     location: 'Colombo 07',
-    rate: 'LKR 3,200/hr',
+    rate: 'LKR 4,800/session',
     isAvailable: true,
-    tags: ['First Responder', 'ICU Experience', '24/7'],
-    avatarIcon: Icons.local_hospital_rounded,
-    avatarGradient: [Color(0xFFD93025), Color(0xFF900000)],
+    tags: ['Steam Clean', 'Leather Care', 'Fabric Rehab'],
+    avatarIcon: Icons.chair_rounded,
+    avatarGradient: [Color(0xFF2E7D45), Color(0xFF1B4D27)],
   ),
   CaregiverPerson(
     name: 'Nadeesha Wickramasinghe',
-    role: 'Certified Nutrition & Diabetes Nurse',
-    category: 'Nurses',
+    role: 'Carpet & Rug Shampoo Technician',
+    category: 'Carpet Cleaning',
     rating: 4.85,
     reviewsCount: 65,
     experience: '6+ yrs exp',
     location: 'Mount Lavinia',
-    rate: 'LKR 2,200/hr',
+    rate: 'LKR 3,800/session',
     isAvailable: true,
-    tags: ['Diet Plan', 'Insulin Tracking', 'Vitals'],
-    avatarIcon: Icons.healing_rounded,
-    avatarGradient: [Color(0xFF2E7D45), Color(0xFF1B4D27)],
+    tags: ['Deep Vacuuming', 'Shampooing', 'Odor Control'],
+    avatarIcon: Icons.layers_rounded,
+    avatarGradient: [Color(0xFF8E24AA), Color(0xFF4A148C)],
+  ),
+  CaregiverPerson(
+    name: 'Mahesh Gunawardena',
+    role: 'Mattress Extraction & Dust Mite Specialist',
+    category: 'Mattress Cleaning',
+    rating: 4.9,
+    reviewsCount: 52,
+    experience: '5+ yrs exp',
+    location: 'Battaramulla',
+    rate: 'LKR 4,000/session',
+    isAvailable: true,
+    tags: ['Dust Mite Extraction', 'Sanitization', 'Allergy Care'],
+    avatarIcon: Icons.bed_rounded,
+    avatarGradient: [Color(0xFF00838F), Color(0xFF004D40)],
+  ),
+  CaregiverPerson(
+    name: 'Priyani Cooray',
+    role: 'Glass & Window Cleaning Specialist',
+    category: 'Window Cleaning',
+    rating: 4.88,
+    reviewsCount: 44,
+    experience: '4+ yrs exp',
+    location: 'Kotte',
+    rate: 'LKR 2,800/session',
+    isAvailable: true,
+    tags: ['Glass Polishing', 'Frame Wiping', 'High Window'],
+    avatarIcon: Icons.window_rounded,
+    avatarGradient: [Color(0xFFF57F17), Color(0xFFE65100)],
+  ),
+  CaregiverPerson(
+    name: 'Sunil Samarasinghe',
+    role: 'Commercial Office & Desk Cleaner',
+    category: 'Office Cleaning',
+    rating: 4.92,
+    reviewsCount: 89,
+    experience: '9+ yrs exp',
+    location: 'Colombo 02',
+    rate: 'LKR 8,500/session',
+    isAvailable: true,
+    tags: ['Workstation Clean', 'Floor Care', 'Trash Removal'],
+    avatarIcon: Icons.corporate_fare_rounded,
+    avatarGradient: [Color(0xFF3F51B5), Color(0xFF1A237E)],
+  ),
+  CaregiverPerson(
+    name: 'Chathuri Alwis',
+    role: 'Move-in / Move-out Property Specialist',
+    category: 'Move-in / Move-out',
+    rating: 4.97,
+    reviewsCount: 110,
+    experience: '10+ yrs exp',
+    location: 'Nawala',
+    rate: 'LKR 9,800/session',
+    isAvailable: true,
+    tags: ['Empty Property', 'Handover Clean', 'Full Detail'],
+    avatarIcon: Icons.local_shipping_rounded,
+    avatarGradient: [Color(0xFF6D4C41), Color(0xFF3E2723)],
   ),
 ];
 
 class PeoplesPage extends StatefulWidget {
   final bool showBottomNav;
   final ValueChanged<int>? onNavigateTab;
+  final String? initialCategory;
 
   const PeoplesPage({
     super.key,
     this.showBottomNav = true,
     this.onNavigateTab,
+    this.initialCategory,
   });
 
   @override
@@ -149,7 +207,7 @@ class PeoplesPage extends StatefulWidget {
 class _PeoplesPageState extends State<PeoplesPage>
     with SingleTickerProviderStateMixin {
   int _navIndex = 1; // Peoples tab is index 1
-  String _selectedCategory = 'All';
+  late String _selectedCategory;
   String _searchQuery = '';
 
   late AnimationController _ctrl;
@@ -160,16 +218,22 @@ class _PeoplesPageState extends State<PeoplesPage>
 
   final List<String> _categories = [
     'All',
-    'Nurses',
-    'Specialists',
-    'Therapists',
-    'Elderly Care',
-    'Emergency',
+    'Home Cleaning',
+    'Deep Cleaning',
+    'Kitchen Cleaning',
+    'Bathroom Cleaning',
+    'Sofa Cleaning',
+    'Carpet Cleaning',
+    'Mattress Cleaning',
+    'Window Cleaning',
+    'Office Cleaning',
+    'Move-in / Move-out',
   ];
 
   @override
   void initState() {
     super.initState();
+    _selectedCategory = widget.initialCategory ?? 'All';
     SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
       statusBarIconBrightness: Brightness.light,
@@ -196,11 +260,7 @@ class _PeoplesPageState extends State<PeoplesPage>
     } else {
       if (index == _navIndex) return;
       if (index == 0) {
-        if (Navigator.canPop(context)) {
-          Navigator.pop(context);
-        } else {
-          Navigator.pushReplacementNamed(context, AppRoutes.home);
-        }
+        Navigator.pushReplacementNamed(context, AppRoutes.home);
       } else if (index == 3) {
         Navigator.pushNamed(context, AppRoutes.profile);
       } else {
@@ -336,8 +396,8 @@ class _PeoplesPageState extends State<PeoplesPage>
                   children: [
                     GestureDetector(
                       onTap: () {
-                        if (Navigator.canPop(context)) {
-                          Navigator.pop(context);
+                        if (widget.onNavigateTab != null) {
+                          widget.onNavigateTab!(0);
                         } else {
                           Navigator.pushReplacementNamed(context, AppRoutes.home);
                         }
