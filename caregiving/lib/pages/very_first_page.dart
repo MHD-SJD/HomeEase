@@ -1,11 +1,11 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../routes/app_routes.dart';
 
 // ─────────────────────────────────────────────
 //  Design tokens
 // ─────────────────────────────────────────────
-const _kThemeGreen  = Color(0xFF1B4D3E);
+const _kThemeGreen  = Color(0xFF133829);
 const _kHeaderGreen = Color(0xFF2D6A4F);
 const _kLightGreen  = Color(0xFF40916C);
 const _kTextDark    = Color(0xFF1A3C5E);
@@ -44,7 +44,7 @@ class _VeryFirstPageState extends State<VeryFirstPage>
       duration: const Duration(milliseconds: 700),
     )..forward();
     _fade = CurvedAnimation(parent: _ctrl, curve: Curves.easeOut);
-    _slide = Tween<Offset>(begin: const Offset(0, 0.05), end: Offset.zero)
+    _slide = Tween<Offset>(begin: const Offset(0, 0.04), end: Offset.zero)
         .animate(CurvedAnimation(parent: _ctrl, curve: Curves.easeOutCubic));
   }
 
@@ -65,62 +65,111 @@ class _VeryFirstPageState extends State<VeryFirstPage>
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.of(context).size;
+    final heroHeight = size.height * 0.60;
 
     return Scaffold(
       backgroundColor: _kCardBg,
       body: Stack(
         children: [
-          // ── 1. Top Wave Art Area ───────────────────
+          // ── 1. Top Hero Image with Curved Cave/Wave Bottom ──
           Positioned(
             top: 0,
             left: 0,
             right: 0,
-            height: size.height * 0.64,
+            height: heroHeight,
             child: ClipPath(
-              clipper: _LargeWaveClipper(),
-              child: Container(
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [_kThemeGreen, _kHeaderGreen, _kLightGreen],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                ),
-                child: CustomPaint(
-                  painter: _VeryFirstTopoPainter(),
-                  child: SafeArea(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.18),
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: const Row(
-                              children: [
-                                Icon(Icons.favorite_rounded, color: Colors.white, size: 16),
-                                SizedBox(width: 6),
-                                Text(
-                                  'CareConnect',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w700,
-                                    letterSpacing: 0.4,
-                                  ),
-                                ),
-                              ],
-                            ),
+              clipper: _SmoothCaveClipper(),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  // Hero Team Image
+                  Image.asset(
+                    'lib/images/team.png',
+                    fit: BoxFit.cover,
+                    alignment: const Alignment(0, -0.2),
+                    errorBuilder: (context, error, stackTrace) {
+                      return Container(
+                        decoration: const BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: [_kThemeGreen, _kHeaderGreen, _kLightGreen],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
                           ),
-                        ],
+                        ),
+                        child: const Center(
+                          child: Icon(
+                            Icons.groups_rounded,
+                            size: 80,
+                            color: Colors.white24,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+
+                  // Soft Gradient Vignette at Bottom
+                  Positioned(
+                    bottom: 0,
+                    left: 0,
+                    right: 0,
+                    height: 80,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            Colors.transparent,
+                            _kThemeGreen.withValues(alpha: 0.6),
+                            _kThemeGreen,
+                          ],
+                        ),
                       ),
                     ),
                   ),
-                ),
+
+                  // Flow Ribbon Lines Overlay
+                  CustomPaint(
+                    painter: _SmoothWavePainter(),
+                  ),
+
+                  // Top CareConnect Pill Badge
+                  SafeArea(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
+                      child: Align(
+                        alignment: Alignment.topLeft,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: 0.32),
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.25),
+                              width: 1,
+                            ),
+                          ),
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.favorite_rounded, color: Color(0xFF3ECFCF), size: 16),
+                              SizedBox(width: 6),
+                              Text(
+                                'CareConnect',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: 0.4,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -136,7 +185,7 @@ class _VeryFirstPageState extends State<VeryFirstPage>
                 child: SlideTransition(
                   position: _slide,
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(28, 0, 28, 24),
+                    padding: const EdgeInsets.fromLTRB(28, 0, 28, 38),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
@@ -155,7 +204,7 @@ class _VeryFirstPageState extends State<VeryFirstPage>
 
                         // Subtitle
                         const Text(
-                          'Find verified professional caregivers, track vital health routines, and support your loved ones effortlessly.',
+                          'Find verified professional caregivers, nurses, and healthcare specialists for your loved ones.',
                           style: TextStyle(
                             color: _kSubtext,
                             fontSize: 14,
@@ -164,7 +213,7 @@ class _VeryFirstPageState extends State<VeryFirstPage>
                           ),
                         ),
 
-                        const SizedBox(height: 38),
+                        const SizedBox(height: 32),
 
                         // Continue Action (Text + Circular Arrow Button)
                         Align(
@@ -225,16 +274,16 @@ class _VeryFirstPageState extends State<VeryFirstPage>
 }
 
 // ─────────────────────────────────────────────
-//  Large S-Curve Wave Clipper
+//  Smooth Cave Bottom Clipper
 // ─────────────────────────────────────────────
-class _LargeWaveClipper extends CustomClipper<Path> {
+class _SmoothCaveClipper extends CustomClipper<Path> {
   @override
   Path getClip(Size size) {
     final path = Path();
-    path.lineTo(0, size.height * 0.82);
+    path.lineTo(0, size.height * 0.90);
 
-    final firstControlPoint = Offset(size.width * 0.28, size.height * 0.76);
-    final firstEndPoint     = Offset(size.width * 0.54, size.height * 0.90);
+    final firstControlPoint = Offset(size.width * 0.28, size.height * 0.82);
+    final firstEndPoint     = Offset(size.width * 0.54, size.height * 0.93);
     path.quadraticBezierTo(
       firstControlPoint.dx,
       firstControlPoint.dy,
@@ -243,7 +292,7 @@ class _LargeWaveClipper extends CustomClipper<Path> {
     );
 
     final secondControlPoint = Offset(size.width * 0.82, size.height * 1.04);
-    final secondEndPoint     = Offset(size.width, size.height * 0.78);
+    final secondEndPoint     = Offset(size.width, size.height * 0.88);
     path.quadraticBezierTo(
       secondControlPoint.dx,
       secondControlPoint.dy,
@@ -261,62 +310,30 @@ class _LargeWaveClipper extends CustomClipper<Path> {
 }
 
 // ─────────────────────────────────────────────
-//  Topographic Wave Pattern Painter
+//  Smooth Wave Ribbon Lines Painter
 // ─────────────────────────────────────────────
-class _VeryFirstTopoPainter extends CustomPainter {
+class _SmoothWavePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
-    // Ribbon Wave Flow Lines
     final ribbonPaint1 = Paint()
-      ..color = Colors.white.withValues(alpha: 0.12)
+      ..color = Colors.white.withValues(alpha: 0.18)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.0;
 
     final ribbonPaint2 = Paint()
-      ..color = const Color(0xFF40916C).withValues(alpha: 0.25)
+      ..color = const Color(0xFF40916C).withValues(alpha: 0.35)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 3.5;
 
     final path1 = Path()
-      ..moveTo(-size.width * 0.1, size.height * 0.25)
+      ..moveTo(-size.width * 0.1, size.height * 0.82)
       ..cubicTo(
-        size.width * 0.3, size.height * 0.08,
-        size.width * 0.6, size.height * 0.75,
-        size.width * 1.1, size.height * 0.40,
+        size.width * 0.3, size.height * 0.74,
+        size.width * 0.65, size.height * 0.96,
+        size.width * 1.1, size.height * 0.85,
       );
     canvas.drawPath(path1, ribbonPaint2);
     canvas.drawPath(path1, ribbonPaint1);
-
-    final path2 = Path()
-      ..moveTo(-size.width * 0.05, size.height * 0.55)
-      ..cubicTo(
-        size.width * 0.35, size.height * 0.35,
-        size.width * 0.7, size.height * 0.85,
-        size.width * 1.15, size.height * 0.65,
-      );
-    canvas.drawPath(path2, ribbonPaint1);
-
-    // Organic Topographic concentric rings
-    final topoPaint = Paint()
-      ..color = Colors.white.withValues(alpha: 0.08)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.4;
-
-    final center = Offset(size.width * 0.72, size.height * 0.38);
-    for (int i = 1; i <= 8; i++) {
-      final radiusX = i * 44.0;
-      final radiusY = i * 30.0;
-      final rect = Rect.fromCenter(center: center, width: radiusX * 2, height: radiusY * 2);
-      canvas.drawOval(rect, topoPaint);
-    }
-
-    final center2 = Offset(size.width * 0.18, size.height * 0.22);
-    for (int i = 1; i <= 5; i++) {
-      final radiusX = i * 40.0;
-      final radiusY = i * 26.0;
-      final rect = Rect.fromCenter(center: center2, width: radiusX * 2, height: radiusY * 2);
-      canvas.drawOval(rect, topoPaint);
-    }
   }
 
   @override
