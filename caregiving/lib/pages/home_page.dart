@@ -1,10 +1,12 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../components/bottom_nav_bar.dart';
 import '../components/services_section.dart';
 import 'peoples_page.dart';
 import 'schedule_page.dart';
 import 'profile_page.dart';
+import 'active_bookings_page.dart';
+import '../services/booking_service.dart';
 
 // ─────────────────────────────────────────────
 //  Design tokens (light theme)
@@ -116,22 +118,6 @@ const List<_ServiceCountItem> _kServiceCountsList = [
   ),
 ];
 
-// ─────────────────────────────────────────────
-//  Upcoming service bookings data
-// ─────────────────────────────────────────────
-class _Task {
-  final String title, time, status, subtitle;
-  final IconData icon;
-  final Color color;
-  const _Task(this.icon, this.title, this.subtitle, this.time, this.status, this.color);
-}
-
-const _kTasks = [
-  _Task(Icons.sanitizer_rounded, 'Deep Cleaning Service', 'Whole House Sanitization & Scrub', '10:00 AM Today', 'Confirmed', Color(0xFF2D6A4F)),
-  _Task(Icons.chair_rounded, 'Sofa & Upholstery Steam', 'Living Room 3-Seater Set', '2:30 PM Today', 'In Progress', Color(0xFF2BAAAA)),
-  _Task(Icons.local_shipping_rounded, 'Move-in Deep Clean', 'Full Villa Pre-Handover Clean', '9:00 AM Tomorrow', 'Scheduled', Color(0xFF6C63FF)),
-  _Task(Icons.kitchen_rounded, 'Kitchen Cleaning', 'Stove, Oven & Sink Degreasing', '4:00 PM Tomorrow', 'Scheduled', Color(0xFFE09000)),
-];
 
 // ─────────────────────────────────────────────
 //  HomePage Widget
@@ -416,24 +402,100 @@ class _HomePageState extends State<HomePage>
 
   // ── Active Service Bookings Section ────────────────────────────
   Widget _buildTasksSection() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _sectionHeader('Active & Scheduled Bookings', 'View history'),
-        const SizedBox(height: 14),
-        ListView.separated(
-          shrinkWrap: true,
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          physics: const NeverScrollableScrollPhysics(),
-          itemCount: _kTasks.length,
-          separatorBuilder: (_, s) => const SizedBox(height: 10),
-          itemBuilder: (_, i) => _TaskTile(task: _kTasks[i]),
-        ),
-      ],
+    return AnimatedBuilder(
+      animation: BookingService.instance,
+      builder: (context, _) {
+        final bookings = BookingService.instance.bookings;
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _sectionHeader(
+              'Active & Scheduled Bookings',
+              'See all (${bookings.length})',
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const ActiveBookingsPage()),
+                );
+              },
+            ),
+            const SizedBox(height: 14),
+            if (bookings.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: GestureDetector(
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const ActiveBookingsPage()),
+                    );
+                  },
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(vertical: 22, horizontal: 20),
+                    decoration: BoxDecoration(
+                      color: _kCard,
+                      borderRadius: BorderRadius.circular(20),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.03),
+                          blurRadius: 10,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      children: [
+                        Icon(Icons.calendar_month_outlined, size: 38, color: _kSubtext.withValues(alpha: 0.7)),
+                        const SizedBox(height: 8),
+                        const Text(
+                          'No Active Bookings',
+                          style: TextStyle(
+                            color: _kText,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        const Text(
+                          'Select a caregiver from Caregivers Team and tap "Book Care Now" to create your booking request.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: _kSubtext,
+                            fontSize: 12,
+                            height: 1.3,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              )
+            else
+              ListView.separated(
+                shrinkWrap: true,
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: bookings.length,
+                separatorBuilder: (_, s) => const SizedBox(height: 10),
+                itemBuilder: (_, i) => GestureDetector(
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const ActiveBookingsPage()),
+                    );
+                  },
+                  child: _BookingTile(booking: bookings[i]),
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 
-  Widget _sectionHeader(String title, String action) => Padding(
+  Widget _sectionHeader(String title, String action, {VoidCallback? onTap}) => Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -446,12 +508,15 @@ class _HomePageState extends State<HomePage>
                 fontWeight: FontWeight.w700,
               ),
             ),
-            Text(
-              action,
-              style: const TextStyle(
-                color: _kHeaderGreen,
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
+            GestureDetector(
+              onTap: onTap,
+              child: Text(
+                action,
+                style: const TextStyle(
+                  color: _kHeaderGreen,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
           ],
@@ -554,14 +619,25 @@ class _CountCard extends StatelessWidget {
 }
 
 // ─────────────────────────────────────────────
-//  Task / Booking Tile
+//  Booking Tile Component
 // ─────────────────────────────────────────────
-class _TaskTile extends StatelessWidget {
-  final _Task task;
-  const _TaskTile({required this.task});
+class _BookingTile extends StatelessWidget {
+  final Booking booking;
+  const _BookingTile({required this.booking});
 
   @override
   Widget build(BuildContext context) {
+    Color statusColor;
+    if (booking.status == 'Requested') {
+      statusColor = const Color(0xFFE09000);
+    } else if (booking.status == 'Confirmed') {
+      statusColor = const Color(0xFF2D6A4F);
+    } else if (booking.status == 'Cancelled') {
+      statusColor = Colors.redAccent;
+    } else {
+      statusColor = const Color(0xFF2BAAAA);
+    }
+
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -580,10 +656,10 @@ class _TaskTile extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: task.color.withValues(alpha: 0.12),
+              color: statusColor.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(14),
             ),
-            child: Icon(task.icon, color: task.color, size: 22),
+            child: Icon(booking.icon, color: statusColor, size: 22),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -591,20 +667,24 @@ class _TaskTile extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  task.title,
+                  booking.serviceTitle,
                   style: const TextStyle(
                     color: _kText,
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
                   ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
                 const SizedBox(height: 3),
                 Text(
-                  task.subtitle,
+                  '${booking.caregiverName} • ${booking.category}',
                   style: const TextStyle(
                     color: _kSubtext,
                     fontSize: 12,
                   ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ],
             ),
@@ -613,7 +693,7 @@ class _TaskTile extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Text(
-                task.time,
+                booking.dateTime.split('•').first.trim(),
                 style: const TextStyle(
                   color: _kText,
                   fontSize: 12,
@@ -624,13 +704,13 @@ class _TaskTile extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: task.color.withValues(alpha: 0.12),
+                  color: statusColor.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
-                  task.status,
+                  booking.status,
                   style: TextStyle(
-                    color: task.color,
+                    color: statusColor,
                     fontSize: 10,
                     fontWeight: FontWeight.w700,
                   ),
@@ -643,3 +723,4 @@ class _TaskTile extends StatelessWidget {
     );
   }
 }
+
