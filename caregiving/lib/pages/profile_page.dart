@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../routes/app_routes.dart';
 import '../components/bottom_nav_bar.dart';
+import '../services/booking_service.dart';
 
 // ─────────────────────────────────────────────
 //  Design tokens
@@ -135,7 +136,10 @@ class _ProfilePageState extends State<ProfilePage>
               children: [
                 _buildHeader(),
                 const SizedBox(height: 20),
-                _buildStatsGrid(),
+                AnimatedBuilder(
+                  animation: BookingService.instance,
+                  builder: (context, _) => _buildStatsGrid(),
+                ),
                 const SizedBox(height: 24),
                 _buildAccountSection(),
                 const SizedBox(height: 20),
@@ -278,7 +282,7 @@ class _ProfilePageState extends State<ProfilePage>
 
               // Name & Role
               const Text(
-                'Caregiver Name',
+                'My Profile',
                 style: TextStyle(
                   color: Colors.white,
                   fontSize: 22,
@@ -287,7 +291,7 @@ class _ProfilePageState extends State<ProfilePage>
               ),
               const SizedBox(height: 4),
               Text(
-                'Certified Senior Care Specialist',
+                'App User',
                 style: TextStyle(
                   color: Colors.white.withValues(alpha: 0.8),
                   fontSize: 13,
@@ -322,17 +326,22 @@ class _ProfilePageState extends State<ProfilePage>
     );
   }
 
-  // ── Quick stats grid ──────────────────────────────────
+  // ── Quick stats grid (live from BookingService) ──────────────
   Widget _buildStatsGrid() {
+    final bookings = BookingService.instance.bookings;
+    final totalBookings = bookings.length;
+    final confirmed = bookings.where((b) => b.status == 'Confirmed').length;
+    final requested = bookings.where((b) => b.status == 'Requested').length;
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Row(
-        children: const [
-          Expanded(child: _ProfileStatCard('142', 'Hours', Icons.timer_outlined, Color(0xFF6C63FF), Color(0xFFEEECFF))),
-          SizedBox(width: 12),
-          Expanded(child: _ProfileStatCard('18', 'Patients', Icons.people_outline_rounded, Color(0xFF2BAAAA), Color(0xFFE8F8F8))),
-          SizedBox(width: 12),
-          Expanded(child: _ProfileStatCard('4.9', 'Rating', Icons.star_rounded, Color(0xFFE09000), Color(0xFFFFF4E4))),
+        children: [
+          Expanded(child: _ProfileStatCard('$totalBookings', 'Total Bookings', Icons.bookmark_outline_rounded, const Color(0xFF6C63FF), const Color(0xFFEEECFF))),
+          const SizedBox(width: 12),
+          Expanded(child: _ProfileStatCard('$confirmed', 'Confirmed', Icons.check_circle_outline_rounded, const Color(0xFF2BAAAA), const Color(0xFFE8F8F8))),
+          const SizedBox(width: 12),
+          Expanded(child: _ProfileStatCard('$requested', 'Pending', Icons.pending_actions_rounded, const Color(0xFFE09000), const Color(0xFFFFF4E4))),
         ],
       ),
     );
@@ -524,7 +533,7 @@ class _ProfileStatCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
+      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
       decoration: BoxDecoration(
         color: _kCard,
         borderRadius: BorderRadius.circular(18),
@@ -539,15 +548,15 @@ class _ProfileStatCard extends StatelessWidget {
       child: Column(
         children: [
           Container(
-            width: 38,
-            height: 38,
+            width: 36,
+            height: 36,
             decoration: BoxDecoration(
               color: bg,
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(icon, color: fg, size: 20),
+            child: Icon(icon, color: fg, size: 18),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           Text(
             value,
             style: const TextStyle(
@@ -559,10 +568,14 @@ class _ProfileStatCard extends StatelessWidget {
           const SizedBox(height: 2),
           Text(
             label,
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
             style: const TextStyle(
               color: _kSubtext,
-              fontSize: 11,
+              fontSize: 10,
               fontWeight: FontWeight.w500,
+              height: 1.2,
             ),
           ),
         ],

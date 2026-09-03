@@ -41,78 +41,9 @@ class ScheduleItem {
   });
 }
 
-const List<ScheduleItem> _kScheduleList = [
-  ScheduleItem(
-    title: 'Morning Medication & Vitals Check',
-    time: '08:00 AM - 08:30 AM',
-    person: 'Sanduni Fernando (Nurse)',
-    type: 'Medication',
-    color: Color(0xFF2BAAAA),
-    icon: Icons.medication_rounded,
-    isCompleted: true,
-    day: 3,
-  ),
-  ScheduleItem(
-    title: 'Physiotherapy & Mobility Exercise',
-    time: '11:00 AM - 12:00 PM',
-    person: 'Kamal Perera (Therapist)',
-    type: 'Therapy',
-    color: Color(0xFF6C63FF),
-    icon: Icons.self_improvement_rounded,
-    isCompleted: false,
-    day: 3,
-  ),
-  ScheduleItem(
-    title: 'Cardiology Follow-Up Consultation',
-    time: '02:30 PM - 03:30 PM',
-    person: 'Dr. Anoma Jayasinghe',
-    type: 'Doctor Visit',
-    color: Color(0xFFE09000),
-    icon: Icons.medical_services_rounded,
-    isCompleted: false,
-    day: 3,
-  ),
-  ScheduleItem(
-    title: 'Evening Health Check & Walk',
-    time: '05:30 PM - 06:15 PM',
-    person: 'Dilani Silva (Companion)',
-    type: 'Wellness',
-    color: Color(0xFFE85D7A),
-    icon: Icons.directions_walk_rounded,
-    isCompleted: false,
-    day: 3,
-  ),
-  ScheduleItem(
-    title: 'Full House Sanitization & Cleaning',
-    time: '10:00 AM - 12:00 PM',
-    person: 'Sanduni Fernando',
-    type: 'Deep Clean',
-    color: Color(0xFF2D6A4F),
-    icon: Icons.cleaning_services_rounded,
-    isCompleted: false,
-    day: 8,
-  ),
-  ScheduleItem(
-    title: 'Post-Surgery Rehab & Wellness Check',
-    time: '03:00 PM - 04:30 PM',
-    person: 'Nadeesha Wickramasinghe',
-    type: 'Therapy',
-    color: Color(0xFF8E24AA),
-    icon: Icons.health_and_safety_rounded,
-    isCompleted: false,
-    day: 15,
-  ),
-  ScheduleItem(
-    title: 'Monthly General Health Checkup',
-    time: '09:30 AM - 11:00 AM',
-    person: 'Dr. Anoma Jayasinghe',
-    type: 'Doctor Visit',
-    color: Color(0xFFE09000),
-    icon: Icons.local_hospital_rounded,
-    isCompleted: false,
-    day: 22,
-  ),
-];
+// No static demo schedule data — all sessions come from live BookingService only
+const List<ScheduleItem> _kScheduleList = [];
+
 
 // ─────────────────────────────────────────────
 //  SchedulePage
@@ -465,15 +396,26 @@ class _SchedulePageState extends State<SchedulePage>
               final date = DateTime(_focusedMonth.year, _focusedMonth.month, dayNum);
               final isSelected = _isSameDay(date, _selectedDate);
               final isToday = _isSameDay(date, DateTime.now());
-              final isMarked = markedDays.contains(dayNum);
 
-              // Live booking marker (green dot) vs static session (amber dot)
-              final hasLiveBooking = BookingService.instance
-                  .getBookingsForDate(date).isNotEmpty;
-              final hasStaticSession = _kScheduleList.any((s) =>
-                  s.day == dayNum &&
-                  date.month == _focusedMonth.month &&
-                  date.year == _focusedMonth.year);
+              // Get all bookings for this date
+              final dayBookings = BookingService.instance.getBookingsForDate(date);
+              final hasRequested = dayBookings.any((b) => b.status == 'Requested');
+              final hasConfirmed = dayBookings.any((b) => b.status == 'Confirmed');
+              final hasCancelled = dayBookings.any((b) => b.status == 'Cancelled');
+              final hasLiveBooking = dayBookings.isNotEmpty;
+              final isMarked = hasLiveBooking;
+
+              // Border color = highest priority status
+              Color borderColor;
+              if (hasConfirmed) {
+                borderColor = _kGreenActive;
+              } else if (hasRequested) {
+                borderColor = _kAmber;
+              } else if (hasCancelled) {
+                borderColor = Colors.redAccent;
+              } else {
+                borderColor = Colors.transparent;
+              }
 
               return GestureDetector(
                 onTap: () => setState(() => _selectedDate = date),
@@ -488,7 +430,7 @@ class _SchedulePageState extends State<SchedulePage>
                       color: isSelected
                           ? _kHeaderGreen
                           : isMarked
-                              ? (hasLiveBooking ? _kGreenActive : _kAmber)
+                              ? borderColor
                               : Colors.transparent,
                       width: isSelected || isMarked ? 1.5 : 0,
                     ),
@@ -506,18 +448,21 @@ class _SchedulePageState extends State<SchedulePage>
                               : FontWeight.w500,
                         ),
                       ),
-                      // Dot indicator
+                      // Status dots
                       if (isMarked)
                         Positioned(
-                          bottom: 4,
+                          bottom: 3,
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              if (hasLiveBooking)
+                              if (hasConfirmed)
                                 _dot(isSelected ? Colors.white : _kGreenActive),
-                              if (hasLiveBooking && hasStaticSession) const SizedBox(width: 2),
-                              if (hasStaticSession)
+                              if (hasConfirmed && hasRequested) const SizedBox(width: 2),
+                              if (hasRequested)
                                 _dot(isSelected ? Colors.white : _kAmber),
+                              if ((hasConfirmed || hasRequested) && hasCancelled) const SizedBox(width: 2),
+                              if (hasCancelled && !hasConfirmed && !hasRequested)
+                                _dot(isSelected ? Colors.white : Colors.redAccent),
                             ],
                           ),
                         ),
@@ -535,12 +480,16 @@ class _SchedulePageState extends State<SchedulePage>
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               _dot(_kGreenActive),
-              const SizedBox(width: 6),
-              const Text('Booking', style: TextStyle(color: _kSubtext, fontSize: 11)),
-              const SizedBox(width: 16),
+              const SizedBox(width: 4),
+              const Text('Confirmed', style: TextStyle(color: _kSubtext, fontSize: 10)),
+              const SizedBox(width: 12),
               _dot(_kAmber),
-              const SizedBox(width: 6),
-              const Text('Care Session', style: TextStyle(color: _kSubtext, fontSize: 11)),
+              const SizedBox(width: 4),
+              const Text('Requested', style: TextStyle(color: _kSubtext, fontSize: 10)),
+              const SizedBox(width: 12),
+              _dot(Colors.redAccent),
+              const SizedBox(width: 4),
+              const Text('Cancelled', style: TextStyle(color: _kSubtext, fontSize: 10)),
             ],
           ),
         ],

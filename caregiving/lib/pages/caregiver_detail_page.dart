@@ -34,6 +34,16 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
   late Animation<Offset> _slide;
   late bool _isBooked;
 
+  // Caregiver free dates (day numbers that are available this month)
+  // Generated deterministically from caregiver name so each caregiver
+  // has a unique but consistent availability pattern.
+  List<int> _getFreeDays(String name) {
+    final seed = name.codeUnits.fold(0, (a, b) => a + b);
+    final allDays = List.generate(28, (i) => i + 1);
+    allDays.removeWhere((d) => (d + seed) % 4 == 0); // ~25% busy
+    return allDays;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -58,104 +68,631 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
   }
 
   void _handleBookCare() {
-    showDialog(
+    final freeDays = _getFreeDays(widget.caregiver.name);
+    final now = DateTime.now();
+    final monthName = [
+      'January','February','March','April','May','June',
+      'July','August','September','October','November','December'
+    ][now.month - 1];
+    final firstWeekday = DateTime(now.year, now.month, 1).weekday;
+    final daysInMonth = DateTime(now.year, now.month + 1, 0).day;
+    const weekdays = ['Mo','Tu','We','Th','Fr','Sa','Su'];
+
+    // Working time slots: 8 AM – 6 PM
+    final timeSlots = [
+      '08:00 AM', '09:00 AM', '10:00 AM', '11:00 AM',
+      '12:00 PM', '01:00 PM', '02:00 PM', '03:00 PM',
+      '04:00 PM', '05:00 PM', '06:00 PM',
+    ];
+
+    int? selectedDay;
+    String? selectedTime;
+    final msgController = TextEditingController();
+
+    showModalBottomSheet(
       context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        title: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: const Color(0xFFE8F8F8),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: const Icon(Icons.check_circle_rounded, color: _kHeaderGreen, size: 26),
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) => DraggableScrollableSheet(
+          initialChildSize: 0.92,
+          minChildSize: 0.6,
+          maxChildSize: 0.96,
+          builder: (_, scrollCtrl) => Container(
+            decoration: const BoxDecoration(
+              color: Color(0xFFF4F7FB),
+              borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
             ),
-            const SizedBox(width: 12),
-            const Expanded(
-              child: Text(
-                'Confirm Booking',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: _kText),
-              ),
-            ),
-          ],
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Would you like to send a booking request to ${widget.caregiver.name} for ${widget.caregiver.category}?',
-              style: const TextStyle(fontSize: 14, color: _kSubtext, height: 1.4),
-            ),
-            const SizedBox(height: 16),
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF4F7FB),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Row(
-                children: [
-                  Icon(widget.caregiver.avatarIcon, color: _kHeaderGreen, size: 20),
-                  const SizedBox(width: 10),
-                  Expanded(
+            child: Column(
+              children: [
+                // ── Handle + Header ──
+                const SizedBox(height: 12),
+                Container(
+                  width: 40, height: 4,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFD0D9E2),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: _kHeaderGreen.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: const Icon(Icons.calendar_month_rounded, color: _kHeaderGreen, size: 22),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Book Care Session',
+                              style: TextStyle(color: _kText, fontSize: 16, fontWeight: FontWeight.w800),
+                            ),
+                            Text(
+                              '${widget.caregiver.name.split(' ').first} • $monthName ${now.year}',
+                              style: const TextStyle(color: _kSubtext, fontSize: 12),
+                            ),
+                          ],
+                        ),
+                      ),
+                      GestureDetector(
+                        onTap: () => Navigator.pop(ctx),
+                        child: Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFE8EEF3),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: const Icon(Icons.close_rounded, size: 18, color: _kText),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
+                const Divider(height: 1, color: Color(0xFFE2E8F0)),
+
+                // ── Scrollable body ──
+                Expanded(
+                  child: SingleChildScrollView(
+                    controller: scrollCtrl,
+                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          widget.caregiver.name,
-                          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: _kText),
+
+                        // ── Step 1 label ──
+                        _bookingStepLabel('1', 'Select a Free Date', Icons.event_rounded),
+                        const SizedBox(height: 12),
+
+                        // ── Weekday labels ──
+                        Container(
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(20),
+                            boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 10, offset: const Offset(0, 3))],
+                          ),
+                          child: Column(
+                            children: [
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceAround,
+                                children: weekdays.map((w) => SizedBox(
+                                  width: 38,
+                                  child: Text(w,
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(color: _kSubtext, fontSize: 11, fontWeight: FontWeight.w700),
+                                  ),
+                                )).toList(),
+                              ),
+                              const SizedBox(height: 10),
+                              GridView.builder(
+                                shrinkWrap: true,
+                                physics: const NeverScrollableScrollPhysics(),
+                                itemCount: (firstWeekday - 1) + daysInMonth,
+                                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                                  crossAxisCount: 7,
+                                  mainAxisSpacing: 6,
+                                  crossAxisSpacing: 4,
+                                  childAspectRatio: 1.0,
+                                ),
+                                itemBuilder: (_, index) {
+                                  if (index < firstWeekday - 1) { return const SizedBox.shrink(); }
+                                  final day = index - (firstWeekday - 1) + 1;
+                                  final isFree = freeDays.contains(day);
+                                  final isSelected = selectedDay == day;
+                                  final isToday = day == now.day;
+
+                                  return GestureDetector(
+                                    onTap: isFree ? () => setSheetState(() => selectedDay = day) : null,
+                                    child: AnimatedContainer(
+                                      duration: const Duration(milliseconds: 180),
+                                      decoration: BoxDecoration(
+                                        color: isSelected
+                                            ? _kHeaderGreen
+                                            : isToday
+                                                ? _kHeaderGreen.withValues(alpha: 0.15)
+                                                : isFree
+                                                    ? const Color(0xFFE9F5EC)
+                                                    : const Color(0xFFF4F7FB),
+                                        borderRadius: BorderRadius.circular(12),
+                                        border: Border.all(
+                                          color: isSelected
+                                              ? _kHeaderGreen
+                                              : isFree
+                                                  ? _kGreenActive.withValues(alpha: 0.3)
+                                                  : Colors.transparent,
+                                          width: 1.5,
+                                        ),
+                                      ),
+                                      child: Center(
+                                        child: Text(
+                                          '$day',
+                                          style: TextStyle(
+                                            color: isSelected
+                                                ? Colors.white
+                                                : isToday
+                                                    ? _kHeaderGreen
+                                                    : isFree
+                                                        ? _kGreenActive
+                                                        : _kSubtext,
+                                            fontSize: 12,
+                                            fontWeight: isSelected || isFree ? FontWeight.w800 : FontWeight.w400,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
+                              const SizedBox(height: 10),
+                              // Legend
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  _legendDot(const Color(0xFFE9F5EC), _kGreenActive, 'Free'),
+                                  const SizedBox(width: 16),
+                                  _legendDot(const Color(0xFFF4F7FB), _kSubtext, 'Busy'),
+                                  const SizedBox(width: 16),
+                                  _legendDot(_kHeaderGreen, Colors.white, 'Selected'),
+                                ],
+                              ),
+                            ],
+                          ),
                         ),
-                        Text(
-                          widget.caregiver.role,
-                          style: const TextStyle(fontSize: 11, color: _kSubtext),
+
+                        // ── Show selected date label ──
+                        if (selectedDay != null) ...[
+                          const SizedBox(height: 16),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                            decoration: BoxDecoration(
+                              color: _kHeaderGreen.withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(color: _kHeaderGreen.withValues(alpha: 0.25)),
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(Icons.check_circle_rounded, color: _kHeaderGreen, size: 18),
+                                const SizedBox(width: 8),
+                                Text(
+                                  'Selected: $monthName $selectedDay, ${now.year}',
+                                  style: const TextStyle(color: _kHeaderGreen, fontSize: 13, fontWeight: FontWeight.w700),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+
+                        const SizedBox(height: 20),
+
+                        // ── Step 2: Time slot ──
+                        _bookingStepLabel('2', 'Choose a Time (Working Hours)', Icons.access_time_rounded),
+                        const SizedBox(height: 12),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: timeSlots.map((t) {
+                            final isSel = selectedTime == t;
+                            return GestureDetector(
+                              onTap: () => setSheetState(() => selectedTime = t),
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 180),
+                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                                decoration: BoxDecoration(
+                                  color: isSel ? _kHeaderGreen : Colors.white,
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: isSel ? _kHeaderGreen : const Color(0xFFD8E3EC),
+                                    width: 1.5,
+                                  ),
+                                  boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 6, offset: const Offset(0, 2))],
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(Icons.schedule_rounded, size: 13, color: isSel ? Colors.white : _kSubtext),
+                                    const SizedBox(width: 5),
+                                    Text(
+                                      t,
+                                      style: TextStyle(
+                                        color: isSel ? Colors.white : _kText,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            );
+                          }).toList(),
                         ),
+
+                        const SizedBox(height: 20),
+
+                        // ── Step 3: Message ──
+                        _bookingStepLabel('3', 'Message to Service Provider', Icons.chat_bubble_outline_rounded),
+                        const SizedBox(height: 12),
+                        Container(
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(color: const Color(0xFFD8E3EC), width: 1.5),
+                            boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 8, offset: const Offset(0, 2))],
+                          ),
+                          child: TextField(
+                            controller: msgController,
+                            minLines: 3,
+                            maxLines: 5,
+                            style: const TextStyle(color: _kText, fontSize: 13),
+                            decoration: const InputDecoration(
+                              hintText: 'Describe your care needs, any special requirements, or questions for the provider...',
+                              hintStyle: TextStyle(color: _kSubtext, fontSize: 12, height: 1.4),
+                              border: InputBorder.none,
+                              contentPadding: EdgeInsets.all(14),
+                            ),
+                          ),
+                        ),
+
+                        const SizedBox(height: 24),
+
+                        // ── Send Request Button ──
+                        SizedBox(
+                          width: double.infinity,
+                          height: 54,
+                          child: ElevatedButton(
+                            onPressed: (selectedDay == null || selectedTime == null)
+                                ? null
+                                : () {
+                                    Navigator.pop(ctx);
+                                    BookingService.instance.addBooking(
+                                      caregiverName: widget.caregiver.name,
+                                      serviceTitle: widget.caregiver.role,
+                                      category: widget.caregiver.category,
+                                      icon: widget.caregiver.avatarIcon,
+                                      avatarGradient: widget.caregiver.avatarGradient,
+                                      bookingDate: DateTime(now.year, now.month, selectedDay!),
+                                      selectedTime: selectedTime,
+                                    );
+                                    setState(() => _isBooked = true);
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text(
+                                          '✅ Request sent to ${widget.caregiver.name} for $monthName $selectedDay at $selectedTime',
+                                        ),
+                                        backgroundColor: _kHeaderGreen,
+                                        behavior: SnackBarBehavior.floating,
+                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                                      ),
+                                    );
+                                  },
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: _kHeaderGreen,
+                              disabledBackgroundColor: const Color(0xFFD0D9E2),
+                              foregroundColor: Colors.white,
+                              disabledForegroundColor: _kSubtext,
+                              elevation: selectedDay != null && selectedTime != null ? 2 : 0,
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  selectedDay != null && selectedTime != null
+                                      ? Icons.send_rounded
+                                      : Icons.touch_app_rounded,
+                                  size: 20,
+                                ),
+                                const SizedBox(width: 10),
+                                Text(
+                                  selectedDay != null && selectedTime != null
+                                      ? 'Send Request to ${widget.caregiver.name.split(' ').first}'
+                                      : 'Select a date & time first',
+                                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+
+                        const SizedBox(height: 8),
+                        const Center(
+                          child: Text(
+                            'The service provider will confirm your booking shortly.',
+                            style: TextStyle(color: _kSubtext, fontSize: 11),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
                       ],
                     ),
                   ),
-                ],
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel', style: TextStyle(color: _kSubtext)),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              Navigator.pop(ctx);
-              BookingService.instance.addBooking(
-                caregiverName: widget.caregiver.name,
-                serviceTitle: widget.caregiver.role,
-                category: widget.caregiver.category,
-                icon: widget.caregiver.avatarIcon,
-                avatarGradient: widget.caregiver.avatarGradient,
-              );
-              setState(() => _isBooked = true);
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text('Booking request sent to ${widget.caregiver.name}! They will contact you shortly.'),
-                  backgroundColor: _kHeaderGreen,
-                  behavior: SnackBarBehavior.floating,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                 ),
-              );
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: _kHeaderGreen,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              ],
             ),
-            child: const Text('Confirm'),
           ),
-        ],
+        ),
       ),
     );
   }
+
+  Widget _bookingStepLabel(String step, String label, IconData icon) {
+    return Row(
+      children: [
+        Container(
+          width: 26, height: 26,
+          decoration: BoxDecoration(color: _kHeaderGreen, shape: BoxShape.circle),
+          child: Center(child: Text(step, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800))),
+        ),
+        const SizedBox(width: 10),
+        Icon(icon, color: _kHeaderGreen, size: 17),
+        const SizedBox(width: 6),
+        Text(label, style: const TextStyle(color: _kText, fontSize: 14, fontWeight: FontWeight.w800)),
+      ],
+    );
+  }
+
+
+
+  // ── Caregiver Availability Calendar Bottom Sheet ──
+  void _showAvailabilityCalendar() {
+    final freeDays = _getFreeDays(widget.caregiver.name);
+    final now = DateTime.now();
+    final monthName = [
+      'January','February','March','April','May','June',
+      'July','August','September','October','November','December'
+    ][now.month - 1];
+    final firstWeekday = DateTime(now.year, now.month, 1).weekday; // 1=Mon
+    final daysInMonth = DateTime(now.year, now.month + 1, 0).day;
+    const weekdays = ['Mo','Tu','We','Th','Fr','Sa','Su'];
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => DraggableScrollableSheet(
+        initialChildSize: 0.72,
+        minChildSize: 0.5,
+        maxChildSize: 0.92,
+        builder: (_, scrollCtrl) => Container(
+          decoration: const BoxDecoration(
+            color: Color(0xFFF4F7FB),
+            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+          ),
+          child: Column(
+            children: [
+              // Handle bar
+              const SizedBox(height: 12),
+              Container(
+                width: 40, height: 4,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFD0D9E2),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+              const SizedBox(height: 16),
+
+              // Header
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: _kHeaderGreen.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: const Icon(Icons.event_available_rounded, color: _kHeaderGreen, size: 22),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${widget.caregiver.name.split(' ').first}\'s Availability',
+                            style: const TextStyle(color: Color(0xFF1A3C5E), fontSize: 16, fontWeight: FontWeight.w800),
+                          ),
+                          Text(
+                            '$monthName ${now.year}',
+                            style: const TextStyle(color: Color(0xFF8FA3B1), fontSize: 12),
+                          ),
+                        ],
+                      ),
+                    ),
+                    GestureDetector(
+                      onTap: () => Navigator.pop(ctx),
+                      child: Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFE8EEF3),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Icon(Icons.close_rounded, size: 18, color: Color(0xFF1A3C5E)),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              const Divider(height: 1, color: Color(0xFFE2E8F0)),
+              const SizedBox(height: 16),
+
+              // Calendar grid
+              Expanded(
+                child: SingleChildScrollView(
+                  controller: scrollCtrl,
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Column(
+                    children: [
+                      // Weekday labels
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceAround,
+                        children: weekdays.map((w) => SizedBox(
+                          width: 40,
+                          child: Text(w,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(color: Color(0xFF8FA3B1), fontSize: 12, fontWeight: FontWeight.w700),
+                          ),
+                        )).toList(),
+                      ),
+                      const SizedBox(height: 8),
+
+                      // Day grid
+                      GridView.builder(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        itemCount: (firstWeekday - 1) + daysInMonth,
+                        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 7,
+                          mainAxisSpacing: 8,
+                          crossAxisSpacing: 4,
+                          childAspectRatio: 1.0,
+                        ),
+                        itemBuilder: (ctx, index) {
+                          if (index < firstWeekday - 1) return const SizedBox.shrink();
+                          final day = index - (firstWeekday - 1) + 1;
+                          final isFree = freeDays.contains(day);
+                          final isToday = day == now.day;
+
+                          return AnimatedContainer(
+                            duration: const Duration(milliseconds: 200),
+                            decoration: BoxDecoration(
+                              color: isToday
+                                  ? _kHeaderGreen
+                                  : isFree
+                                      ? const Color(0xFFE9F5EC)
+                                      : const Color(0xFFFFEBEE),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: isToday
+                                    ? _kHeaderGreen
+                                    : isFree
+                                        ? _kGreenActive.withValues(alpha: 0.3)
+                                        : Colors.redAccent.withValues(alpha: 0.2),
+                                width: 1.2,
+                              ),
+                            ),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(
+                                  '$day',
+                                  style: TextStyle(
+                                    color: isToday
+                                        ? Colors.white
+                                        : isFree
+                                            ? _kGreenActive
+                                            : Colors.redAccent,
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+
+                      const SizedBox(height: 20),
+
+                      // Legend
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          _legendDot(const Color(0xFFE9F5EC), _kGreenActive, 'Free'),
+                          const SizedBox(width: 20),
+                          _legendDot(const Color(0xFFFFEBEE), Colors.redAccent, 'Busy'),
+                          const SizedBox(width: 20),
+                          _legendDot(_kHeaderGreen, Colors.white, 'Today'),
+                        ],
+                      ),
+
+                      const SizedBox(height: 20),
+
+                      // Summary chip
+                      Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(16),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.04),
+                              blurRadius: 8,
+                              offset: const Offset(0, 3),
+                            ),
+                          ],
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.info_outline_rounded, size: 18, color: _kHeaderGreen),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                '${freeDays.length} free dates available in $monthName. Tap "Book Care Now" to send a booking request.',
+                                style: const TextStyle(color: Color(0xFF1A3C5E), fontSize: 12, height: 1.4),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _legendDot(Color bg, Color fg, String label) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 14, height: 14,
+          decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(4),
+            border: Border.all(color: fg.withValues(alpha: 0.4), width: 1),
+          ),
+        ),
+        const SizedBox(width: 5),
+        Text(label, style: const TextStyle(color: Color(0xFF8FA3B1), fontSize: 11, fontWeight: FontWeight.w600)),
+      ],
+    );
+  }
+
 
   @override
   Widget build(BuildContext context) {
@@ -338,17 +875,21 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                       fontWeight: FontWeight.w700,
                     ),
                   ),
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: const Icon(
-                      Icons.share_outlined,
-                      color: Colors.white,
-                      size: 20,
+                  // Calendar availability icon button
+                  GestureDetector(
+                    onTap: _showAvailabilityCalendar,
+                    child: Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Icon(
+                        Icons.event_available_rounded,
+                        color: Colors.white,
+                        size: 20,
+                      ),
                     ),
                   ),
                 ],

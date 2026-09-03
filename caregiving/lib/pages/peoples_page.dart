@@ -443,7 +443,7 @@ class _PeoplesPageState extends State<PeoplesPage>
                       ),
                     ),
                     const Text(
-                      'Caregivers Team',
+                      'Service Provider Team',
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: 18,
