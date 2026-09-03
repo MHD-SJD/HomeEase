@@ -19,17 +19,16 @@ const _kSubtext     = Color(0xFF8FA3B1);
 const _kHeaderGreen = Color(0xFF2D6A4F);
 
 // ─────────────────────────────────────────────
-//  Service Count Data for All 10 Services
+//  Service Category Data for All 10 Services
 // ─────────────────────────────────────────────
 class _ServiceCountItem {
-  final String title, subtitle, count;
+  final String title, subtitle;
   final IconData icon;
   final Color bg, fg;
 
   const _ServiceCountItem({
     required this.title,
     required this.subtitle,
-    required this.count,
     required this.icon,
     required this.bg,
     required this.fg,
@@ -40,7 +39,6 @@ const List<_ServiceCountItem> _kServiceCountsList = [
   _ServiceCountItem(
     title: 'Home Cleaning',
     subtitle: 'Dusting & Housekeeping',
-    count: '142 Registered',
     icon: Icons.cleaning_services_rounded,
     bg: Color(0xFFE8F8F8),
     fg: Color(0xFF2BAAAA),
@@ -48,7 +46,6 @@ const List<_ServiceCountItem> _kServiceCountsList = [
   _ServiceCountItem(
     title: 'Deep Cleaning',
     subtitle: 'Full House Sanitization',
-    count: '98 Registered',
     icon: Icons.sanitizer_rounded,
     bg: Color(0xFFEEECFF),
     fg: Color(0xFF6C63FF),
@@ -56,7 +53,6 @@ const List<_ServiceCountItem> _kServiceCountsList = [
   _ServiceCountItem(
     title: 'Kitchen Cleaning',
     subtitle: 'Stove & Sink Degrease',
-    count: '116 Registered',
     icon: Icons.kitchen_rounded,
     bg: Color(0xFFFFECEF),
     fg: Color(0xFFE85D7A),
@@ -64,7 +60,6 @@ const List<_ServiceCountItem> _kServiceCountsList = [
   _ServiceCountItem(
     title: 'Bathroom Cleaning',
     subtitle: 'Tile Scrubbing & Disinfect',
-    count: '84 Registered',
     icon: Icons.bathtub_rounded,
     bg: Color(0xFFFFF4E4),
     fg: Color(0xFFE09000),
@@ -72,7 +67,6 @@ const List<_ServiceCountItem> _kServiceCountsList = [
   _ServiceCountItem(
     title: 'Sofa Cleaning',
     subtitle: 'Steam Upholstery Care',
-    count: '73 Registered',
     icon: Icons.chair_rounded,
     bg: Color(0xFFE9F5EC),
     fg: Color(0xFF2E7D45),
@@ -80,7 +74,6 @@ const List<_ServiceCountItem> _kServiceCountsList = [
   _ServiceCountItem(
     title: 'Carpet Cleaning',
     subtitle: 'Rug Shampoo & Vacuum',
-    count: '65 Registered',
     icon: Icons.layers_rounded,
     bg: Color(0xFFF3E5F5),
     fg: Color(0xFF8E24AA),
@@ -88,7 +81,6 @@ const List<_ServiceCountItem> _kServiceCountsList = [
   _ServiceCountItem(
     title: 'Mattress Cleaning',
     subtitle: 'Dust Mite Extraction',
-    count: '52 Registered',
     icon: Icons.bed_rounded,
     bg: Color(0xFFE0F7FA),
     fg: Color(0xFF00838F),
@@ -96,7 +88,6 @@ const List<_ServiceCountItem> _kServiceCountsList = [
   _ServiceCountItem(
     title: 'Window Cleaning',
     subtitle: 'Glass & Frame Wiping',
-    count: '44 Registered',
     icon: Icons.window_rounded,
     bg: Color(0xFFFFF8E1),
     fg: Color(0xFFF57F17),
@@ -104,7 +95,6 @@ const List<_ServiceCountItem> _kServiceCountsList = [
   _ServiceCountItem(
     title: 'Office Cleaning',
     subtitle: 'Workstation & Desk Clean',
-    count: '89 Registered',
     icon: Icons.corporate_fare_rounded,
     bg: Color(0xFFE8EAF6),
     fg: Color(0xFF3F51B5),
@@ -112,7 +102,6 @@ const List<_ServiceCountItem> _kServiceCountsList = [
   _ServiceCountItem(
     title: 'Move-in / Move-out',
     subtitle: 'Empty Property Handover',
-    count: '110 Registered',
     icon: Icons.local_shipping_rounded,
     bg: Color(0xFFEFEBE9),
     fg: Color(0xFF6D4C41),
@@ -689,21 +678,7 @@ class _CountCard extends StatelessWidget {
                   ),
                   child: Icon(item.icon, color: item.fg, size: 20),
                 ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: item.fg.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
-                    item.count,
-                    style: TextStyle(
-                      color: item.fg,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
+                Icon(Icons.arrow_forward_ios_rounded, color: item.fg, size: 12),
               ],
             ),
             Column(

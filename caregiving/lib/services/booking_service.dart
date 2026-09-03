@@ -8,8 +8,9 @@ class Booking {
   final String caregiverName;
   final String serviceTitle;
   final String category;
-  String dateTime;         // Display string e.g. "Today • Just Now"
-  final DateTime bookingDate; // Actual date for calendar highlighting
+  String dateTime;           // Display string e.g. "Sep 5 • 10:00 AM"
+  DateTime bookingDate;      // Actual date for calendar highlighting (mutable for updates)
+  String? selectedTime;      // User-selected time slot
   final String location;
   String status; // 'Requested', 'Confirmed', 'In Progress', 'Cancelled'
   final IconData icon;
@@ -22,6 +23,7 @@ class Booking {
     required this.category,
     required this.dateTime,
     required this.bookingDate,
+    this.selectedTime,
     required this.location,
     required this.status,
     required this.icon,
@@ -48,16 +50,25 @@ class BookingService extends ChangeNotifier {
     required String category,
     required IconData icon,
     required List<Color> avatarGradient,
+    DateTime? bookingDate,    // The date the user selected in the booking form
+    String? selectedTime,     // The time slot selected by the user
   }) {
     final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
+    final chosenDate = bookingDate ?? DateTime(now.year, now.month, now.day);
+    final displayDate = (bookingDate == null)
+        ? 'Today • Just Now'
+        : '${_monthShort(chosenDate.month)} ${chosenDate.day} • ${selectedTime ?? ''}';
 
-    // Check if caregiver already has a booking
-    final existingIndex = _bookings.indexWhere((b) => b.caregiverName == caregiverName);
+    // Check if caregiver already has an active (non-cancelled) booking
+    final existingIndex = _bookings.indexWhere(
+      (b) => b.caregiverName == caregiverName && b.status != 'Cancelled',
+    );
     if (existingIndex != -1) {
-      // Re-activate if previously cancelled, or keep active
+      // Update existing booking with new date/time
       _bookings[existingIndex].status = 'Requested';
-      _bookings[existingIndex].dateTime = 'Today • Just Now';
+      _bookings[existingIndex].dateTime = displayDate;
+      _bookings[existingIndex].bookingDate = chosenDate;
+      if (selectedTime != null) _bookings[existingIndex].selectedTime = selectedTime;
       notifyListeners();
     } else {
       final newId = 'BK-${1000 + _bookings.length + 1}';
@@ -66,8 +77,9 @@ class BookingService extends ChangeNotifier {
         caregiverName: caregiverName,
         serviceTitle: serviceTitle,
         category: category,
-        dateTime: 'Today • Just Now',
-        bookingDate: today,
+        dateTime: displayDate,
+        bookingDate: chosenDate,
+        selectedTime: selectedTime,
         location: 'Colombo, Sri Lanka',
         status: 'Requested',
         icon: icon,
@@ -77,6 +89,12 @@ class BookingService extends ChangeNotifier {
       notifyListeners();
     }
   }
+
+  static String _monthShort(int m) => [
+    'Jan','Feb','Mar','Apr','May','Jun',
+    'Jul','Aug','Sep','Oct','Nov','Dec'
+  ][m - 1];
+
 
   /// Confirm caregiver booking status ('Requested' -> 'Confirmed')
   void confirmBooking(String id) {
