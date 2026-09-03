@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../routes/app_routes.dart';
 import '../components/bottom_nav_bar.dart';
+import 'caregiver_detail_page.dart';
 
 // ─────────────────────────────────────────────
 //  Design tokens
@@ -25,6 +26,7 @@ class CaregiverPerson {
   final String location;
   final String rate;
   final bool isAvailable;
+  final bool isRequested;
   final List<String> tags;
   final IconData avatarIcon;
   final List<Color> avatarGradient;
@@ -39,6 +41,7 @@ class CaregiverPerson {
     required this.location,
     required this.rate,
     required this.isAvailable,
+    this.isRequested = false,
     required this.tags,
     required this.avatarIcon,
     required this.avatarGradient,
@@ -210,6 +213,8 @@ class _PeoplesPageState extends State<PeoplesPage>
   late String _selectedCategory;
   String _searchQuery = '';
 
+  late final Set<String> _requestedCaregivers = {};
+
   late AnimationController _ctrl;
   late Animation<double> _fade;
   late Animation<Offset> _slide;
@@ -350,9 +355,30 @@ class _PeoplesPageState extends State<PeoplesPage>
                   sliver: SliverList(
                     delegate: SliverChildBuilderDelegate(
                       (context, index) {
+                        final person = list[index];
+                        final isReq = _requestedCaregivers.contains(person.name);
                         return Padding(
                           padding: const EdgeInsets.only(bottom: 14),
-                          child: _CaregiverCard(caregiver: list[index]),
+                          child: _CaregiverCard(
+                            caregiver: person,
+                            isRequested: isReq,
+                            onTap: () async {
+                              final res = await Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => CaregiverDetailPage(
+                                    caregiver: person,
+                                    isRequested: isReq,
+                                  ),
+                                ),
+                              );
+                              if (res == true) {
+                                setState(() {
+                                  _requestedCaregivers.add(person.name);
+                                });
+                              }
+                            },
+                          ),
                         );
                       },
                       childCount: list.length,
@@ -551,206 +577,212 @@ class _PeoplesPageState extends State<PeoplesPage>
 // ─────────────────────────────────────────────
 class _CaregiverCard extends StatelessWidget {
   final CaregiverPerson caregiver;
+  final bool isRequested;
+  final VoidCallback onTap;
 
-  const _CaregiverCard({required this.caregiver});
+  const _CaregiverCard({
+    required this.caregiver,
+    required this.isRequested,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
     final c = caregiver;
 
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: _kCard,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: _kPrimary.withValues(alpha: 0.06),
-            blurRadius: 14,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Row: Avatar + Info + Available badge
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Avatar with online status
-              Stack(
-                alignment: Alignment.bottomRight,
-                children: [
-                  Container(
-                    width: 54,
-                    height: 54,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: LinearGradient(
-                        colors: c.avatarGradient,
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: _kCard,
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: [
+            BoxShadow(
+              color: _kPrimary.withValues(alpha: 0.06),
+              blurRadius: 14,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Row: Avatar + Info + Available badge
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Avatar with online status
+                Stack(
+                  alignment: Alignment.bottomRight,
+                  children: [
+                    Container(
+                      width: 54,
+                      height: 54,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: LinearGradient(
+                          colors: c.avatarGradient,
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                      ),
+                      child: Icon(c.avatarIcon, color: Colors.white, size: 28),
+                    ),
+                    Container(
+                      width: 14,
+                      height: 14,
+                      decoration: BoxDecoration(
+                        color: c.isAvailable ? _kGreenActive : _kSubtext,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: Colors.white, width: 2),
                       ),
                     ),
-                    child: Icon(c.avatarIcon, color: Colors.white, size: 28),
-                  ),
-                  Container(
-                    width: 14,
-                    height: 14,
-                    decoration: BoxDecoration(
-                      color: c.isAvailable ? _kGreenActive : _kSubtext,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white, width: 2),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(width: 14),
+                  ],
+                ),
+                const SizedBox(width: 14),
 
-              // Name, Role & Location
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            c.name,
+                // Name, Role & Location
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              c.name,
+                              style: const TextStyle(
+                                color: _kText,
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          const Icon(Icons.verified_rounded, size: 16, color: Color(0xFF2BAAAA)),
+                        ],
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        c.role,
+                        style: const TextStyle(
+                          color: _kSubtext,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      const SizedBox(height: 5),
+                      Row(
+                        children: [
+                          const Icon(Icons.star_rounded, size: 15, color: _kGold),
+                          const SizedBox(width: 3),
+                          Text(
+                            '${c.rating} (${c.reviewsCount})',
                             style: const TextStyle(
                               color: _kText,
-                              fontSize: 15,
+                              fontSize: 11,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
-                        ),
-                        const SizedBox(width: 4),
-                        const Icon(Icons.verified_rounded, size: 16, color: Color(0xFF2BAAAA)),
-                      ],
+                          const SizedBox(width: 8),
+                          Text(
+                            '• ${c.experience}',
+                            style: const TextStyle(color: _kSubtext, fontSize: 11),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 12),
+
+            // Tags row
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: c.tags.map((tag) {
+                return Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFE8F8F8),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    tag,
+                    style: const TextStyle(
+                      color: Color(0xFF2BAAAA),
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600,
                     ),
-                    const SizedBox(height: 3),
+                  ),
+                );
+              }).toList(),
+            ),
+
+            const SizedBox(height: 14),
+            const Divider(height: 1, color: Color(0xFFE8EEF3)),
+            const SizedBox(height: 12),
+
+            // Bottom Action Row: Location + Chat Icon + Dynamic Requested / Book Care Button
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(
+                  children: [
+                    const Icon(Icons.location_on_outlined, size: 14, color: _kSubtext),
+                    const SizedBox(width: 4),
                     Text(
-                      c.role,
+                      c.location,
                       style: const TextStyle(
                         color: _kSubtext,
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
-                    const SizedBox(height: 5),
-                    Row(
-                      children: [
-                        const Icon(Icons.star_rounded, size: 15, color: _kGold),
-                        const SizedBox(width: 3),
-                        Text(
-                          '${c.rating} (${c.reviewsCount})',
-                          style: const TextStyle(
-                            color: _kText,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                          ),
+                  ],
+                ),
+                Row(
+                  children: [
+                    Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFEEECFF),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Icon(Icons.chat_bubble_outline_rounded, color: Color(0xFF6C63FF), size: 18),
+                    ),
+                    const SizedBox(width: 8),
+                    ElevatedButton.icon(
+                      onPressed: onTap,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: isRequested ? const Color(0xFF1A3C5E) : _kHeaderGreen,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
                         ),
-                        const SizedBox(width: 8),
-                        Text(
-                          '• ${c.experience}',
-                          style: const TextStyle(color: _kSubtext, fontSize: 11),
-                        ),
-                      ],
+                        elevation: 0,
+                      ),
+                      icon: Icon(
+                        isRequested ? Icons.visibility_rounded : Icons.calendar_month_rounded,
+                        size: 14,
+                      ),
+                      label: Text(
+                        isRequested ? 'View' : 'Book Care',
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                      ),
                     ),
                   ],
                 ),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 12),
-
-          // Tags row
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: c.tags.map((tag) {
-              return Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFE8F8F8),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  tag,
-                  style: const TextStyle(
-                    color: Color(0xFF2BAAAA),
-                    fontSize: 10,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              );
-            }).toList(),
-          ),
-
-          const SizedBox(height: 14),
-          const Divider(height: 1, color: Color(0xFFE8EEF3)),
-          const SizedBox(height: 12),
-
-          // Bottom Action Row: Location + Rate + Book Button
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      const Icon(Icons.location_on_outlined, size: 13, color: _kSubtext),
-                      const SizedBox(width: 3),
-                      Text(c.location, style: const TextStyle(color: _kSubtext, fontSize: 11)),
-                    ],
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    c.rate,
-                    style: const TextStyle(
-                      color: _kHeaderGreen,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ],
-              ),
-              Row(
-                children: [
-                  Container(
-                    width: 36,
-                    height: 36,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFEEECFF),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: const Icon(Icons.chat_bubble_outline_rounded, color: Color(0xFF6C63FF), size: 18),
-                  ),
-                  const SizedBox(width: 8),
-                  ElevatedButton(
-                    onPressed: () {},
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: _kHeaderGreen,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      elevation: 0,
-                    ),
-                    child: const Text(
-                      'Book Care',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ],
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

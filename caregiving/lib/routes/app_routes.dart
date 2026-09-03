@@ -6,19 +6,23 @@ import '../pages/home_page.dart';
 import '../pages/profile_page.dart';
 import '../pages/peoples_page.dart';
 import '../pages/schedule_page.dart';
+import '../pages/caregiver_detail_page.dart';
+import '../pages/active_bookings_page.dart';
 
 /// All named route constants for the app.
 class AppRoutes {
   AppRoutes._(); // prevent instantiation
 
-  static const String veryFirst = '/';
-  static const String welcome   = '/welcome';
-  static const String signup    = '/signup';
-  static const String login     = '/login';
-  static const String home      = '/home';
-  static const String profile   = '/profile';
-  static const String peoples   = '/peoples';
-  static const String schedule  = '/schedule';
+  static const String veryFirst       = '/';
+  static const String welcome         = '/welcome';
+  static const String signup          = '/signup';
+  static const String login           = '/login';
+  static const String home            = '/home';
+  static const String profile         = '/profile';
+  static const String peoples         = '/peoples';
+  static const String schedule        = '/schedule';
+  static const String caregiverDetail = '/caregiver-detail';
+  static const String activeBookings  = '/active-bookings';
 
   /// Route generator — pass this to [MaterialApp.onGenerateRoute].
   static Route<dynamic> generateRoute(RouteSettings settings) {
@@ -170,6 +174,53 @@ class AppRoutes {
                 ),
                 child: child,
               ),
+            );
+          },
+        );
+
+      case caregiverDetail:
+        final caregiver = settings.arguments as CaregiverPerson;
+        return PageRouteBuilder(
+          settings: settings,
+          pageBuilder: (_, a, b) => CaregiverDetailPage(caregiver: caregiver),
+          transitionDuration: const Duration(milliseconds: 400),
+          reverseTransitionDuration: const Duration(milliseconds: 320),
+          transitionsBuilder: (_, animation, secondaryAnimation, child) {
+            final curvedAnim = CurvedAnimation(
+              parent: animation,
+              curve: Curves.easeOutCubic,
+              reverseCurve: Curves.easeInCubic,
+            );
+
+            return SlideTransition(
+              position: Tween<Offset>(
+                begin: const Offset(1.0, 0.0),
+                end: Offset.zero,
+              ).animate(curvedAnim),
+              child: child,
+            );
+          },
+        );
+
+      case activeBookings:
+        return PageRouteBuilder(
+          settings: settings,
+          pageBuilder: (_, a, b) => const ActiveBookingsPage(),
+          transitionDuration: const Duration(milliseconds: 400),
+          reverseTransitionDuration: const Duration(milliseconds: 320),
+          transitionsBuilder: (_, animation, secondaryAnimation, child) {
+            final curvedAnim = CurvedAnimation(
+              parent: animation,
+              curve: Curves.easeOutCubic,
+              reverseCurve: Curves.easeInCubic,
+            );
+
+            return SlideTransition(
+              position: Tween<Offset>(
+                begin: const Offset(1.0, 0.0),
+                end: Offset.zero,
+              ).animate(curvedAnim),
+              child: child,
             );
           },
         );
