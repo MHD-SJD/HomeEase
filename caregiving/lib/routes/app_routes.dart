@@ -8,6 +8,7 @@ import '../pages/peoples_page.dart';
 import '../pages/schedule_page.dart';
 import '../pages/caregiver_detail_page.dart';
 import '../pages/active_bookings_page.dart';
+import '../pages/monthly_calendar_page.dart';
 
 /// All named route constants for the app.
 class AppRoutes {
@@ -23,6 +24,7 @@ class AppRoutes {
   static const String schedule        = '/schedule';
   static const String caregiverDetail = '/caregiver-detail';
   static const String activeBookings  = '/active-bookings';
+  static const String monthlyCalendar = '/monthly-calendar';
 
   /// Route generator — pass this to [MaterialApp.onGenerateRoute].
   static Route<dynamic> generateRoute(RouteSettings settings) {
@@ -206,6 +208,29 @@ class AppRoutes {
         return PageRouteBuilder(
           settings: settings,
           pageBuilder: (_, a, b) => const ActiveBookingsPage(),
+          transitionDuration: const Duration(milliseconds: 400),
+          reverseTransitionDuration: const Duration(milliseconds: 320),
+          transitionsBuilder: (_, animation, secondaryAnimation, child) {
+            final curvedAnim = CurvedAnimation(
+              parent: animation,
+              curve: Curves.easeOutCubic,
+              reverseCurve: Curves.easeInCubic,
+            );
+
+            return SlideTransition(
+              position: Tween<Offset>(
+                begin: const Offset(1.0, 0.0),
+                end: Offset.zero,
+              ).animate(curvedAnim),
+              child: child,
+            );
+          },
+        );
+
+      case monthlyCalendar:
+        return PageRouteBuilder(
+          settings: settings,
+          pageBuilder: (_, a, b) => const MonthlyCalendarPage(),
           transitionDuration: const Duration(milliseconds: 400),
           reverseTransitionDuration: const Duration(milliseconds: 320),
           transitionsBuilder: (_, animation, secondaryAnimation, child) {
