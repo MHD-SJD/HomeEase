@@ -6,6 +6,7 @@ import 'peoples_page.dart';
 import 'schedule_page.dart';
 import 'profile_page.dart';
 import 'active_bookings_page.dart';
+import 'monthly_calendar_page.dart';
 import '../services/booking_service.dart';
 
 // ─────────────────────────────────────────────
@@ -206,6 +207,7 @@ class _HomePageState extends State<HomePage>
               ),
             ),
             SliverToBoxAdapter(child: _buildCountsSection()),
+            SliverToBoxAdapter(child: _buildMonthlyCalendarSection()),
             SliverToBoxAdapter(child: _buildTasksSection()),
             const SliverToBoxAdapter(child: SizedBox(height: 110)),
           ],
@@ -397,6 +399,124 @@ class _HomePageState extends State<HomePage>
           ),
         ],
       ),
+    );
+  }
+
+  // ── Monthly Calendar Section ────────────────────────────
+  Widget _buildMonthlyCalendarSection() {
+    return AnimatedBuilder(
+      animation: BookingService.instance,
+      builder: (context, _) {
+        final activeBookingsCount = BookingService.instance.bookings.where((b) => b.status != 'Cancelled').length;
+
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(0, 0, 0, 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _sectionHeader(
+                'Monthly Calendar',
+                'View Calendar',
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const MonthlyCalendarPage()),
+                  );
+                },
+              ),
+              const SizedBox(height: 14),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: GestureDetector(
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const MonthlyCalendarPage()),
+                    );
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.all(18),
+                    decoration: BoxDecoration(
+                      color: _kCard,
+                      borderRadius: BorderRadius.circular(20),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.03),
+                          blurRadius: 10,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: _kHeaderGreen.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          child: const Icon(
+                            Icons.calendar_month_rounded,
+                            color: _kHeaderGreen,
+                            size: 26,
+                          ),
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'Monthly Booking Calendar',
+                                style: TextStyle(
+                                  color: _kText,
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                activeBookingsCount > 0
+                                    ? '$activeBookingsCount active date bookings'
+                                    : 'Tap to view date schedule & details',
+                                style: const TextStyle(
+                                  color: _kSubtext,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: _kHeaderGreen,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: const Row(
+                            children: [
+                              Text(
+                                'Open',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              SizedBox(width: 4),
+                              Icon(Icons.arrow_forward_ios_rounded, color: Colors.white, size: 10),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 

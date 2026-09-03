@@ -8,7 +8,8 @@ class Booking {
   final String caregiverName;
   final String serviceTitle;
   final String category;
-  String dateTime;
+  String dateTime;         // Display string e.g. "Today • Just Now"
+  final DateTime bookingDate; // Actual date for calendar highlighting
   final String location;
   String status; // 'Requested', 'Confirmed', 'In Progress', 'Cancelled'
   final IconData icon;
@@ -20,6 +21,7 @@ class Booking {
     required this.serviceTitle,
     required this.category,
     required this.dateTime,
+    required this.bookingDate,
     required this.location,
     required this.status,
     required this.icon,
@@ -47,7 +49,10 @@ class BookingService extends ChangeNotifier {
     required IconData icon,
     required List<Color> avatarGradient,
   }) {
-    // Check if caregiver already has an active requested/confirmed booking
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+
+    // Check if caregiver already has a booking
     final existingIndex = _bookings.indexWhere((b) => b.caregiverName == caregiverName);
     if (existingIndex != -1) {
       // Re-activate if previously cancelled, or keep active
@@ -62,6 +67,7 @@ class BookingService extends ChangeNotifier {
         serviceTitle: serviceTitle,
         category: category,
         dateTime: 'Today • Just Now',
+        bookingDate: today,
         location: 'Colombo, Sri Lanka',
         status: 'Requested',
         icon: icon,
@@ -88,5 +94,19 @@ class BookingService extends ChangeNotifier {
       _bookings[index].status = 'Cancelled';
       notifyListeners();
     }
+  }
+
+  /// Get all bookings for a specific calendar date
+  List<Booking> getBookingsForDate(DateTime date) {
+    return _bookings.where((b) {
+      return b.bookingDate.year == date.year &&
+             b.bookingDate.month == date.month &&
+             b.bookingDate.day == date.day;
+    }).toList();
+  }
+
+  /// Get all unique booking dates (for calendar dot markers)
+  Set<DateTime> get bookedDates {
+    return _bookings.map((b) => b.bookingDate).toSet();
   }
 }
