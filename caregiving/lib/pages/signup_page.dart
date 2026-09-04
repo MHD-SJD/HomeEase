@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../routes/app_routes.dart';
 import '../services/user_service.dart';
+import '../validation/validators.dart';
 
 // ─────────────────────────────────────────────
 //  Design tokens
@@ -164,12 +165,7 @@ class _SignupPageState extends State<SignupPage>
                           controller: _nameCtrl,
                           hint: 'Enter your full name',
                           icon: Icons.person_outline_rounded,
-                          validator: (val) {
-                            if (val == null || val.trim().isEmpty) {
-                              return 'Please enter your full name';
-                            }
-                            return null;
-                          },
+                          validator: AppValidators.validateFullName,
                         ),
                         const SizedBox(height: 16),
 
@@ -180,15 +176,11 @@ class _SignupPageState extends State<SignupPage>
                           hint: 'Enter your age (e.g. 28)',
                           icon: Icons.cake_outlined,
                           keyboardType: TextInputType.number,
-                          validator: (val) {
-                            if (val == null || val.trim().isEmpty) {
-                              return 'Please enter your age';
-                            }
-                            if (int.tryParse(val.trim()) == null) {
-                              return 'Please enter a valid age';
-                            }
-                            return null;
-                          },
+                          inputFormatters: [
+                            FilteringTextInputFormatter.digitsOnly,
+                            LengthLimitingTextInputFormatter(3),
+                          ],
+                          validator: AppValidators.validateAge,
                         ),
                         const SizedBox(height: 16),
 
@@ -199,15 +191,7 @@ class _SignupPageState extends State<SignupPage>
                           hint: 'name@example.com',
                           icon: Icons.email_outlined,
                           keyboardType: TextInputType.emailAddress,
-                          validator: (val) {
-                            if (val == null || val.trim().isEmpty) {
-                              return 'Please enter your email';
-                            }
-                            if (!val.contains('@') || !val.contains('.')) {
-                              return 'Please enter a valid email';
-                            }
-                            return null;
-                          },
+                          validator: AppValidators.validateEmail,
                         ),
                         const SizedBox(height: 16),
 
@@ -215,15 +199,14 @@ class _SignupPageState extends State<SignupPage>
                         _buildLabel('Phone Number'),
                         _buildTextField(
                           controller: _phoneCtrl,
-                          hint: '+94 77 123 4567',
+                          hint: '0771234567',
                           icon: Icons.phone_outlined,
                           keyboardType: TextInputType.phone,
-                          validator: (val) {
-                            if (val == null || val.trim().isEmpty) {
-                              return 'Please enter your phone number';
-                            }
-                            return null;
-                          },
+                          inputFormatters: [
+                            FilteringTextInputFormatter.digitsOnly,
+                            LengthLimitingTextInputFormatter(10),
+                          ],
+                          validator: AppValidators.validatePhone,
                         ),
                         const SizedBox(height: 24),
 
@@ -246,12 +229,7 @@ class _SignupPageState extends State<SignupPage>
                           controller: _cityCtrl,
                           hint: 'e.g. Colombo',
                           icon: Icons.location_city_outlined,
-                          validator: (val) {
-                            if (val == null || val.trim().isEmpty) {
-                              return 'Please enter your city';
-                            }
-                            return null;
-                          },
+                          validator: AppValidators.validateCity,
                         ),
                         const SizedBox(height: 16),
 
@@ -261,12 +239,7 @@ class _SignupPageState extends State<SignupPage>
                           controller: _hometownCtrl,
                           hint: 'e.g. Kandy / Galle / Hometown',
                           icon: Icons.holiday_village_outlined,
-                          validator: (val) {
-                            if (val == null || val.trim().isEmpty) {
-                              return 'Please enter your home town';
-                            }
-                            return null;
-                          },
+                          validator: AppValidators.validateHometown,
                         ),
                         const SizedBox(height: 16),
 
@@ -277,12 +250,7 @@ class _SignupPageState extends State<SignupPage>
                           hint: 'Enter your complete postal address...',
                           icon: Icons.home_outlined,
                           maxLines: 3,
-                          validator: (val) {
-                            if (val == null || val.trim().isEmpty) {
-                              return 'Please enter your full address';
-                            }
-                            return null;
-                          },
+                          validator: AppValidators.validateFullAddress,
                         ),
                         const SizedBox(height: 24),
 
@@ -305,15 +273,7 @@ class _SignupPageState extends State<SignupPage>
                             ),
                             onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
                           ),
-                          validator: (val) {
-                            if (val == null || val.isEmpty) {
-                              return 'Please enter a password';
-                            }
-                            if (val.length < 6) {
-                              return 'Password must be at least 6 characters';
-                            }
-                            return null;
-                          },
+                          validator: AppValidators.validatePassword,
                         ),
                         const SizedBox(height: 16),
 
@@ -332,12 +292,7 @@ class _SignupPageState extends State<SignupPage>
                             ),
                             onPressed: () => setState(() => _obscureConfirm = !_obscureConfirm),
                           ),
-                          validator: (val) {
-                            if (val != _passwordCtrl.text) {
-                              return 'Passwords do not match';
-                            }
-                            return null;
-                          },
+                          validator: (val) => AppValidators.validateConfirmPassword(val, _passwordCtrl.text),
                         ),
                         const SizedBox(height: 18),
 
@@ -614,6 +569,7 @@ class _SignupPageState extends State<SignupPage>
     bool obscureText = false,
     Widget? suffixIcon,
     int maxLines = 1,
+    List<TextInputFormatter>? inputFormatters,
     String? Function(String?)? validator,
   }) {
     return Container(
@@ -633,6 +589,7 @@ class _SignupPageState extends State<SignupPage>
         keyboardType: keyboardType,
         obscureText: obscureText,
         maxLines: maxLines,
+        inputFormatters: inputFormatters,
         style: const TextStyle(
           color: _kText,
           fontSize: 15,

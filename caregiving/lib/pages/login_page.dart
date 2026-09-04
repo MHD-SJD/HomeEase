@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../routes/app_routes.dart';
 import '../services/user_service.dart';
+import '../validation/validators.dart';
 
 // ─────────────────────────────────────────────
 //  Design tokens
@@ -291,15 +292,7 @@ class _LoginPageState extends State<LoginPage>
                             ),
                             contentPadding: const EdgeInsets.symmetric(vertical: 12),
                           ),
-                          validator: (value) {
-                            if (value == null || value.trim().isEmpty) {
-                              return 'Please enter your email';
-                            }
-                            if (!value.contains('@') || !value.contains('.')) {
-                              return 'Please enter a valid email address';
-                            }
-                            return null;
-                          },
+                          validator: AppValidators.validateEmail,
                         ),
 
                         const SizedBox(height: 24),
@@ -362,15 +355,7 @@ class _LoginPageState extends State<LoginPage>
                             ),
                             contentPadding: const EdgeInsets.symmetric(vertical: 12),
                           ),
-                          validator: (value) {
-                            if (value == null || value.isEmpty) {
-                              return 'Please enter your password';
-                            }
-                            if (value.length < 6) {
-                              return 'Password must be at least 6 characters';
-                            }
-                            return null;
-                          },
+                          validator: AppValidators.validatePassword,
                         ),
 
                         const SizedBox(height: 18),

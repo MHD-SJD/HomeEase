@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../services/post_service.dart';
+import '../validation/validators.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  AddPostPage — Form to create a new care/trade service post
@@ -236,12 +237,7 @@ class _AddPostPageState extends State<AddPostPage> {
                       controller: _titleCtrl,
                       hint: 'e.g. Need urgent pipe repair in the bathroom',
                       icon: Icons.edit_note_rounded,
-                      validator: (val) {
-                        if (val == null || val.trim().isEmpty) {
-                          return 'Please enter what you need';
-                        }
-                        return null;
-                      },
+                      validator: (val) => AppValidators.validateRequired(val, 'what you need', minLength: 3),
                     ),
 
                     const SizedBox(height: 20),
@@ -260,12 +256,7 @@ class _AddPostPageState extends State<AddPostPage> {
                       controller: _locationCtrl,
                       hint: 'e.g. Colombo 07, Havelock City',
                       icon: Icons.location_on_outlined,
-                      validator: (val) {
-                        if (val == null || val.trim().isEmpty) {
-                          return 'Please enter service location';
-                        }
-                        return null;
-                      },
+                      validator: (val) => AppValidators.validateRequired(val, 'service location', minLength: 2),
                     ),
 
                     const SizedBox(height: 20),

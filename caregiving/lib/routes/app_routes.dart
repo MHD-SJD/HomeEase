@@ -12,11 +12,14 @@ import '../pages/monthly_calendar_page.dart';
 import '../pages/personal_details_page.dart';
 import '../pages/add_post_page.dart';
 import '../pages/quick_booking_page.dart';
+import '../pages/app_lock_page.dart';
+import '../services/app_lock_service.dart';
 
 /// All named route constants for the app.
 class AppRoutes {
   AppRoutes._(); // prevent instantiation
 
+  static const String appLock         = '/app-lock';
   static const String veryFirst       = '/';
   static const String welcome         = '/welcome';
   static const String signup          = '/signup';
@@ -35,13 +38,35 @@ class AppRoutes {
   /// Route generator — pass this to [MaterialApp.onGenerateRoute].
   static Route<dynamic> generateRoute(RouteSettings settings) {
     switch (settings.name) {
+      case appLock:
+        return PageRouteBuilder(
+          settings: settings,
+          pageBuilder: (_, a, b) => const AppLockPage(),
+          transitionDuration: const Duration(milliseconds: 350),
+          transitionsBuilder: (_, animation, secondaryAnimation, child) {
+            return FadeTransition(opacity: animation, child: child);
+          },
+        );
+
       case veryFirst:
+        if (AppLockService.instance.shouldLock) {
+          return MaterialPageRoute(
+            builder: (_) => const AppLockPage(),
+            settings: settings,
+          );
+        }
         return MaterialPageRoute(
           builder: (_) => const AuthFlowPage(initialPage: 0),
           settings: settings,
         );
 
       case welcome:
+        if (AppLockService.instance.shouldLock) {
+          return MaterialPageRoute(
+            builder: (_) => const AppLockPage(),
+            settings: settings,
+          );
+        }
         return MaterialPageRoute(
           builder: (_) => const AuthFlowPage(initialPage: 1),
           settings: settings,
