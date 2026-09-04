@@ -48,7 +48,7 @@ class CaregiverPerson {
   });
 }
 
-const _kCaregivers = [
+const kCaregiversList = [
   CaregiverPerson(
     name: 'Sanduni Fernando',
     role: 'Senior Home Cleaning Specialist',
@@ -190,6 +190,8 @@ const _kCaregivers = [
     avatarGradient: [Color(0xFF6D4C41), Color(0xFF3E2723)],
   ),
 ];
+
+const _kCaregivers = kCaregiversList;
 
 class PeoplesPage extends StatefulWidget {
   final bool showBottomNav;
