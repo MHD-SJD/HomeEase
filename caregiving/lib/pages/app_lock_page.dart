@@ -163,7 +163,7 @@ class _AppLockPageState extends State<AppLockPage>
                       Icon(Icons.shield_rounded, size: 16, color: _kMint),
                       SizedBox(width: 8),
                       Text(
-                        'CareConnect Security',
+                        'Home Ease Security',
                         style: TextStyle(
                           color: Colors.white,
                           fontSize: 13,
@@ -217,7 +217,7 @@ class _AppLockPageState extends State<AppLockPage>
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Enter your 6-digit PIN to access CareConnect',
+                  'Enter your 6-digit PIN to access Home Ease',
                   style: TextStyle(
                     color: Colors.white.withValues(alpha: 0.75),
                     fontSize: 13,

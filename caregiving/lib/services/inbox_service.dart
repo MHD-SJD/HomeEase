@@ -80,10 +80,10 @@ class InboxService extends ChangeNotifier {
       ),
       InboxMessage(
         id: 'msg_4',
-        senderName: 'CareConnect Support',
+        senderName: 'Home Ease Support',
         senderRole: 'Customer Care & Updates',
         category: 'System',
-        message: 'Welcome to CareConnect! You can now easily find verified caregivers and book home services instantly.',
+        message: 'Welcome to Home Ease! You can now easily find verified caregivers and book home services instantly.',
         time: 'Yesterday',
         icon: Icons.verified_user_rounded,
         iconBg: const Color(0xFFE9F5EC),

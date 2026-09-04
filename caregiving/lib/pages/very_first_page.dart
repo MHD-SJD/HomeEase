@@ -155,10 +155,10 @@ class _VeryFirstPageState extends State<VeryFirstPage>
                           child: const Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Icons.favorite_rounded, color: Color(0xFF3ECFCF), size: 16),
+                              Icon(Icons.home_rounded, color: Color(0xFF3ECFCF), size: 16),
                               SizedBox(width: 6),
                               Text(
-                                'CareConnect',
+                                'Home Ease',
                                 style: TextStyle(
                                   color: Colors.white,
                                   fontSize: 13,

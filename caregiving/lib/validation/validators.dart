@@ -1,5 +1,5 @@
 /// Central Application Form Validators
-/// Provides standardized validation rules across the CareConnect app.
+/// Provides standardized validation rules across the Home Ease app.
 class AppValidators {
   AppValidators._();
 
