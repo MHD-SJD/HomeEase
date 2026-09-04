@@ -124,7 +124,7 @@ class _SignupPageState extends State<SignupPage>
         ScaffoldMessenger.of(context).hideCurrentSnackBar();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: const Text('Member account created successfully! Welcome to CareConnect.'),
+            content: const Text('Member account created successfully! Welcome to Home Ease.'),
             backgroundColor: _kHeaderGreen,
             duration: const Duration(seconds: 2),
             behavior: SnackBarBehavior.floating,
@@ -462,7 +462,7 @@ class _SignupPageState extends State<SignupPage>
                 ),
                 const SizedBox(height: 20),
                 const Text(
-                  'Join CareConnect',
+                  'Join Home Ease',
                   style: TextStyle(
                     color: Colors.white,
                     fontSize: 24,

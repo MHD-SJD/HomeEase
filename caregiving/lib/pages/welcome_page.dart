@@ -128,10 +128,10 @@ class _WelcomePageState extends State<WelcomePage>
                             child: const Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(Icons.check_circle_rounded, size: 16, color: Color(0xFF3ED8B4)),
+                                Icon(Icons.home_rounded, size: 16, color: Color(0xFF3ED8B4)),
                                 SizedBox(width: 6),
                                 Text(
-                                  'CareConnect',
+                                  'Home Ease',
                                   style: TextStyle(
                                     color: Colors.white,
                                     fontSize: 13,
@@ -147,7 +147,7 @@ class _WelcomePageState extends State<WelcomePage>
 
                       const Spacer(flex: 2),
 
-                      // Center Hero Emblem
+                      // Center Hero Emblem (Home Icon)
                       Container(
                         width: 96,
                         height: 96,
@@ -167,8 +167,8 @@ class _WelcomePageState extends State<WelcomePage>
                           ],
                         ),
                         child: const Icon(
-                          Icons.favorite_rounded,
-                          size: 44,
+                          Icons.home_rounded,
+                          size: 46,
                           color: Colors.white,
                         ),
                       ),
@@ -177,7 +177,7 @@ class _WelcomePageState extends State<WelcomePage>
 
                       // Center Branding Text
                       const Text(
-                        'CareConnect',
+                        'Home Ease',
                         style: TextStyle(
                           color: Colors.white,
                           fontSize: 32,
@@ -187,7 +187,7 @@ class _WelcomePageState extends State<WelcomePage>
                       ),
                       const SizedBox(height: 10),
                       Text(
-                        'Your Trusted Caregiving Partner',
+                        'Your Trusted Home Service Partner',
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           color: Colors.white.withValues(alpha: 0.8),
@@ -200,7 +200,7 @@ class _WelcomePageState extends State<WelcomePage>
                       const Spacer(flex: 3),
 
                       // ── Action Buttons ──
-                      // 1. Join / Sign Up Button (Solid White Pill)
+                      // 1. Join Button (Solid White Pill)
                       SizedBox(
                         width: double.infinity,
                         height: 56,
@@ -227,9 +227,9 @@ class _WelcomePageState extends State<WelcomePage>
                               Icon(Icons.person_add_alt_1_rounded, size: 20, color: _kThemeGreen),
                               SizedBox(width: 10),
                               Text(
-                                'Join / Sign Up',
+                                'Join',
                                 style: TextStyle(
-                                  fontSize: 15,
+                                  fontSize: 16,
                                   fontWeight: FontWeight.w800,
                                   color: _kThemeGreen,
                                   letterSpacing: 0.2,
