@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'routes/app_routes.dart';
+import 'services/app_lock_service.dart';
 
 void main() {
   runApp(const CareConnectApp());
@@ -21,8 +22,8 @@ class CareConnectApp extends StatelessWidget {
         fontFamily: 'Roboto',
         useMaterial3: true,
       ),
-      // Starting route (VeryFirst landing screen -> Continue -> Welcome screen)
-      initialRoute: AppRoutes.veryFirst,
+      // Starting route (App Lock if enabled, otherwise VeryFirst landing screen)
+      initialRoute: AppLockService.instance.shouldLock ? AppRoutes.appLock : AppRoutes.veryFirst,
       // All routes handled centrally
       onGenerateRoute: AppRoutes.generateRoute,
     );

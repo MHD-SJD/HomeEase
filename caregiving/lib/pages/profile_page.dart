@@ -4,6 +4,7 @@ import '../routes/app_routes.dart';
 import '../components/bottom_nav_bar.dart';
 import '../services/booking_service.dart';
 import '../services/user_service.dart';
+import '../services/app_lock_service.dart';
 
 // ─────────────────────────────────────────────
 //  Design tokens
@@ -36,9 +37,6 @@ class _ProfilePageState extends State<ProfilePage>
   late AnimationController _ctrl;
   late Animation<double> _fade;
   late Animation<Offset> _slide;
-
-  bool _notificationsEnabled = true;
-  bool _biometricEnabled = true;
 
   @override
   void initState() {
@@ -386,50 +384,230 @@ class _ProfilePageState extends State<ProfilePage>
           subtitle: 'Name, phone, email & address',
           onTap: () => Navigator.pushNamed(context, AppRoutes.personalDetails),
         ),
-        _MenuItem(
-          icon: Icons.verified_user_outlined,
-          iconColor: const Color(0xFF6C63FF),
-          iconBg: const Color(0xFFEEECFF),
-          title: 'Care Certifications',
-          subtitle: 'CPR, First Aid & Nursing license',
-          onTap: () {},
-        ),
-        _MenuItem(
-          icon: Icons.emergency_outlined,
-          iconColor: const Color(0xFFE85D7A),
-          iconBg: const Color(0xFFFFECEF),
-          title: 'Emergency Contacts',
-          subtitle: 'Assigned emergency guardians',
-          onTap: () {},
-        ),
       ],
     );
   }
 
   // ── Preferences Section ───────────────────────────────
   Widget _buildPreferencesSection() {
-    return _buildSection(
-      title: 'Preferences',
-      items: [
-        _SwitchMenuItem(
-          icon: Icons.notifications_active_outlined,
-          iconColor: const Color(0xFFE09000),
-          iconBg: const Color(0xFFFFF4E4),
-          title: 'Push Notifications',
-          subtitle: 'Task reminders & schedule alerts',
-          value: _notificationsEnabled,
-          onChanged: (val) => setState(() => _notificationsEnabled = val),
+    return AnimatedBuilder(
+      animation: AppLockService.instance,
+      builder: (context, _) {
+        final isAppLockOn = AppLockService.instance.isLockEnabled;
+        return _buildSection(
+          title: 'Preferences',
+          items: [
+            _SwitchMenuItem(
+              icon: Icons.lock_outline_rounded,
+              iconColor: const Color(0xFF2E7D45),
+              iconBg: const Color(0xFFE9F5EC),
+              title: 'App Lock',
+              subtitle: isAppLockOn
+                  ? '6-digit security PIN is active'
+                  : 'Secure app launch with 6-digit PIN',
+              value: isAppLockOn,
+              onChanged: (val) {
+                if (val) {
+                  _showSetPinDialog();
+                } else {
+                  _showDisablePinDialog();
+                }
+              },
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  void _showSetPinDialog() {
+    final TextEditingController pinCtrl = TextEditingController();
+    String? dialogError;
+
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => StatefulBuilder(
+        builder: (context, setDialogState) {
+          return AlertDialog(
+            backgroundColor: _kCard,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+            title: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFE9F5EC),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: const Icon(Icons.lock_rounded, color: _kHeaderGreen, size: 24),
+                ),
+                const SizedBox(width: 12),
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Set App Lock PIN',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 17,
+                          color: _kText,
+                        ),
+                      ),
+                      SizedBox(height: 2),
+                      Text(
+                        'Enter a 6-digit numeric PIN',
+                        style: TextStyle(fontSize: 12, color: _kSubtext, fontWeight: FontWeight.w500),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(height: 8),
+                TextField(
+                  controller: pinCtrl,
+                  keyboardType: TextInputType.number,
+                  maxLength: 6,
+                  obscureText: true,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 24,
+                    letterSpacing: 14,
+                    fontWeight: FontWeight.w800,
+                    color: _kText,
+                  ),
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  decoration: InputDecoration(
+                    counterText: '',
+                    hintText: '••••••',
+                    hintStyle: TextStyle(color: _kSubtext.withValues(alpha: 0.5), letterSpacing: 10),
+                    filled: true,
+                    fillColor: _kBg,
+                    contentPadding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: BorderSide.none,
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: const BorderSide(color: _kHeaderGreen, width: 2),
+                    ),
+                  ),
+                  onChanged: (val) {
+                    if (dialogError != null) {
+                      setDialogState(() => dialogError = null);
+                    }
+                  },
+                ),
+                if (dialogError != null) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    dialogError!,
+                    style: const TextStyle(color: Color(0xFFE53935), fontSize: 12, fontWeight: FontWeight.w600),
+                  ),
+                ],
+              ],
+            ),
+            actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Cancel', style: TextStyle(color: _kSubtext, fontWeight: FontWeight.w600)),
+              ),
+              ElevatedButton(
+                onPressed: () {
+                  final pin = pinCtrl.text.trim();
+                  if (pin.length != 6) {
+                    setDialogState(() {
+                      dialogError = 'Please enter exactly 6 digits';
+                    });
+                    return;
+                  }
+                  AppLockService.instance.enableLock(pin);
+                  Navigator.pop(ctx);
+                  ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: const Row(
+                        children: [
+                          Icon(Icons.check_circle_rounded, color: Colors.white),
+                          SizedBox(width: 10),
+                          Expanded(child: Text('App Lock activated successfully with 6-digit PIN!')),
+                        ],
+                      ),
+                      backgroundColor: _kHeaderGreen,
+                      duration: const Duration(seconds: 2),
+                      behavior: SnackBarBehavior.floating,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                  );
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: _kHeaderGreen,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  elevation: 0,
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                ),
+                child: const Text('Done', style: TextStyle(fontWeight: FontWeight.w700)),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  void _showDisablePinDialog() {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: _kCard,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text(
+          'Turn Off App Lock',
+          style: TextStyle(fontWeight: FontWeight.w700, color: _kText),
         ),
-        _SwitchMenuItem(
-          icon: Icons.fingerprint_rounded,
-          iconColor: const Color(0xFF2E7D45),
-          iconBg: const Color(0xFFE9F5EC),
-          title: 'Biometric Login',
-          subtitle: 'Use fingerprint or face recognition',
-          value: _biometricEnabled,
-          onChanged: (val) => setState(() => _biometricEnabled = val),
+        content: const Text(
+          'Are you sure you want to disable the 6-digit PIN App Lock?',
+          style: TextStyle(color: _kSubtext, fontSize: 14),
         ),
-      ],
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel', style: TextStyle(color: _kSubtext)),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              AppLockService.instance.disableLock();
+              Navigator.pop(ctx);
+              ScaffoldMessenger.of(context).hideCurrentSnackBar();
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: const Text('App Lock has been turned off.'),
+                  backgroundColor: const Color(0xFF1A3C5E),
+                  duration: const Duration(seconds: 2),
+                  behavior: SnackBarBehavior.floating,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+              );
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: _kRed,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              elevation: 0,
+            ),
+            child: const Text('Turn Off'),
+          ),
+        ],
+      ),
     );
   }
 
