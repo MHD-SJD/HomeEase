@@ -13,6 +13,7 @@ import '../pages/personal_details_page.dart';
 import '../pages/add_post_page.dart';
 import '../pages/quick_booking_page.dart';
 import '../pages/app_lock_page.dart';
+import '../pages/inbox_page.dart';
 import '../services/app_lock_service.dart';
 
 /// All named route constants for the app.
@@ -34,6 +35,7 @@ class AppRoutes {
   static const String personalDetails = '/personal-details';
   static const String addPost         = '/add-post';
   static const String quickBooking    = '/quick-booking';
+  static const String inbox           = '/inbox';
 
   /// Route generator — pass this to [MaterialApp.onGenerateRoute].
   static Route<dynamic> generateRoute(RouteSettings settings) {
@@ -341,6 +343,34 @@ class AppRoutes {
         return PageRouteBuilder(
           settings: settings,
           pageBuilder: (_, a, b) => const QuickBookingPage(),
+          transitionDuration: const Duration(milliseconds: 380),
+          reverseTransitionDuration: const Duration(milliseconds: 320),
+          transitionsBuilder: (_, animation, secondaryAnimation, child) {
+            final curvedAnim = CurvedAnimation(
+              parent: animation,
+              curve: Curves.easeOutCubic,
+              reverseCurve: Curves.easeInCubic,
+            );
+            return SlideTransition(
+              position: Tween<Offset>(
+                begin: const Offset(1.0, 0.0),
+                end: Offset.zero,
+              ).animate(curvedAnim),
+              child: FadeTransition(
+                opacity: CurvedAnimation(
+                  parent: animation,
+                  curve: const Interval(0.0, 0.7, curve: Curves.easeOut),
+                ),
+                child: child,
+              ),
+            );
+          },
+        );
+
+      case inbox:
+        return PageRouteBuilder(
+          settings: settings,
+          pageBuilder: (_, a, b) => const InboxPage(),
           transitionDuration: const Duration(milliseconds: 380),
           reverseTransitionDuration: const Duration(milliseconds: 320),
           transitionsBuilder: (_, animation, secondaryAnimation, child) {
