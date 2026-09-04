@@ -358,7 +358,7 @@ class _ProfilePageState extends State<ProfilePage>
           iconBg: const Color(0xFFE8F8F8),
           title: 'Personal Details',
           subtitle: 'Name, phone, email & address',
-          onTap: () {},
+          onTap: () => Navigator.pushNamed(context, AppRoutes.personalDetails),
         ),
         _MenuItem(
           icon: Icons.verified_user_outlined,

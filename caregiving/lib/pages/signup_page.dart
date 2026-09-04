@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../routes/app_routes.dart';
+import '../services/user_service.dart';
 
 // ─────────────────────────────────────────────
 //  Design tokens
@@ -101,6 +102,18 @@ class _SignupPageState extends State<SignupPage>
       await Future.delayed(const Duration(milliseconds: 1200));
 
       if (mounted) {
+        // Save user profile data to UserService
+        UserService.instance.saveRegistration(
+          fullName    : _nameCtrl.text.trim(),
+          email       : _emailCtrl.text.trim(),
+          phone       : _phoneCtrl.text.trim(),
+          age         : _ageCtrl.text.trim(),
+          streetNo    : _streetNoCtrl.text.trim(),
+          city        : _cityCtrl.text.trim(),
+          hometown    : _hometownCtrl.text.trim(),
+          fullAddress : _fullAddressCtrl.text.trim(),
+        );
+
         setState(() => _isLoading = false);
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
