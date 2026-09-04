@@ -2,12 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../components/bottom_nav_bar.dart';
 import '../components/services_section.dart';
+import '../routes/app_routes.dart';
+import '../services/booking_service.dart';
+import '../services/post_service.dart';
 import 'peoples_page.dart';
 import 'schedule_page.dart';
 import 'profile_page.dart';
 import 'active_bookings_page.dart';
-import 'monthly_calendar_page.dart';
-import '../services/booking_service.dart';
 
 // ─────────────────────────────────────────────
 //  Design tokens (light theme)
@@ -237,13 +238,7 @@ class _HomePageState extends State<HomePage>
               trailing: const Icon(Icons.chevron_right_rounded, color: _kSubtext),
               onTap: () {
                 Navigator.pop(ctx);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Add post feature coming soon!'),
-                    duration: Duration(seconds: 2),
-                    behavior: SnackBarBehavior.floating,
-                  ),
-                );
+                Navigator.pushNamed(context, AppRoutes.addPost);
               },
             ),
             ListTile(
@@ -261,7 +256,7 @@ class _HomePageState extends State<HomePage>
               trailing: const Icon(Icons.chevron_right_rounded, color: _kSubtext),
               onTap: () {
                 Navigator.pop(ctx);
-                setState(() => _navIndex = 1);
+                Navigator.pushNamed(context, AppRoutes.quickBooking);
               },
             ),
             ListTile(
@@ -312,7 +307,7 @@ class _HomePageState extends State<HomePage>
               ),
             ),
             SliverToBoxAdapter(child: _buildCountsSection()),
-            SliverToBoxAdapter(child: _buildMonthlyCalendarSection()),
+            SliverToBoxAdapter(child: _buildRecentPostsSection()),
             SliverToBoxAdapter(child: _buildTasksSection()),
             const SliverToBoxAdapter(child: SizedBox(height: 110)),
           ],
@@ -507,12 +502,12 @@ class _HomePageState extends State<HomePage>
     );
   }
 
-  // ── Monthly Calendar Section ────────────────────────────
-  Widget _buildMonthlyCalendarSection() {
+  // ── Recent Care Posts Section ────────────────────────────
+  Widget _buildRecentPostsSection() {
     return AnimatedBuilder(
-      animation: BookingService.instance,
+      animation: PostService.instance,
       builder: (context, _) {
-        final activeBookingsCount = BookingService.instance.bookings.where((b) => b.status != 'Cancelled').length;
+        final posts = PostService.instance.posts;
 
         return Padding(
           padding: const EdgeInsets.fromLTRB(0, 0, 0, 24),
@@ -520,104 +515,104 @@ class _HomePageState extends State<HomePage>
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _sectionHeader(
-                'Monthly Calendar',
-                'View Calendar',
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const MonthlyCalendarPage()),
-                  );
-                },
+                'Care Requests & Posts',
+                posts.isEmpty ? 'Add Post' : 'Add Post (${posts.length})',
+                onTap: () => Navigator.pushNamed(context, AppRoutes.addPost),
               ),
               const SizedBox(height: 14),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: GestureDetector(
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const MonthlyCalendarPage()),
-                    );
-                  },
-                  child: Container(
-                    padding: const EdgeInsets.all(18),
-                    decoration: BoxDecoration(
-                      color: _kCard,
-                      borderRadius: BorderRadius.circular(20),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.03),
-                          blurRadius: 10,
-                          offset: const Offset(0, 4),
+              if (posts.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: GestureDetector(
+                    onTap: () => Navigator.pushNamed(context, AppRoutes.addPost),
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(18),
+                      decoration: BoxDecoration(
+                        color: _kCard,
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: _kHeaderGreen.withValues(alpha: 0.22),
+                          width: 1.2,
                         ),
-                      ],
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: _kHeaderGreen.withValues(alpha: 0.12),
-                            borderRadius: BorderRadius.circular(16),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.03),
+                            blurRadius: 10,
+                            offset: const Offset(0, 4),
                           ),
-                          child: const Icon(
-                            Icons.calendar_month_rounded,
-                            color: _kHeaderGreen,
-                            size: 26,
+                        ],
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: _kHeaderGreen.withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            child: const Icon(
+                              Icons.post_add_rounded,
+                              color: _kHeaderGreen,
+                              size: 26,
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                'Monthly Booking Calendar',
-                                style: TextStyle(
-                                  color: _kText,
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w700,
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: const [
+                                Text(
+                                  'Post a Care Need',
+                                  style: TextStyle(
+                                    color: _kText,
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(height: 3),
-                              Text(
-                                activeBookingsCount > 0
-                                    ? '$activeBookingsCount active date bookings'
-                                    : 'Tap to view date schedule & details',
-                                style: const TextStyle(
-                                  color: _kSubtext,
-                                  fontSize: 12,
+                                SizedBox(height: 3),
+                                Text(
+                                  'Need a plumber, nurse, or carpenter? Tap to add.',
+                                  style: TextStyle(
+                                    color: _kSubtext,
+                                    fontSize: 12,
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                          decoration: BoxDecoration(
-                            color: _kHeaderGreen,
-                            borderRadius: BorderRadius.circular(12),
+                          Container(
+                            padding: const EdgeInsets.all(6),
+                            decoration: BoxDecoration(
+                              color: _kHeaderGreen.withValues(alpha: 0.1),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.add_rounded,
+                              color: _kHeaderGreen,
+                              size: 20,
+                            ),
                           ),
-                          child: const Row(
-                            children: [
-                              Text(
-                                'Open',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              SizedBox(width: 4),
-                              Icon(Icons.arrow_forward_ios_rounded, color: Colors.white, size: 10),
-                            ],
-                          ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
+                )
+              else
+                SizedBox(
+                  height: 175,
+                  child: ListView.separated(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    scrollDirection: Axis.horizontal,
+                    physics: const BouncingScrollPhysics(),
+                    itemCount: posts.length,
+                    separatorBuilder: (_, s) => const SizedBox(width: 14),
+                    itemBuilder: (ctx, i) {
+                      final post = posts[i];
+                      return _PostCard(post: post);
+                    },
+                  ),
                 ),
-              ),
             ],
           ),
         );
@@ -925,6 +920,168 @@ class _BookingTile extends StatelessWidget {
                     fontSize: 10,
                     fontWeight: FontWeight.w700,
                   ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────
+//  Post Card Component (Swipable)
+// ─────────────────────────────────────────────
+class _PostCard extends StatelessWidget {
+  final CarePost post;
+
+  const _PostCard({required this.post});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 275,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: _kCard,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFEAEFF5), width: 1.2),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          // Top Row: Category Chip & Status Badge
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(
+                  color: post.categoryColor.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(post.icon, size: 14, color: post.categoryColor),
+                    const SizedBox(width: 6),
+                    Text(
+                      post.whoNeed,
+                      style: TextStyle(
+                        color: post.categoryColor,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE9F5EC),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: const Text(
+                  'Open',
+                  style: TextStyle(
+                    color: Color(0xFF2E7D45),
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+
+          // Title
+          Text(
+            post.title,
+            style: const TextStyle(
+              color: _kText,
+              fontSize: 14.5,
+              fontWeight: FontWeight.w700,
+              height: 1.25,
+            ),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+
+          // Location
+          Row(
+            children: [
+              const Icon(Icons.location_on_outlined, size: 14, color: _kSubtext),
+              const SizedBox(width: 4),
+              Expanded(
+                child: Text(
+                  post.location,
+                  style: const TextStyle(
+                    color: _kSubtext,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+
+          // Date & Time Row
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: _kBg,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.calendar_month_outlined, size: 12, color: _kHeaderGreen),
+                    const SizedBox(width: 4),
+                    Text(
+                      post.formattedDate,
+                      style: const TextStyle(
+                        color: _kText,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: _kBg,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.access_time_rounded, size: 12, color: _kHeaderGreen),
+                    const SizedBox(width: 4),
+                    Text(
+                      post.time,
+                      style: const TextStyle(
+                        color: _kText,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],

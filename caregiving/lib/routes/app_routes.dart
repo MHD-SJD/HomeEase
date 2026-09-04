@@ -10,6 +10,8 @@ import '../pages/caregiver_detail_page.dart';
 import '../pages/active_bookings_page.dart';
 import '../pages/monthly_calendar_page.dart';
 import '../pages/personal_details_page.dart';
+import '../pages/add_post_page.dart';
+import '../pages/quick_booking_page.dart';
 
 /// All named route constants for the app.
 class AppRoutes {
@@ -27,6 +29,8 @@ class AppRoutes {
   static const String activeBookings  = '/active-bookings';
   static const String monthlyCalendar = '/monthly-calendar';
   static const String personalDetails = '/personal-details';
+  static const String addPost         = '/add-post';
+  static const String quickBooking    = '/quick-booking';
 
   /// Route generator — pass this to [MaterialApp.onGenerateRoute].
   static Route<dynamic> generateRoute(RouteSettings settings) {
@@ -256,6 +260,62 @@ class AppRoutes {
         return PageRouteBuilder(
           settings: settings,
           pageBuilder: (_, a, b) => const PersonalDetailsPage(),
+          transitionDuration: const Duration(milliseconds: 380),
+          reverseTransitionDuration: const Duration(milliseconds: 320),
+          transitionsBuilder: (_, animation, secondaryAnimation, child) {
+            final curvedAnim = CurvedAnimation(
+              parent: animation,
+              curve: Curves.easeOutCubic,
+              reverseCurve: Curves.easeInCubic,
+            );
+            return SlideTransition(
+              position: Tween<Offset>(
+                begin: const Offset(1.0, 0.0),
+                end: Offset.zero,
+              ).animate(curvedAnim),
+              child: FadeTransition(
+                opacity: CurvedAnimation(
+                  parent: animation,
+                  curve: const Interval(0.0, 0.7, curve: Curves.easeOut),
+                ),
+                child: child,
+              ),
+            );
+          },
+        );
+
+      case addPost:
+        return PageRouteBuilder(
+          settings: settings,
+          pageBuilder: (_, a, b) => const AddPostPage(),
+          transitionDuration: const Duration(milliseconds: 380),
+          reverseTransitionDuration: const Duration(milliseconds: 320),
+          transitionsBuilder: (_, animation, secondaryAnimation, child) {
+            final curvedAnim = CurvedAnimation(
+              parent: animation,
+              curve: Curves.easeOutCubic,
+              reverseCurve: Curves.easeInCubic,
+            );
+            return SlideTransition(
+              position: Tween<Offset>(
+                begin: const Offset(0.0, 1.0),
+                end: Offset.zero,
+              ).animate(curvedAnim),
+              child: FadeTransition(
+                opacity: CurvedAnimation(
+                  parent: animation,
+                  curve: const Interval(0.0, 0.7, curve: Curves.easeOut),
+                ),
+                child: child,
+              ),
+            );
+          },
+        );
+
+      case quickBooking:
+        return PageRouteBuilder(
+          settings: settings,
+          pageBuilder: (_, a, b) => const QuickBookingPage(),
           transitionDuration: const Duration(milliseconds: 380),
           reverseTransitionDuration: const Duration(milliseconds: 320),
           transitionsBuilder: (_, animation, secondaryAnimation, child) {
