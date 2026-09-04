@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import '../routes/app_routes.dart';
 import '../components/bottom_nav_bar.dart';
 import '../services/booking_service.dart';
+import '../services/user_service.dart';
 
 // ─────────────────────────────────────────────
 //  Design tokens
@@ -104,6 +105,7 @@ class _ProfilePageState extends State<ProfilePage>
           ),
           ElevatedButton(
             onPressed: () {
+              UserService.instance.clearProfile();
               Navigator.pop(ctx);
               Navigator.pushReplacementNamed(context, AppRoutes.login);
             },
@@ -280,44 +282,68 @@ class _ProfilePageState extends State<ProfilePage>
               ),
               const SizedBox(height: 14),
 
-              // Name & Role
-              const Text(
-                'My Profile',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 22,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'App User',
-                style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.8),
-                  fontSize: 13,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              const SizedBox(height: 10),
+              // Name, Role & Location dynamically from UserService
+              AnimatedBuilder(
+                animation: UserService.instance,
+                builder: (context, _) {
+                  final user = UserService.instance.profile;
+                  final displayName = user.fullName.trim().isNotEmpty
+                      ? user.fullName.trim()
+                      : 'My Profile';
+                  final displayEmail = user.email.trim().isNotEmpty
+                      ? user.email.trim()
+                      : 'App User';
+                  final locationText = (user.city.trim().isNotEmpty || user.hometown.trim().isNotEmpty)
+                      ? '${user.city.trim().isNotEmpty ? user.city.trim() : user.hometown.trim()}, Sri Lanka'
+                      : 'Colombo, Sri Lanka';
 
-              // Location chip
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.18),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: const Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.location_on_rounded, size: 14, color: Colors.white),
-                    SizedBox(width: 4),
-                    Text(
-                      'Colombo, Sri Lanka',
-                      style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
-                    ),
-                  ],
-                ),
+                  return Column(
+                    children: [
+                      Text(
+                        displayName,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 22,
+                          fontWeight: FontWeight.w800,
+                        ),
+                        textAlign: TextAlign.center,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        displayEmail,
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.8),
+                          fontSize: 13,
+                          fontWeight: FontWeight.w500,
+                        ),
+                        textAlign: TextAlign.center,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 10),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.18),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.location_on_rounded, size: 14, color: Colors.white),
+                            const SizedBox(width: 4),
+                            Text(
+                              locationText,
+                              style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  );
+                },
               ),
             ],
           ),

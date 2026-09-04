@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../routes/app_routes.dart';
+import '../services/user_service.dart';
 
 // ─────────────────────────────────────────────
 //  Design tokens
@@ -29,7 +30,7 @@ class LoginPage extends StatefulWidget {
 }
 
 class _LoginPageState extends State<LoginPage>
-    with SingleTickerProviderStateMixin {
+  with SingleTickerProviderStateMixin {
   final _formKey            = GlobalKey<FormState>();
   final _emailController    = TextEditingController();
   final _passwordController = TextEditingController();
@@ -70,13 +71,73 @@ class _LoginPageState extends State<LoginPage>
     if (_formKey.currentState!.validate()) {
       setState(() => _isLoading = true);
 
-      // Simulated network authentication
-      await Future.delayed(const Duration(milliseconds: 1000));
+      // Simulated network authentication delay
+      await Future.delayed(const Duration(milliseconds: 600));
 
-      if (mounted) {
-        setState(() => _isLoading = false);
-        Navigator.pushReplacementNamed(context, AppRoutes.home);
+      final email = _emailController.text.trim();
+      final password = _passwordController.text;
+
+      // Validate login strictly against registered accounts in UserService
+      final errorMessage = UserService.instance.validateLogin(
+        email: email,
+        password: password,
+      );
+
+      if (!mounted) return;
+
+      setState(() => _isLoading = false);
+
+      if (errorMessage != null) {
+        HapticFeedback.heavyImpact();
+        ScaffoldMessenger.of(context).hideCurrentSnackBar();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Row(
+              children: [
+                const Icon(Icons.error_outline_rounded, color: Colors.white),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    errorMessage,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            backgroundColor: const Color(0xFFE53935),
+            behavior: SnackBarBehavior.floating,
+            duration: const Duration(seconds: 2),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          ),
+        );
+        return;
       }
+
+      // Login successful with registered credentials
+      HapticFeedback.mediumImpact();
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Row(
+            children: [
+              const Icon(Icons.check_circle_rounded, color: Colors.white),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text('Welcome back, ${UserService.instance.profile.fullName}!'),
+              ),
+            ],
+          ),
+          backgroundColor: _kHeaderGreen,
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 2),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        ),
+      );
+      Navigator.pushReplacementNamed(context, AppRoutes.home);
     }
   }
 
@@ -346,10 +407,14 @@ class _LoginPageState extends State<LoginPage>
                             ),
                             GestureDetector(
                               onTap: () {
+                                ScaffoldMessenger.of(context).hideCurrentSnackBar();
                                 ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text('Password reset link has been sent to your email.'),
+                                  SnackBar(
+                                    content: const Text('Password reset link has been sent to your email.'),
                                     backgroundColor: _kHeaderGreen,
+                                    duration: const Duration(seconds: 2),
+                                    behavior: SnackBarBehavior.floating,
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                                   ),
                                 );
                               },
