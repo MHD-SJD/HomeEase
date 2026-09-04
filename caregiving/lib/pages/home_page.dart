@@ -5,6 +5,7 @@ import '../components/services_section.dart';
 import '../routes/app_routes.dart';
 import '../services/booking_service.dart';
 import '../services/post_service.dart';
+import '../services/user_service.dart';
 import 'peoples_page.dart';
 import 'schedule_page.dart';
 import 'profile_page.dart';
@@ -134,6 +135,11 @@ class _HomePageState extends State<HomePage>
       statusBarColor: Colors.transparent,
       statusBarIconBrightness: Brightness.light,
     ));
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!UserService.instance.hasProfile && mounted) {
+        Navigator.pushReplacementNamed(context, AppRoutes.veryFirst);
+      }
+    });
     _ctrl = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 700),
@@ -361,39 +367,63 @@ class _HomePageState extends State<HomePage>
                   ],
                 ),
                 const SizedBox(height: 18),
-                const Text(
-                  'Hello, Member!',
-                  style: TextStyle(
-                    color: Colors.white70,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w400,
-                    letterSpacing: 0.2,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Text(
-                      'Colombo, Sri Lanka',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 26,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.3,
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Container(
-                      width: 28,
-                      height: 28,
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.2),
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(Icons.location_on_rounded, color: Colors.white, size: 16),
-                    ),
-                  ],
+                AnimatedBuilder(
+                  animation: UserService.instance,
+                  builder: (context, _) {
+                    final user = UserService.instance.profile;
+                    final displayName = user.fullName.trim().isNotEmpty
+                        ? 'Hello, ${user.fullName.trim()}!'
+                        : 'Hello, Member!';
+                    final locationText = (user.city.trim().isNotEmpty || user.hometown.trim().isNotEmpty)
+                        ? '${user.city.trim().isNotEmpty ? user.city.trim() : user.hometown.trim()}, Sri Lanka'
+                        : 'Colombo, Sri Lanka';
+
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Text(
+                          displayName,
+                          style: const TextStyle(
+                            color: Colors.white70,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w500,
+                            letterSpacing: 0.2,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 6),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Flexible(
+                              child: Text(
+                                locationText,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 24,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 0.3,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Container(
+                              width: 28,
+                              height: 28,
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.2),
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(Icons.location_on_rounded, color: Colors.white, size: 16),
+                            ),
+                          ],
+                        ),
+                      ],
+                    );
+                  },
                 ),
                 const SizedBox(height: 22),
                 Container(

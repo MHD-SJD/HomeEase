@@ -86,10 +86,14 @@ class _SignupPageState extends State<SignupPage>
 
   void _handleSignup() async {
     if (!_agreeToTerms) {
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please agree to the Terms & Privacy Policy to continue.'),
-          backgroundColor: Color(0xFFE53935),
+        SnackBar(
+          content: const Text('Please agree to the Terms & Privacy Policy to continue.'),
+          backgroundColor: const Color(0xFFE53935),
+          duration: const Duration(seconds: 2),
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         ),
       );
       return;
@@ -102,8 +106,8 @@ class _SignupPageState extends State<SignupPage>
       await Future.delayed(const Duration(milliseconds: 1200));
 
       if (mounted) {
-        // Save user profile data to UserService
-        UserService.instance.saveRegistration(
+        // Save user profile data and credentials to UserService
+        UserService.instance.registerAccount(
           fullName    : _nameCtrl.text.trim(),
           email       : _emailCtrl.text.trim(),
           phone       : _phoneCtrl.text.trim(),
@@ -112,13 +116,18 @@ class _SignupPageState extends State<SignupPage>
           city        : _cityCtrl.text.trim(),
           hometown    : _hometownCtrl.text.trim(),
           fullAddress : _fullAddressCtrl.text.trim(),
+          password    : _passwordCtrl.text,
         );
 
         setState(() => _isLoading = false);
+        ScaffoldMessenger.of(context).hideCurrentSnackBar();
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Member account created successfully! Welcome to CareConnect.'),
+          SnackBar(
+            content: const Text('Member account created successfully! Welcome to CareConnect.'),
             backgroundColor: _kHeaderGreen,
+            duration: const Duration(seconds: 2),
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           ),
         );
         Navigator.pushReplacementNamed(context, AppRoutes.home);
