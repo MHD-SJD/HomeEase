@@ -1,29 +1,36 @@
-﻿import 'package:flutter/material.dart';
+import 'dart:math';
+import 'package:flutter/material.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  WaterDropNavBar — floating dark-pill bottom navigation bar
-//
-//  Usage:
-//    WaterDropNavBar(
-//      currentIndex: _navIndex,
-//      onTap: (i) => setState(() => _navIndex = i),
-//    )
+//  with a smooth curved notch / cradle cutout around the center "+" button.
+//  The navbar and green "+" button have a dedicated gap so they never touch.
 // ─────────────────────────────────────────────────────────────────────────────
 
-const _kPillColor  = Color(0xFF1B3A2D);
-const _kBubbleSize = 52.0;
-const _kNavHeight  = 68.0;
+const _kPillColor       = Color(0xFF1B3A2D);
+const _kPlusGreenTop    = Color(0xFF38B27E); // vibrant fresh green
+const _kPlusGreenBottom = Color(0xFF2D6A4F); // deep theme green
+const _kBubbleSize      = 52.0;
+const _kPillTop         = 14.0;
+const _kPillHeight      = 64.0;
+const _kTotalHeight     = 82.0;
+const _kBtnRadius       = 27.0; // 54x54 button
+const _kNotchGap        = 7.5;  // 7.5px gap so button and navbar never touch
 
-class WaterDropNavBar extends StatelessWidget {
+class WaterDropNavBar extends StatefulWidget {
   final int currentIndex;
   final ValueChanged<int> onTap;
+  /// Called when the centre "+" button is tapped.
+  final VoidCallback? onPlusTap;
 
   const WaterDropNavBar({
     super.key,
     required this.currentIndex,
     required this.onTap,
+    this.onPlusTap,
   });
 
+  // 4 original nav items (2 left, 2 right of the center "+")
   static const _activeIcons = [
     Icons.home_rounded,
     Icons.groups_rounded,
@@ -39,96 +46,184 @@ class WaterDropNavBar extends StatelessWidget {
   ];
 
   @override
+  State<WaterDropNavBar> createState() => _WaterDropNavBarState();
+}
+
+class _WaterDropNavBarState extends State<WaterDropNavBar> {
+  bool _plusPressed = false;
+
+  @override
   Widget build(BuildContext context) {
     return Container(
       color: Colors.transparent,
       child: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(32, 6, 32, 14),
-          child: Container(
-            height: _kNavHeight,
-            decoration: BoxDecoration(
-              color:        _kPillColor,
-              borderRadius: BorderRadius.circular(40),
-              boxShadow: [
-                BoxShadow(
-                  color:      Colors.black.withValues(alpha: 0.28),
-                  blurRadius: 24,
-                  offset:     const Offset(0, 8),
-                ),
-              ],
-            ),
+          padding: const EdgeInsets.fromLTRB(28, 2, 28, 12),
+          child: SizedBox(
+            height: _kTotalHeight,
             child: LayoutBuilder(
               builder: (ctx, box) {
-                final slotW   = box.maxWidth / _activeIcons.length;
-                final bubbleX = slotW * currentIndex + (slotW - _kBubbleSize) / 2;
+                final totalW = box.maxWidth;
+                final slotW = totalW / 5;
+
+                // Map currentIndex (0..3) across the 4 real tabs (skipping center slot 2)
+                final slotIndex = widget.currentIndex < 2
+                    ? widget.currentIndex
+                    : widget.currentIndex + 1;
+                final bubbleX =
+                    slotW * slotIndex + (slotW - _kBubbleSize) / 2;
 
                 return Stack(
-                  alignment: Alignment.centerLeft,
+                  clipBehavior: Clip.none,
+                  alignment: Alignment.topCenter,
                   children: [
+                    // ── 1. Notched Pill Background ─────────────────────────────
+                    Positioned.fill(
+                      child: CustomPaint(
+                        painter: _NotchedPillPainter(
+                          color: _kPillColor,
+                          pillTop: _kPillTop,
+                          pillHeight: _kPillHeight,
+                          btnRadius: _kBtnRadius,
+                          gap: _kNotchGap,
+                          rCorner: 32.0,
+                        ),
+                      ),
+                    ),
+
+                    // ── 2. Animated White Active Bubble ─────────────────────────
                     AnimatedPositioned(
                       duration: const Duration(milliseconds: 380),
-                      curve:    Curves.elasticOut,
-                      left:     bubbleX,
-                      top:      (_kNavHeight - _kBubbleSize) / 2,
+                      curve: Curves.elasticOut,
+                      left: bubbleX,
+                      top: _kPillTop + (_kPillHeight - _kBubbleSize) / 2,
                       child: Container(
-                        width:  _kBubbleSize,
+                        width: _kBubbleSize,
                         height: _kBubbleSize,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           gradient: RadialGradient(
                             colors: [
-                              Colors.white.withValues(alpha: 0.95),
-                              Colors.white.withValues(alpha: 0.75),
+                              Colors.white.withValues(alpha: 0.96),
+                              Colors.white.withValues(alpha: 0.82),
                             ],
                             center: const Alignment(-0.3, -0.4),
                             radius: 0.85,
                           ),
                           boxShadow: [
                             BoxShadow(
-                              color:        Colors.white.withValues(alpha: 0.35),
-                              blurRadius:   12,
+                              color: Colors.white.withValues(alpha: 0.35),
+                              blurRadius: 12,
                               spreadRadius: 1,
                             ),
                             BoxShadow(
-                              color:      Colors.black.withValues(alpha: 0.18),
+                              color: Colors.black.withValues(alpha: 0.18),
                               blurRadius: 8,
-                              offset:     const Offset(0, 3),
+                              offset: const Offset(0, 3),
                             ),
                           ],
                         ),
                       ),
                     ),
-                    Row(
-                      children: List.generate(_activeIcons.length, (i) {
-                        final on = currentIndex == i;
-                        return Expanded(
-                          child: GestureDetector(
-                            onTap:    () => onTap(i),
-                            behavior: HitTestBehavior.opaque,
-                            child: SizedBox(
-                              height: _kNavHeight,
-                              child: Center(
-                                child: AnimatedSwitcher(
-                                  duration:       const Duration(milliseconds: 260),
-                                  switchInCurve:  Curves.easeOutBack,
-                                  switchOutCurve: Curves.easeIn,
-                                  transitionBuilder: (child, anim) =>
-                                      ScaleTransition(scale: anim, child: child),
-                                  child: Icon(
-                                    on ? _activeIcons[i] : _inactiveIcons[i],
-                                    key:   ValueKey('nav_icon_${i}_$on'),
-                                    size:  24,
-                                    color: on
-                                        ? _kPillColor
-                                        : Colors.white.withValues(alpha: 0.65),
+
+                    // ── 3. 5-Slot Nav Items Row (Center slot 2 is transparent) ──
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      top: _kPillTop,
+                      height: _kPillHeight,
+                      child: Row(
+                        children: List.generate(5, (slotIdx) {
+                          if (slotIdx == 2) {
+                            // Center slot — space for the cutout notch & button
+                            return const Expanded(child: SizedBox.shrink());
+                          }
+
+                          final navIdx = slotIdx < 2 ? slotIdx : slotIdx - 1;
+                          final on = widget.currentIndex == navIdx;
+
+                          return Expanded(
+                            child: GestureDetector(
+                              onTap: () => widget.onTap(navIdx),
+                              behavior: HitTestBehavior.opaque,
+                              child: SizedBox(
+                                height: _kPillHeight,
+                                child: Center(
+                                  child: AnimatedSwitcher(
+                                    duration: const Duration(milliseconds: 260),
+                                    switchInCurve: Curves.easeOutBack,
+                                    switchOutCurve: Curves.easeIn,
+                                    transitionBuilder: (child, anim) =>
+                                        ScaleTransition(
+                                            scale: anim, child: child),
+                                    child: Icon(
+                                      on
+                                          ? WaterDropNavBar._activeIcons[navIdx]
+                                          : WaterDropNavBar._inactiveIcons[navIdx],
+                                      key: ValueKey('nav_icon_${navIdx}_$on'),
+                                      size: 24,
+                                      color: on
+                                          ? _kPillColor
+                                          : Colors.white.withValues(alpha: 0.65),
+                                    ),
                                   ),
                                 ),
                               ),
                             ),
+                          );
+                        }),
+                      ),
+                    ),
+
+                    // ── 4. Green "+" Button Floating Inside the Notch ─────────
+                    Positioned(
+                      top: 4,
+                      child: GestureDetector(
+                        onTapDown: (_) => setState(() => _plusPressed = true),
+                        onTapUp: (_) => setState(() => _plusPressed = false),
+                        onTapCancel: () => setState(() => _plusPressed = false),
+                        onTap: widget.onPlusTap,
+                        behavior: HitTestBehavior.opaque,
+                        child: AnimatedScale(
+                          scale: _plusPressed ? 0.90 : 1.0,
+                          duration: const Duration(milliseconds: 120),
+                          curve: Curves.easeInOut,
+                          child: Container(
+                            width: _kBtnRadius * 2,
+                            height: _kBtnRadius * 2,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              gradient: const LinearGradient(
+                                colors: [
+                                  _kPlusGreenTop,
+                                  _kPlusGreenBottom,
+                                ],
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: _kPlusGreenBottom.withValues(alpha: 0.45),
+                                  blurRadius: 14,
+                                  offset: const Offset(0, 5),
+                                ),
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.22),
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 3),
+                                ),
+                              ],
+                            ),
+                            child: const Center(
+                              child: Icon(
+                                Icons.add_rounded,
+                                color: Colors.white,
+                                size: 30,
+                              ),
+                            ),
                           ),
-                        );
-                      }),
+                        ),
+                      ),
                     ),
                   ],
                 );
@@ -138,5 +233,144 @@ class WaterDropNavBar extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  Custom Painter that draws the pill with a smooth concave cradle notch
+// ─────────────────────────────────────────────────────────────────────────────
+class _NotchedPillPainter extends CustomPainter {
+  final Color color;
+  final double pillTop;
+  final double pillHeight;
+  final double btnRadius;
+  final double gap;
+  final double rCorner;
+
+  _NotchedPillPainter({
+    required this.color,
+    required this.pillTop,
+    required this.pillHeight,
+    required this.btnRadius,
+    required this.gap,
+    this.rCorner = 32.0,
+  });
+
+  Path _buildNotchedPath(Size size) {
+    final double w = size.width;
+    final double cx = w / 2;
+    // Button top is at 4.0, radius is btnRadius => cy is 4.0 + btnRadius (31.0)
+    final double cy = 4.0 + btnRadius;
+    final double rCutout = btnRadius + gap;
+    const double rLip = 10.0;
+
+    final double cyLip = pillTop + rLip;
+    final double d = rCutout + rLip;
+    final double dy = cy - cyLip;
+    final double dx = sqrt(max(0.0, d * d - dy * dy));
+    final double alpha = atan2(dy, dx);
+
+    final Path path = Path();
+    path.moveTo(rCorner, pillTop);
+    path.lineTo(cx - dx, pillTop);
+
+    // Left lip: convex curve down into notch
+    path.arcTo(
+      Rect.fromCircle(center: Offset(cx - dx, cyLip), radius: rLip),
+      -pi / 2,
+      pi / 2 + alpha,
+      false,
+    );
+
+    // Center cutout: concave cradle sweeping around the button
+    path.arcTo(
+      Rect.fromCircle(center: Offset(cx, cy), radius: rCutout),
+      pi - alpha,
+      -(pi - 2 * alpha),
+      false,
+    );
+
+    // Right lip: convex curve back up to horizontal edge
+    path.arcTo(
+      Rect.fromCircle(center: Offset(cx + dx, cyLip), radius: rLip),
+      pi - alpha,
+      pi / 2 + alpha,
+      false,
+    );
+
+    // Top-right corner
+    path.lineTo(w - rCorner, pillTop);
+    path.arcTo(
+      Rect.fromCircle(
+          center: Offset(w - rCorner, pillTop + rCorner), radius: rCorner),
+      -pi / 2,
+      pi / 2,
+      false,
+    );
+
+    // Right edge & bottom-right corner
+    path.lineTo(w, pillTop + pillHeight - rCorner);
+    path.arcTo(
+      Rect.fromCircle(
+          center: Offset(w - rCorner, pillTop + pillHeight - rCorner),
+          radius: rCorner),
+      0,
+      pi / 2,
+      false,
+    );
+
+    // Bottom edge & bottom-left corner
+    path.lineTo(rCorner, pillTop + pillHeight);
+    path.arcTo(
+      Rect.fromCircle(
+          center: Offset(rCorner, pillTop + pillHeight - rCorner),
+          radius: rCorner),
+      pi / 2,
+      pi / 2,
+      false,
+    );
+
+    // Left edge & top-left corner
+    path.lineTo(0, pillTop + rCorner);
+    path.arcTo(
+      Rect.fromCircle(
+          center: Offset(rCorner, pillTop + rCorner), radius: rCorner),
+      pi,
+      pi / 2,
+      false,
+    );
+
+    path.close();
+    return path;
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = _buildNotchedPath(size);
+
+    // Soft drop shadow
+    canvas.drawShadow(path, Colors.black.withValues(alpha: 0.30), 16.0, true);
+
+    // Fill with dark green pill color
+    final fillPaint = Paint()
+      ..color = color
+      ..style = PaintingStyle.fill;
+    canvas.drawPath(path, fillPaint);
+
+    // Subtle edge highlight stroke for premium look
+    final strokePaint = Paint()
+      ..color = Colors.white.withValues(alpha: 0.08)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.0;
+    canvas.drawPath(path, strokePaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _NotchedPillPainter oldDelegate) {
+    return oldDelegate.color != color ||
+        oldDelegate.pillTop != pillTop ||
+        oldDelegate.pillHeight != pillHeight ||
+        oldDelegate.btnRadius != btnRadius ||
+        oldDelegate.gap != gap;
   }
 }

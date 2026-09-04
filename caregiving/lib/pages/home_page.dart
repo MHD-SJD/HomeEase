@@ -174,6 +174,122 @@ class _HomePageState extends State<HomePage>
       bottomNavigationBar: WaterDropNavBar(
         currentIndex: _navIndex,
         onTap: (i) => setState(() => _navIndex = i),
+        onPlusTap: _onPlusAction,
+      ),
+    );
+  }
+
+  void _onPlusAction() {
+    HapticFeedback.lightImpact();
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (ctx) => Container(
+        padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black12,
+              blurRadius: 20,
+              offset: Offset(0, -4),
+            ),
+          ],
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE2E8F0),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            const SizedBox(height: 18),
+            const Text(
+              'Quick Actions',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                color: _kText,
+              ),
+            ),
+            const SizedBox(height: 16),
+            ListTile(
+              leading: Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: const Color(0xFF2D6A4F).withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(Icons.post_add_rounded, color: Color(0xFF2D6A4F)),
+              ),
+              title: const Text('Add post', style: TextStyle(fontWeight: FontWeight.w600, color: _kText)),
+              subtitle: const Text('Create a new care request or update', style: TextStyle(fontSize: 12, color: _kSubtext)),
+              trailing: const Icon(Icons.chevron_right_rounded, color: _kSubtext),
+              onTap: () {
+                Navigator.pop(ctx);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Add post feature coming soon!'),
+                    duration: Duration(seconds: 2),
+                    behavior: SnackBarBehavior.floating,
+                  ),
+                );
+              },
+            ),
+            ListTile(
+              leading: Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: const Color(0xFF2BAAAA).withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(Icons.flash_on_rounded, color: Color(0xFF2BAAAA)),
+              ),
+              title: const Text('quick booking', style: TextStyle(fontWeight: FontWeight.w600, color: _kText)),
+              subtitle: const Text('Instantly schedule care assistance', style: TextStyle(fontSize: 12, color: _kSubtext)),
+              trailing: const Icon(Icons.chevron_right_rounded, color: _kSubtext),
+              onTap: () {
+                Navigator.pop(ctx);
+                setState(() => _navIndex = 1);
+              },
+            ),
+            ListTile(
+              leading: Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFF2B66).withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(Icons.inbox_rounded, color: Color(0xFFFF2B66)),
+              ),
+              title: const Text('inbox', style: TextStyle(fontWeight: FontWeight.w600, color: _kText)),
+              subtitle: const Text('View messages & updates', style: TextStyle(fontSize: 12, color: _kSubtext)),
+              trailing: const Icon(Icons.chevron_right_rounded, color: _kSubtext),
+              onTap: () {
+                Navigator.pop(ctx);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Inbox is up to date — no new messages'),
+                    duration: Duration(seconds: 2),
+                    behavior: SnackBarBehavior.floating,
+                  ),
+                );
+              },
+            ),
+          ],
+        ),
       ),
     );
   }
