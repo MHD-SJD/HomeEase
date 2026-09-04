@@ -7,6 +7,7 @@ import '../routes/app_routes.dart';
 import '../services/booking_service.dart';
 import '../services/post_service.dart';
 import '../services/user_service.dart';
+import '../services/inbox_service.dart';
 import 'peoples_page.dart';
 import 'schedule_page.dart';
 import 'profile_page.dart';
@@ -281,13 +282,7 @@ class _HomePageState extends State<HomePage>
               trailing: const Icon(Icons.chevron_right_rounded, color: _kSubtext),
               onTap: () {
                 Navigator.pop(ctx);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Inbox is up to date — no new messages'),
-                    duration: Duration(seconds: 2),
-                    behavior: SnackBarBehavior.floating,
-                  ),
-                );
+                Navigator.pushNamed(context, AppRoutes.inbox);
               },
             ),
           ],
@@ -344,14 +339,62 @@ class _HomePageState extends State<HomePage>
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(12),
+                    GestureDetector(
+                      onTap: () => Navigator.pushNamed(context, AppRoutes.inbox),
+                      child: AnimatedBuilder(
+                        animation: InboxService.instance,
+                        builder: (context, _) {
+                          final unread = InboxService.instance.unreadCount;
+                          return Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              Container(
+                                width: 40,
+                                height: 40,
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.15),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: const Icon(Icons.notifications_outlined, color: Colors.white, size: 20),
+                              ),
+                              if (unread > 0)
+                                Positioned(
+                                  top: -3,
+                                  right: -3,
+                                  child: Container(
+                                    padding: const EdgeInsets.all(4),
+                                    constraints: const BoxConstraints(
+                                      minWidth: 18,
+                                      minHeight: 18,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFFF2B66),
+                                      shape: BoxShape.circle,
+                                      border: Border.all(color: _kHeaderGreen, width: 2),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: Colors.black.withValues(alpha: 0.25),
+                                          blurRadius: 4,
+                                        ),
+                                      ],
+                                    ),
+                                    child: Center(
+                                      child: Text(
+                                        unread > 99 ? '99+' : '$unread',
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w800,
+                                          height: 1.0,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          );
+                        },
                       ),
-                      child: const Icon(Icons.notifications_outlined, color: Colors.white, size: 20),
                     ),
                     GestureDetector(
                       onTap: () => setState(() => _navIndex = 3),
