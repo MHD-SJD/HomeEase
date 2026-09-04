@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../components/bottom_nav_bar.dart';
 import '../components/services_section.dart';
+import '../components/search_bar.dart';
 import '../routes/app_routes.dart';
 import '../services/booking_service.dart';
 import '../services/post_service.dart';
@@ -426,40 +427,7 @@ class _HomePageState extends State<HomePage>
                   },
                 ),
                 const SizedBox(height: 22),
-                Container(
-                  height: 52,
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(14),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.12),
-                        blurRadius: 12,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                  child: Row(
-                    children: [
-                      const SizedBox(width: 14),
-                      const Icon(Icons.search_rounded, color: _kSubtext, size: 20),
-                      const SizedBox(width: 10),
-                      const Expanded(
-                        child: TextField(
-                          decoration: InputDecoration(
-                            hintText: 'Search home cleaning & care services...',
-                            hintStyle: TextStyle(color: _kSubtext, fontSize: 13),
-                            border: InputBorder.none,
-                            isDense: true,
-                            contentPadding: EdgeInsets.zero,
-                          ),
-                          style: TextStyle(color: _kText, fontSize: 13),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                    ],
-                  ),
-                ),
+                const CareSearchBar(),
               ],
             ),
           ),
