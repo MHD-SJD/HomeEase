@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../services/booking_service.dart';
+import '../services/post_service.dart';
 
 // ─────────────────────────────────────────────
 //  Design Tokens
@@ -109,10 +110,14 @@ class _MonthlyCalendarPageState extends State<MonthlyCalendarPage>
         child: SlideTransition(
           position: _slide,
           child: AnimatedBuilder(
-            animation: BookingService.instance,
+            animation: Listenable.merge([BookingService.instance, PostService.instance]),
             builder: (context, _) {
               final allBookings = BookingService.instance.bookings;
               final selectedDateBookings = _getBookingsForDate(_selectedDate, allBookings);
+              final selectedDatePosts = PostService.instance.posts
+                  .where((p) => _isSameDay(p.date, _selectedDate))
+                  .toList();
+              final hasItems = selectedDateBookings.isNotEmpty || selectedDatePosts.isNotEmpty;
 
               return Column(
                 children: [
@@ -137,13 +142,20 @@ class _MonthlyCalendarPageState extends State<MonthlyCalendarPage>
 
                           const SizedBox(height: 14),
 
+                          // Care Request Posts for selected date
+                          if (selectedDatePosts.isNotEmpty)
+                            ...selectedDatePosts.map((p) => Padding(
+                                  padding: const EdgeInsets.only(bottom: 14),
+                                  child: _buildPostDetailCard(p),
+                                )),
+
                           // Booking Details Card or Empty State
                           if (selectedDateBookings.isNotEmpty)
                             ...selectedDateBookings.map((b) => Padding(
                                   padding: const EdgeInsets.only(bottom: 14),
                                   child: _buildBookingDetailCard(b),
                                 ))
-                          else
+                          else if (!hasItems)
                             _buildEmptyDayState(),
                         ],
                       ),
@@ -350,7 +362,8 @@ class _MonthlyCalendarPageState extends State<MonthlyCalendarPage>
               final isSelected = _isSameDay(date, _selectedDate);
               final isToday = _isSameDay(date, DateTime.now());
               final dateBookings = _getBookingsForDate(date, allBookings);
-              final hasBookings = dateBookings.isNotEmpty;
+              final datePosts = PostService.instance.posts.where((p) => _isSameDay(p.date, date)).toList();
+              final hasBookings = dateBookings.isNotEmpty || datePosts.isNotEmpty;
 
               return GestureDetector(
                 onTap: () => setState(() => _selectedDate = date),
@@ -592,6 +605,105 @@ class _MonthlyCalendarPageState extends State<MonthlyCalendarPage>
                     ),
                   ),
                 ],
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ── Care Post Detail Card ──────────────────────────
+  Widget _buildPostDetailCard(CarePost post) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: _kCard,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: post.categoryColor.withValues(alpha: 0.3), width: 1.2),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: post.categoryColor.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(post.icon, size: 14, color: post.categoryColor),
+                    const SizedBox(width: 6),
+                    Text(
+                      post.whoNeed,
+                      style: TextStyle(
+                        color: post.categoryColor,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE9F5EC),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: const Text(
+                  'Care Post',
+                  style: TextStyle(
+                    color: Color(0xFF2E7D45),
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            post.title,
+            style: const TextStyle(
+              color: _kText,
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              const Icon(Icons.location_on_outlined, size: 14, color: _kSubtext),
+              const SizedBox(width: 4),
+              Text(
+                post.location,
+                style: const TextStyle(
+                  color: _kSubtext,
+                  fontSize: 12,
+                ),
+              ),
+              const SizedBox(width: 12),
+              const Icon(Icons.access_time_rounded, size: 14, color: _kSubtext),
+              const SizedBox(width: 4),
+              Text(
+                post.time,
+                style: const TextStyle(
+                  color: _kSubtext,
+                  fontSize: 12,
+                ),
               ),
             ],
           ),

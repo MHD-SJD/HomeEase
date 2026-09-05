@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import '../routes/app_routes.dart';
 import '../components/bottom_nav_bar.dart';
 import '../services/booking_service.dart';
+import '../services/post_service.dart';
 
 // ─────────────────────────────────────────────
 //  Design tokens
@@ -136,8 +137,8 @@ class _SchedulePageState extends State<SchedulePage>
     return _kScheduleList.where((item) => item.day == date.day).toList();
   }
 
-  /// Get all days in focused month that have data (static + live bookings)
-  Set<int> _markedDays(Set<DateTime> liveBookedDates) {
+  /// Get all days in focused month that have data (static + live bookings + care posts)
+  Set<int> _markedDays(Set<DateTime> liveBookedDates, List<CarePost> posts) {
     final set = <int>{};
     // Static schedule days always visible in any month
     for (var item in _kScheduleList) {
@@ -147,6 +148,12 @@ class _SchedulePageState extends State<SchedulePage>
     for (var d in liveBookedDates) {
       if (d.month == _focusedMonth.month && d.year == _focusedMonth.year) {
         set.add(d.day);
+      }
+    }
+    // Care post dates only for matching month/year
+    for (var p in posts) {
+      if (p.date.month == _focusedMonth.month && p.date.year == _focusedMonth.year) {
+        set.add(p.date.day);
       }
     }
     return set;
@@ -161,83 +168,104 @@ class _SchedulePageState extends State<SchedulePage>
         opacity: _fade,
         child: SlideTransition(
           position: _slide,
-          child: AnimatedBuilder(
-            animation: BookingService.instance,
-            builder: (context, _) {
-              final liveBookedDates = BookingService.instance.bookedDates;
-              final markedDays = _markedDays(liveBookedDates);
+          child: Column(
+            children: [
+              _buildHeader(),
+              Expanded(
+                child: AnimatedBuilder(
+                  animation: Listenable.merge([BookingService.instance, PostService.instance]),
+                  builder: (context, _) {
+                    final liveBookedDates = BookingService.instance.bookedDates;
+                    final posts = PostService.instance.posts;
+                    final markedDays = _markedDays(liveBookedDates, posts);
 
-              // Sessions for selected date
-              final staticSessions = _getStaticSessionsForDate(_selectedDate);
-              final liveBookings = BookingService.instance.getBookingsForDate(_selectedDate);
-              final totalCount = staticSessions.length + liveBookings.length;
+                    // Sessions for selected date
+                    final staticSessions = _getStaticSessionsForDate(_selectedDate);
+                    final liveBookings = BookingService.instance.getBookingsForDate(_selectedDate);
+                    final postsForDate = posts.where((p) => _isSameDay(p.date, _selectedDate)).toList();
+                    final totalCount = staticSessions.length + liveBookings.length + postsForDate.length;
 
-              return CustomScrollView(
-                physics: const BouncingScrollPhysics(),
-                slivers: [
-                  // ── Header ──
-                  _buildHeader(),
-
-                  // ── Monthly Calendar ──
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 10),
-                      child: _buildMonthlyCalendar(markedDays),
-                    ),
-                  ),
-
-                  // ── Selected Date Header ──
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 14, 20, 10),
-                      child: _buildDateHeader(totalCount),
-                    ),
-                  ),
-
-                  // ── Live Booking Cards (from BookingService) ──
-                  if (liveBookings.isNotEmpty)
-                    SliverPadding(
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
-                      sliver: SliverList(
-                        delegate: SliverChildBuilderDelegate(
-                          (ctx, i) => Padding(
-                            padding: const EdgeInsets.only(bottom: 12),
-                            child: _LiveBookingCard(booking: liveBookings[i]),
+                    return CustomScrollView(
+                      physics: const BouncingScrollPhysics(),
+                      slivers: [
+                        // ── Monthly Calendar ──
+                        SliverToBoxAdapter(
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(20, 16, 20, 10),
+                            child: _buildMonthlyCalendar(markedDays),
                           ),
-                          childCount: liveBookings.length,
                         ),
-                      ),
-                    ),
 
-                  // ── Static Schedule Session Cards ──
-                  if (staticSessions.isNotEmpty)
-                    SliverPadding(
-                      padding: EdgeInsets.fromLTRB(20, 0, 20, liveBookings.isEmpty ? 120 : 12),
-                      sliver: SliverList(
-                        delegate: SliverChildBuilderDelegate(
-                          (ctx, i) => Padding(
-                            padding: const EdgeInsets.only(bottom: 12),
-                            child: _ScheduleCard(item: staticSessions[i]),
+                        // ── Selected Date Header ──
+                        SliverToBoxAdapter(
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(20, 14, 20, 10),
+                            child: _buildDateHeader(totalCount),
                           ),
-                          childCount: staticSessions.length,
                         ),
-                      ),
-                    ),
 
-                  // ── Empty State ──
-                  if (totalCount == 0)
-                    SliverToBoxAdapter(
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 120),
-                        child: _buildEmptyCard(),
-                      ),
-                    ),
+                        // ── Care Request Posts (from PostService) ──
+                        if (postsForDate.isNotEmpty)
+                          SliverPadding(
+                            padding: const EdgeInsets.symmetric(horizontal: 20),
+                            sliver: SliverList(
+                              delegate: SliverChildBuilderDelegate(
+                                (ctx, i) => Padding(
+                                  padding: const EdgeInsets.only(bottom: 12),
+                                  child: _PostCardTile(post: postsForDate[i]),
+                                ),
+                                childCount: postsForDate.length,
+                              ),
+                            ),
+                          ),
 
-                  if (totalCount > 0)
-                    const SliverToBoxAdapter(child: SizedBox(height: 120)),
-                ],
-              );
-            },
+                        // ── Live Booking Cards (from BookingService) ──
+                        if (liveBookings.isNotEmpty)
+                          SliverPadding(
+                            padding: EdgeInsets.fromLTRB(20, 0, 20, postsForDate.isEmpty ? 12 : 0),
+                            sliver: SliverList(
+                              delegate: SliverChildBuilderDelegate(
+                                (ctx, i) => Padding(
+                                  padding: const EdgeInsets.only(bottom: 12),
+                                  child: _LiveBookingCard(booking: liveBookings[i]),
+                                ),
+                                childCount: liveBookings.length,
+                              ),
+                            ),
+                          ),
+
+                        // ── Static Schedule Session Cards ──
+                        if (staticSessions.isNotEmpty)
+                          SliverPadding(
+                            padding: EdgeInsets.fromLTRB(20, 0, 20, (liveBookings.isEmpty && postsForDate.isEmpty) ? 120 : 12),
+                            sliver: SliverList(
+                              delegate: SliverChildBuilderDelegate(
+                                (ctx, i) => Padding(
+                                  padding: const EdgeInsets.only(bottom: 12),
+                                  child: _ScheduleCard(item: staticSessions[i]),
+                                ),
+                                childCount: staticSessions.length,
+                              ),
+                            ),
+                          ),
+
+                        // ── Empty State ──
+                        if (totalCount == 0)
+                          SliverToBoxAdapter(
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(20, 0, 20, 120),
+                              child: _buildEmptyCard(),
+                            ),
+                          ),
+
+                        if (totalCount > 0)
+                          const SliverToBoxAdapter(child: SizedBox(height: 120)),
+                      ],
+                    );
+                  },
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -249,76 +277,74 @@ class _SchedulePageState extends State<SchedulePage>
 
   // ── Header Widget ──────────────────────────────────
   Widget _buildHeader() {
-    return SliverToBoxAdapter(
-      child: Container(
-        decoration: const BoxDecoration(
-          color: _kHeaderGreen,
-          borderRadius: BorderRadius.only(
-            bottomLeft: Radius.circular(32),
-            bottomRight: Radius.circular(32),
-          ),
+    return Container(
+      decoration: const BoxDecoration(
+        color: _kHeaderGreen,
+        borderRadius: BorderRadius.only(
+          bottomLeft: Radius.circular(32),
+          bottomRight: Radius.circular(32),
         ),
-        child: SafeArea(
-          bottom: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    GestureDetector(
-                      onTap: () {
-                        if (widget.onNavigateTab != null) {
-                          widget.onNavigateTab!(0);
-                        } else if (Navigator.canPop(context)) {
-                          Navigator.pop(context);
-                        } else {
-                          Navigator.pushReplacementNamed(context, AppRoutes.home);
-                        }
-                      },
-                      child: Container(
-                        width: 40, height: 40,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.15),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white, size: 18),
+      ),
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  GestureDetector(
+                    onTap: () {
+                      if (widget.onNavigateTab != null) {
+                        widget.onNavigateTab!(0);
+                      } else if (Navigator.canPop(context)) {
+                        Navigator.pop(context);
+                      } else {
+                        Navigator.pushReplacementNamed(context, AppRoutes.home);
+                      }
+                    },
+                    child: Container(
+                      width: 40, height: 40,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(12),
                       ),
+                      child: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white, size: 18),
                     ),
-                    const Text(
-                      'Care Schedule',
-                      style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700),
-                    ),
-                    GestureDetector(
-                      onTap: () {
-                        if (widget.onNavigateTab != null) { widget.onNavigateTab!(3); }
-                        else { Navigator.pushNamed(context, AppRoutes.profile); }
-                      },
-                      child: Container(
-                        width: 40, height: 40,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.15),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: const Icon(Icons.person_rounded, color: Colors.white, size: 20),
+                  ),
+                  const Text(
+                    'My Schedule',
+                    style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700),
+                  ),
+                  GestureDetector(
+                    onTap: () {
+                      if (widget.onNavigateTab != null) { widget.onNavigateTab!(3); }
+                      else { Navigator.pushNamed(context, AppRoutes.profile); }
+                    },
+                    child: Container(
+                      width: 40, height: 40,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(12),
                       ),
+                      child: const Icon(Icons.person_rounded, color: Colors.white, size: 20),
                     ),
-                  ],
-                ),
-                const SizedBox(height: 20),
-                Text(
-                  '${_monthName(_focusedMonth.month)} ${_focusedMonth.year}',
-                  style: const TextStyle(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.w500),
-                ),
-                const SizedBox(height: 4),
-                const Text(
-                  'Monthly Calendar',
-                  style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800),
-                ),
-              ],
-            ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 20),
+              Text(
+                '${_monthName(_focusedMonth.month)} ${_focusedMonth.year}',
+                style: const TextStyle(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.w500),
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'Monthly Calendar',
+                style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800),
+              ),
+            ],
           ),
         ),
       ),
@@ -397,19 +423,21 @@ class _SchedulePageState extends State<SchedulePage>
               final isSelected = _isSameDay(date, _selectedDate);
               final isToday = _isSameDay(date, DateTime.now());
 
-              // Get all bookings for this date
+              // Get all bookings & care posts for this date
               final dayBookings = BookingService.instance.getBookingsForDate(date);
+              final dayPosts = PostService.instance.posts.where((p) => _isSameDay(p.date, date)).toList();
               final hasRequested = dayBookings.any((b) => b.status == 'Requested');
               final hasConfirmed = dayBookings.any((b) => b.status == 'Confirmed');
               final hasCancelled = dayBookings.any((b) => b.status == 'Cancelled');
+              final hasPosts = dayPosts.isNotEmpty;
               final hasLiveBooking = dayBookings.isNotEmpty;
-              final isMarked = hasLiveBooking;
+              final isMarked = markedDays.contains(dayNum) || hasLiveBooking || hasPosts;
 
               // Border color = highest priority status
               Color borderColor;
               if (hasConfirmed) {
                 borderColor = _kGreenActive;
-              } else if (hasRequested) {
+              } else if (hasRequested || hasPosts) {
                 borderColor = _kAmber;
               } else if (hasCancelled) {
                 borderColor = Colors.redAccent;
@@ -457,11 +485,11 @@ class _SchedulePageState extends State<SchedulePage>
                             children: [
                               if (hasConfirmed)
                                 _dot(isSelected ? Colors.white : _kGreenActive),
-                              if (hasConfirmed && hasRequested) const SizedBox(width: 2),
-                              if (hasRequested)
+                              if (hasConfirmed && (hasRequested || hasPosts)) const SizedBox(width: 2),
+                              if (hasRequested || hasPosts)
                                 _dot(isSelected ? Colors.white : _kAmber),
-                              if ((hasConfirmed || hasRequested) && hasCancelled) const SizedBox(width: 2),
-                              if (hasCancelled && !hasConfirmed && !hasRequested)
+                              if ((hasConfirmed || hasRequested || hasPosts) && hasCancelled) const SizedBox(width: 2),
+                              if (hasCancelled && !hasConfirmed && !hasRequested && !hasPosts)
                                 _dot(isSelected ? Colors.white : Colors.redAccent),
                             ],
                           ),
@@ -795,6 +823,117 @@ class _ScheduleCard extends StatelessWidget {
                   ],
                 ),
               ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────
+//  Care Post Card Component
+// ─────────────────────────────────────────────
+class _PostCardTile extends StatelessWidget {
+  final CarePost post;
+  const _PostCardTile({required this.post});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: _kCard,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: post.categoryColor.withValues(alpha: 0.3), width: 1.2),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.03),
+            blurRadius: 8,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: post.categoryColor.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Icon(post.icon, color: post.categoryColor, size: 22),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: post.categoryColor.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        post.whoNeed,
+                        style: TextStyle(
+                          color: post.categoryColor,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    const Text(
+                      'Care Request Post',
+                      style: TextStyle(
+                        color: _kSubtext,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  post.title,
+                  style: const TextStyle(
+                    color: _kText,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '${post.location} • ${post.time}',
+                  style: const TextStyle(
+                    color: _kSubtext,
+                    fontSize: 12,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            decoration: BoxDecoration(
+              color: const Color(0xFFE9F5EC),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: const Text(
+              'Posted',
+              style: TextStyle(
+                color: Color(0xFF2E7D45),
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
         ],
