@@ -131,26 +131,33 @@ class _ProfilePageState extends State<ProfilePage>
         opacity: _fade,
         child: SlideTransition(
           position: _slide,
-          child: SingleChildScrollView(
-            child: Column(
-              children: [
-                _buildHeader(),
-                const SizedBox(height: 20),
-                AnimatedBuilder(
-                  animation: BookingService.instance,
-                  builder: (context, _) => _buildStatsGrid(),
+          child: Column(
+            children: [
+              _buildHeader(),
+              Expanded(
+                child: SingleChildScrollView(
+                  physics: const BouncingScrollPhysics(),
+                  child: Column(
+                    children: [
+                      const SizedBox(height: 20),
+                      AnimatedBuilder(
+                        animation: BookingService.instance,
+                        builder: (context, _) => _buildStatsGrid(),
+                      ),
+                      const SizedBox(height: 24),
+                      _buildAccountSection(),
+                      const SizedBox(height: 20),
+                      _buildPreferencesSection(),
+                      const SizedBox(height: 20),
+                      _buildSupportSection(),
+                      const SizedBox(height: 24),
+                      _buildLogoutButton(),
+                      const SizedBox(height: 120), // Bottom padding for floating nav
+                    ],
+                  ),
                 ),
-                const SizedBox(height: 24),
-                _buildAccountSection(),
-                const SizedBox(height: 20),
-                _buildPreferencesSection(),
-                const SizedBox(height: 20),
-                _buildSupportSection(),
-                const SizedBox(height: 24),
-                _buildLogoutButton(),
-                const SizedBox(height: 120), // Bottom padding for floating nav
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),

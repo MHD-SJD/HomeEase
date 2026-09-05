@@ -296,32 +296,38 @@ class _HomePageState extends State<HomePage>
       opacity: _fade,
       child: SlideTransition(
         position: _slide,
-        child: CustomScrollView(
-          slivers: [
-            _buildSliverHeader(),
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.only(top: 24),
-                child: ServicesSection(
-                  onActionTap: () => setState(() => _navIndex = 1),
-                  onServiceTap: (s) => setState(() => _navIndex = 1),
+        child: Column(
+          children: [
+            _buildHeader(),
+            Expanded(
+              child: SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
+                child: Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(top: 24),
+                      child: ServicesSection(
+                        onActionTap: () => setState(() => _navIndex = 1),
+                        onServiceTap: (s) => setState(() => _navIndex = 1),
+                      ),
+                    ),
+                    _buildCountsSection(),
+                    _buildRecentPostsSection(),
+                    _buildTasksSection(),
+                    const SizedBox(height: 110),
+                  ],
                 ),
               ),
             ),
-            SliverToBoxAdapter(child: _buildCountsSection()),
-            SliverToBoxAdapter(child: _buildRecentPostsSection()),
-            SliverToBoxAdapter(child: _buildTasksSection()),
-            const SliverToBoxAdapter(child: SizedBox(height: 110)),
           ],
         ),
       ),
     );
   }
 
-  // ── Sliver hero header ─────────────────────────────
-  Widget _buildSliverHeader() {
-    return SliverToBoxAdapter(
-      child: Container(
+  // ── Fixed hero header ─────────────────────────────
+  Widget _buildHeader() {
+    return Container(
         decoration: const BoxDecoration(
           color: _kHeaderGreen,
           borderRadius: BorderRadius.only(
@@ -475,8 +481,7 @@ class _HomePageState extends State<HomePage>
             ),
           ),
         ),
-      ),
-    );
+      );
   }
 
   // ── Horizontally Swipable "Counts" Section ───────────────────────

@@ -299,10 +299,14 @@ class _PeoplesPageState extends State<PeoplesPage>
         opacity: _fade,
         child: SlideTransition(
           position: _slide,
-          child: CustomScrollView(
-            slivers: [
+          child: Column(
+            children: [
               _buildHeader(),
-              SliverToBoxAdapter(child: _buildCategoryFilter()),
+              Expanded(
+                child: CustomScrollView(
+                  physics: const BouncingScrollPhysics(),
+                  slivers: [
+                    SliverToBoxAdapter(child: _buildCategoryFilter()),
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
@@ -390,7 +394,10 @@ class _PeoplesPageState extends State<PeoplesPage>
             ],
           ),
         ),
-      ),
+      ],
+    ),
+  ),
+),
       bottomNavigationBar: widget.showBottomNav
           ? WaterDropNavBar(
               currentIndex: _navIndex,
@@ -403,16 +410,15 @@ class _PeoplesPageState extends State<PeoplesPage>
 
   // ── Top Header ──────────────────────────────────────────
   Widget _buildHeader() {
-    return SliverToBoxAdapter(
-      child: Container(
-        decoration: const BoxDecoration(
-          color: _kHeaderGreen,
-          borderRadius: BorderRadius.only(
-            bottomLeft: Radius.circular(32),
-            bottomRight: Radius.circular(32),
-          ),
+    return Container(
+      decoration: const BoxDecoration(
+        color: _kHeaderGreen,
+        borderRadius: BorderRadius.only(
+          bottomLeft: Radius.circular(32),
+          bottomRight: Radius.circular(32),
         ),
-        child: SafeArea(
+      ),
+      child: SafeArea(
           bottom: false,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
@@ -523,8 +529,7 @@ class _PeoplesPageState extends State<PeoplesPage>
             ),
           ),
         ),
-      ),
-    );
+      );
   }
 
   // ── Category filter chips ─────────────────────────────────
