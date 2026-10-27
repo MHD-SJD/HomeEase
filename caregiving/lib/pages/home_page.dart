@@ -267,24 +267,6 @@ class _HomePageState extends State<HomePage>
                 Navigator.pushNamed(context, AppRoutes.quickBooking);
               },
             ),
-            ListTile(
-              leading: Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFF2B66).withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: const Icon(Icons.inbox_rounded, color: Color(0xFFFF2B66)),
-              ),
-              title: const Text('inbox', style: TextStyle(fontWeight: FontWeight.w600, color: _kText)),
-              subtitle: const Text('View messages & updates', style: TextStyle(fontSize: 12, color: _kSubtext)),
-              trailing: const Icon(Icons.chevron_right_rounded, color: _kSubtext),
-              onTap: () {
-                Navigator.pop(ctx);
-                Navigator.pushNamed(context, AppRoutes.inbox);
-              },
-            ),
           ],
         ),
       ),

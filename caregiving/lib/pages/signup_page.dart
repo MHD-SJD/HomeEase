@@ -107,8 +107,8 @@ class _SignupPageState extends State<SignupPage>
       await Future.delayed(const Duration(milliseconds: 1200));
 
       if (mounted) {
-        // Save user profile data and credentials to UserService
-        UserService.instance.registerAccount(
+        // Register user account on Backend API
+        final errorMessage = await UserService.instance.registerAccount(
           fullName    : _nameCtrl.text.trim(),
           email       : _emailCtrl.text.trim(),
           phone       : _phoneCtrl.text.trim(),
@@ -120,7 +120,24 @@ class _SignupPageState extends State<SignupPage>
           password    : _passwordCtrl.text,
         );
 
+        if (!mounted) return;
         setState(() => _isLoading = false);
+
+        if (errorMessage != null) {
+          HapticFeedback.heavyImpact();
+          ScaffoldMessenger.of(context).hideCurrentSnackBar();
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(errorMessage),
+              backgroundColor: const Color(0xFFE53935),
+              duration: const Duration(seconds: 3),
+              behavior: SnackBarBehavior.floating,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+          );
+          return;
+        }
+
         ScaffoldMessenger.of(context).hideCurrentSnackBar();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
