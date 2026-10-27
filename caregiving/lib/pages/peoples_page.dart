@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../routes/app_routes.dart';
 import '../components/bottom_nav_bar.dart';
+import '../services/api_client.dart';
 import 'caregiver_detail_page.dart';
 
 // ─────────────────────────────────────────────
@@ -17,6 +18,7 @@ const _kGold        = Color(0xFFE09000);
 const _kGreenActive = Color(0xFF2E7D45);
 
 class CaregiverPerson {
+  final String? profileId;
   final String name;
   final String role;
   final String category;
@@ -32,6 +34,7 @@ class CaregiverPerson {
   final List<Color> avatarGradient;
 
   const CaregiverPerson({
+    this.profileId,
     required this.name,
     required this.role,
     required this.category,
@@ -237,6 +240,8 @@ class _PeoplesPageState extends State<PeoplesPage>
     'Move-in / Move-out',
   ];
 
+  List<CaregiverPerson> _liveCaregivers = [];
+
   @override
   void initState() {
     super.initState();
@@ -252,6 +257,87 @@ class _PeoplesPageState extends State<PeoplesPage>
     _fade = CurvedAnimation(parent: _ctrl, curve: Curves.easeOut);
     _slide = Tween<Offset>(begin: const Offset(0, 0.03), end: Offset.zero)
         .animate(CurvedAnimation(parent: _ctrl, curve: Curves.easeOut));
+
+    _fetchLiveProviders();
+  }
+
+  Future<void> _fetchLiveProviders() async {
+    try {
+      final res = await ApiClient.instance.get('/profiles/providers', authenticated: false);
+      if (res.isSuccess && res.data is List) {
+        final list = res.data as List;
+        final List<CaregiverPerson> parsed = [];
+        for (var item in list) {
+          if (item is Map) {
+            final firstName = item['first_name']?.toString() ?? '';
+            final lastName = item['last_name']?.toString() ?? '';
+            final name = '$firstName $lastName'.trim();
+            final headline = item['headline']?.toString() ?? 'Home Specialist';
+            final city = item['city']?.toString() ?? 'Colombo';
+            final rating = (item['rating'] as num?)?.toDouble() ?? 5.0;
+            final reviewCount = (item['review_count'] as num?)?.toInt() ?? 0;
+            final yearsExp = (item['years_of_experience'] as num?)?.toInt() ?? 0;
+            final rate = (item['hourly_rate'] as num?)?.toDouble() ?? 3500.0;
+            final profileId = item['profile_id']?.toString();
+
+            parsed.add(
+              CaregiverPerson(
+                profileId: profileId,
+                name: name,
+                role: headline,
+                category: _detectCategory(headline),
+                rating: rating,
+                reviewsCount: reviewCount,
+                experience: '$yearsExp+ yrs exp',
+                location: city,
+                rate: 'LKR ${rate.toStringAsFixed(0)}/session',
+                isAvailable: true,
+                tags: const ['Verified', 'Top Rated'],
+                avatarIcon: _categoryIcon(headline),
+                avatarGradient: _avatarGradient(name),
+              ),
+            );
+          }
+        }
+        if (parsed.isNotEmpty && mounted) {
+          setState(() {
+            _liveCaregivers = parsed;
+          });
+        }
+      }
+    } catch (_) {}
+  }
+
+  static String _detectCategory(String headline) {
+    final h = headline.toLowerCase();
+    if (h.contains('deep clean')) return 'Deep Cleaning';
+    if (h.contains('kitchen')) return 'Kitchen Cleaning';
+    if (h.contains('bath')) return 'Bathroom Cleaning';
+    if (h.contains('clean')) return 'Home Cleaning';
+    if (h.contains('plumb')) return 'Plumbing';
+    if (h.contains('nurse')) return 'Home Nurse';
+    return 'Home Cleaning';
+  }
+
+  static IconData _categoryIcon(String headline) {
+    final h = headline.toLowerCase();
+    if (h.contains('clean')) return Icons.cleaning_services_rounded;
+    if (h.contains('kitchen')) return Icons.kitchen_rounded;
+    if (h.contains('bath')) return Icons.bathtub_rounded;
+    if (h.contains('plumb')) return Icons.plumbing_rounded;
+    if (h.contains('nurse')) return Icons.medical_services_rounded;
+    return Icons.handyman_rounded;
+  }
+
+  static List<Color> _avatarGradient(String name) {
+    final colors = [
+      [const Color(0xFF2BAAAA), const Color(0xFF1A3C5E)],
+      [const Color(0xFF6C63FF), const Color(0xFF3D35CC)],
+      [const Color(0xFFE85D7A), const Color(0xFFCC2B50)],
+      [const Color(0xFF2D6A4F), const Color(0xFF1B4332)],
+      [const Color(0xFFE09000), const Color(0xFFB26B00)],
+    ];
+    return colors[name.hashCode.abs() % colors.length];
   }
 
   @override
@@ -277,7 +363,8 @@ class _PeoplesPageState extends State<PeoplesPage>
   }
 
   List<CaregiverPerson> get _filteredCaregivers {
-    return _kCaregivers.where((c) {
+    final base = _liveCaregivers.isNotEmpty ? _liveCaregivers : _kCaregivers;
+    return base.where((c) {
       final matchesCategory =
           _selectedCategory == 'All' || c.category == _selectedCategory;
       final matchesSearch = _searchQuery.isEmpty ||

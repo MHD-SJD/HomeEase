@@ -78,8 +78,8 @@ class _LoginPageState extends State<LoginPage>
       final email = _emailController.text.trim();
       final password = _passwordController.text;
 
-      // Validate login strictly against registered accounts in UserService
-      final errorMessage = UserService.instance.validateLogin(
+      // Validate login against Backend API with local fallback
+      final errorMessage = await UserService.instance.validateLogin(
         email: email,
         password: password,
       );
