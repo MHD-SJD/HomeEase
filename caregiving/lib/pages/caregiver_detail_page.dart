@@ -34,12 +34,14 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
   late Animation<Offset> _slide;
   late bool _isBooked;
 
-  // Caregiver free dates (day numbers that are available this month)
+  // Caregiver free dates (day numbers that are available for a given month)
   // Generated deterministically from caregiver name so each caregiver
   // has a unique but consistent availability pattern.
-  List<int> _getFreeDays(String name) {
-    final seed = name.codeUnits.fold(0, (a, b) => a + b);
-    final allDays = List.generate(28, (i) => i + 1);
+  List<int> _getFreeDays(String name, [DateTime? date]) {
+    final target = date ?? DateTime.now();
+    final seed = name.codeUnits.fold(0, (a, b) => a + b) + (target.year * 12 + target.month);
+    final daysInMonth = DateTime(target.year, target.month + 1, 0).day;
+    final allDays = List.generate(daysInMonth, (i) => i + 1);
     allDays.removeWhere((d) => (d + seed) % 4 == 0); // ~25% busy
     return allDays;
   }
@@ -68,26 +70,88 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
   }
 
   void _handleBookCare() {
-    final freeDays = _getFreeDays(widget.caregiver.name);
     final now = DateTime.now();
-    final monthName = [
+    const monthNames = [
       'January','February','March','April','May','June',
       'July','August','September','October','November','December'
-    ][now.month - 1];
-    final firstWeekday = DateTime(now.year, now.month, 1).weekday;
-    final daysInMonth = DateTime(now.year, now.month + 1, 0).day;
+    ];
     const weekdays = ['Mo','Tu','We','Th','Fr','Sa','Su'];
 
-    // Working time slots: 8 AM – 6 PM
-    final timeSlots = [
-      '08:00 AM', '09:00 AM', '10:00 AM', '11:00 AM',
-      '12:00 PM', '01:00 PM', '02:00 PM', '03:00 PM',
-      '04:00 PM', '05:00 PM', '06:00 PM',
-    ];
+    DateTime currentMonth = DateTime(now.year, now.month, 1);
 
-    int? selectedDay;
+    // Categorized Time Slot Ranges (Morning, Afternoon, Evening)
+    final timeSlotCategories = <String, List<String>>{
+      'Morning': [
+        '08:00 AM - 10:00 AM',
+        '10:00 AM - 12:00 PM',
+      ],
+      'Afternoon': [
+        '12:00 PM - 02:00 PM',
+        '02:00 PM - 04:00 PM',
+        '04:00 PM - 06:00 PM',
+      ],
+      'Evening': [
+        '06:00 PM - 08:00 PM',
+        '08:00 PM - 10:00 PM',
+      ],
+    };
+    final allPredefinedSlots = timeSlotCategories.values.expand((list) => list).toList();
+
+    DateTime? selectedDate;
     String? selectedTime;
+    String activePeriodFilter = 'All';
     final msgController = TextEditingController();
+
+    Future<void> pickCustomTime(void Function(void Function()) setSheetState) async {
+      HapticFeedback.lightImpact();
+      final startTime = await showTimePicker(
+        context: context,
+        initialTime: const TimeOfDay(hour: 9, minute: 0),
+        helpText: 'SELECT START TIME',
+        confirmText: 'NEXT',
+        builder: (ctx, child) => Theme(
+          data: Theme.of(ctx).copyWith(
+            colorScheme: const ColorScheme.light(
+              primary: _kHeaderGreen,
+              onPrimary: Colors.white,
+              onSurface: _kText,
+            ),
+          ),
+          child: child!,
+        ),
+      );
+      if (startTime == null || !mounted) return;
+
+      final initialEndHour = (startTime.hour + 2) % 24;
+      final endTime = await showTimePicker(
+        context: context,
+        initialTime: TimeOfDay(hour: initialEndHour, minute: startTime.minute),
+        helpText: 'SELECT END TIME',
+        confirmText: 'SET SLOT',
+        builder: (ctx, child) => Theme(
+          data: Theme.of(ctx).copyWith(
+            colorScheme: const ColorScheme.light(
+              primary: _kHeaderGreen,
+              onPrimary: Colors.white,
+              onSurface: _kText,
+            ),
+          ),
+          child: child!,
+        ),
+      );
+      if (endTime == null || !mounted) return;
+
+      String fmt(TimeOfDay t) {
+        final h = t.hourOfPeriod == 0 ? 12 : t.hourOfPeriod;
+        final m = t.minute.toString().padLeft(2, '0');
+        final p = t.period == DayPeriod.am ? 'AM' : 'PM';
+        return '$h:$m $p';
+      }
+
+      setSheetState(() {
+        selectedTime = '${fmt(startTime)} - ${fmt(endTime)}';
+      });
+    }
 
     showModalBottomSheet(
       context: context,
@@ -137,7 +201,7 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                               style: TextStyle(color: _kText, fontSize: 16, fontWeight: FontWeight.w800),
                             ),
                             Text(
-                              '${widget.caregiver.name.split(' ').first} • $monthName ${now.year}',
+                              '${widget.caregiver.name.split(' ').first} • ${monthNames[currentMonth.month - 1]} ${currentMonth.year}',
                               style: const TextStyle(color: _kSubtext, fontSize: 12),
                             ),
                           ],
@@ -173,104 +237,183 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                         _bookingStepLabel('1', 'Select a Free Date', Icons.event_rounded),
                         const SizedBox(height: 12),
 
-                        // ── Weekday labels ──
-                        Container(
-                          padding: const EdgeInsets.all(16),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(20),
-                            boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 10, offset: const Offset(0, 3))],
-                          ),
-                          child: Column(
-                            children: [
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceAround,
-                                children: weekdays.map((w) => SizedBox(
-                                  width: 38,
-                                  child: Text(w,
-                                    textAlign: TextAlign.center,
-                                    style: const TextStyle(color: _kSubtext, fontSize: 11, fontWeight: FontWeight.w700),
-                                  ),
-                                )).toList(),
-                              ),
-                              const SizedBox(height: 10),
-                              GridView.builder(
-                                shrinkWrap: true,
-                                physics: const NeverScrollableScrollPhysics(),
-                                itemCount: (firstWeekday - 1) + daysInMonth,
-                                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                                  crossAxisCount: 7,
-                                  mainAxisSpacing: 6,
-                                  crossAxisSpacing: 4,
-                                  childAspectRatio: 1.0,
-                                ),
-                                itemBuilder: (_, index) {
-                                  if (index < firstWeekday - 1) { return const SizedBox.shrink(); }
-                                  final day = index - (firstWeekday - 1) + 1;
-                                  final isFree = freeDays.contains(day);
-                                  final isSelected = selectedDay == day;
-                                  final isToday = day == now.day;
+                        // ── Calendar Container with Month Navigation ──
+                        Builder(
+                          builder: (_) {
+                            final canGoPrev = currentMonth.year > now.year ||
+                                (currentMonth.year == now.year && currentMonth.month > now.month);
+                            final firstWeekday = DateTime(currentMonth.year, currentMonth.month, 1).weekday;
+                            final daysInMonth = DateTime(currentMonth.year, currentMonth.month + 1, 0).day;
+                            final freeDays = _getFreeDays(widget.caregiver.name, currentMonth);
 
-                                  return GestureDetector(
-                                    onTap: isFree ? () => setSheetState(() => selectedDay = day) : null,
-                                    child: AnimatedContainer(
-                                      duration: const Duration(milliseconds: 180),
-                                      decoration: BoxDecoration(
-                                        color: isSelected
-                                            ? _kHeaderGreen
-                                            : isToday
-                                                ? _kHeaderGreen.withValues(alpha: 0.15)
-                                                : isFree
-                                                    ? const Color(0xFFE9F5EC)
-                                                    : const Color(0xFFF4F7FB),
-                                        borderRadius: BorderRadius.circular(12),
-                                        border: Border.all(
-                                          color: isSelected
-                                              ? _kHeaderGreen
-                                              : isFree
-                                                  ? _kGreenActive.withValues(alpha: 0.3)
-                                                  : Colors.transparent,
-                                          width: 1.5,
+                            return Container(
+                              padding: const EdgeInsets.all(16),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(20),
+                                boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 10, offset: const Offset(0, 3))],
+                              ),
+                              child: Column(
+                                children: [
+                                  // Month Navigation Row
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Text(
+                                        '${monthNames[currentMonth.month - 1]} ${currentMonth.year}',
+                                        style: const TextStyle(
+                                          color: _kText,
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.w800,
                                         ),
                                       ),
-                                      child: Center(
-                                        child: Text(
-                                          '$day',
-                                          style: TextStyle(
+                                      Row(
+                                        children: [
+                                          // Prev Month Button (disabled if on current month)
+                                          GestureDetector(
+                                            onTap: canGoPrev
+                                                ? () => setSheetState(() {
+                                                    currentMonth = DateTime(currentMonth.year, currentMonth.month - 1, 1);
+                                                  })
+                                                : null,
+                                            child: Container(
+                                              width: 32,
+                                              height: 32,
+                                              decoration: BoxDecoration(
+                                                color: canGoPrev ? const Color(0xFFE8EEF3) : const Color(0xFFF1F5F9),
+                                                borderRadius: BorderRadius.circular(10),
+                                              ),
+                                              child: Icon(
+                                                Icons.chevron_left_rounded,
+                                                size: 20,
+                                                color: canGoPrev ? _kText : const Color(0xFFCBD5E1),
+                                              ),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 8),
+                                          // Next Month Button (always enabled for future months)
+                                          GestureDetector(
+                                            onTap: () => setSheetState(() {
+                                              currentMonth = DateTime(currentMonth.year, currentMonth.month + 1, 1);
+                                            }),
+                                            child: Container(
+                                              width: 32,
+                                              height: 32,
+                                              decoration: BoxDecoration(
+                                                color: const Color(0xFFE8EEF3),
+                                                borderRadius: BorderRadius.circular(10),
+                                              ),
+                                              child: const Icon(
+                                                Icons.chevron_right_rounded,
+                                                size: 20,
+                                                color: _kText,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 14),
+
+                                  // Weekday labels
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.spaceAround,
+                                    children: weekdays.map((w) => SizedBox(
+                                      width: 38,
+                                      child: Text(w,
+                                        textAlign: TextAlign.center,
+                                        style: const TextStyle(color: _kSubtext, fontSize: 11, fontWeight: FontWeight.w700),
+                                      ),
+                                    )).toList(),
+                                  ),
+                                  const SizedBox(height: 10),
+                                  GridView.builder(
+                                    shrinkWrap: true,
+                                    physics: const NeverScrollableScrollPhysics(),
+                                    itemCount: (firstWeekday - 1) + daysInMonth,
+                                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                                      crossAxisCount: 7,
+                                      mainAxisSpacing: 6,
+                                      crossAxisSpacing: 4,
+                                      childAspectRatio: 1.0,
+                                    ),
+                                    itemBuilder: (_, index) {
+                                      if (index < firstWeekday - 1) { return const SizedBox.shrink(); }
+                                      final day = index - (firstWeekday - 1) + 1;
+                                      final dayDate = DateTime(currentMonth.year, currentMonth.month, day);
+                                      final isPast = dayDate.isBefore(DateTime(now.year, now.month, now.day));
+                                      final isFree = !isPast && freeDays.contains(day);
+                                      final isSelected = selectedDate != null &&
+                                          selectedDate!.year == dayDate.year &&
+                                          selectedDate!.month == dayDate.month &&
+                                          selectedDate!.day == dayDate.day;
+                                      final isToday = dayDate.year == now.year &&
+                                          dayDate.month == now.month &&
+                                          dayDate.day == now.day;
+
+                                      return GestureDetector(
+                                        onTap: isFree ? () => setSheetState(() => selectedDate = dayDate) : null,
+                                        child: AnimatedContainer(
+                                          duration: const Duration(milliseconds: 180),
+                                          decoration: BoxDecoration(
                                             color: isSelected
-                                                ? Colors.white
+                                                ? _kHeaderGreen
                                                 : isToday
-                                                    ? _kHeaderGreen
+                                                    ? _kHeaderGreen.withValues(alpha: 0.15)
                                                     : isFree
-                                                        ? _kGreenActive
-                                                        : _kSubtext,
-                                            fontSize: 12,
-                                            fontWeight: isSelected || isFree ? FontWeight.w800 : FontWeight.w400,
+                                                        ? const Color(0xFFE9F5EC)
+                                                        : const Color(0xFFF4F7FB),
+                                            borderRadius: BorderRadius.circular(12),
+                                            border: Border.all(
+                                              color: isSelected
+                                                  ? _kHeaderGreen
+                                                  : isFree
+                                                      ? _kGreenActive.withValues(alpha: 0.3)
+                                                      : Colors.transparent,
+                                              width: 1.5,
+                                            ),
+                                          ),
+                                          child: Center(
+                                            child: Text(
+                                              '$day',
+                                              style: TextStyle(
+                                                color: isSelected
+                                                    ? Colors.white
+                                                    : isToday
+                                                        ? _kHeaderGreen
+                                                        : isFree
+                                                            ? _kGreenActive
+                                                            : _kSubtext,
+                                                fontSize: 12,
+                                                fontWeight: isSelected || isFree ? FontWeight.w800 : FontWeight.w400,
+                                              ),
+                                            ),
                                           ),
                                         ),
-                                      ),
-                                    ),
-                                  );
-                                },
-                              ),
-                              const SizedBox(height: 10),
-                              // Legend
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  _legendDot(const Color(0xFFE9F5EC), _kGreenActive, 'Free'),
-                                  const SizedBox(width: 16),
-                                  _legendDot(const Color(0xFFF4F7FB), _kSubtext, 'Busy'),
-                                  const SizedBox(width: 16),
-                                  _legendDot(_kHeaderGreen, Colors.white, 'Selected'),
+                                      );
+                                    },
+                                  ),
+                                  const SizedBox(height: 10),
+                                  // Legend
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      _legendDot(const Color(0xFFE9F5EC), _kGreenActive, 'Free'),
+                                      const SizedBox(width: 16),
+                                      _legendDot(const Color(0xFFF4F7FB), _kSubtext, 'Busy / Past'),
+                                      const SizedBox(width: 16),
+                                      _legendDot(_kHeaderGreen, Colors.white, 'Selected'),
+                                    ],
+                                  ),
                                 ],
                               ),
-                            ],
-                          ),
+                            );
+                          },
                         ),
 
                         // ── Show selected date label ──
-                        if (selectedDay != null) ...[
+                        if (selectedDate != null) ...[
                           const SizedBox(height: 16),
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -284,7 +427,7 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                                 const Icon(Icons.check_circle_rounded, color: _kHeaderGreen, size: 18),
                                 const SizedBox(width: 8),
                                 Text(
-                                  'Selected: $monthName $selectedDay, ${now.year}',
+                                  'Selected: ${monthNames[selectedDate!.month - 1]} ${selectedDate!.day}, ${selectedDate!.year}',
                                   style: const TextStyle(color: _kHeaderGreen, fontSize: 13, fontWeight: FontWeight.w700),
                                 ),
                               ],
@@ -295,46 +438,191 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                         const SizedBox(height: 20),
 
                         // ── Step 2: Time slot ──
-                        _bookingStepLabel('2', 'Choose a Time (Working Hours)', Icons.access_time_rounded),
+                        _bookingStepLabel('2', 'Choose a Time Slot', Icons.access_time_rounded),
                         const SizedBox(height: 12),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: timeSlots.map((t) {
-                            final isSel = selectedTime == t;
-                            return GestureDetector(
-                              onTap: () => setSheetState(() => selectedTime = t),
-                              child: AnimatedContainer(
-                                duration: const Duration(milliseconds: 180),
-                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-                                decoration: BoxDecoration(
-                                  color: isSel ? _kHeaderGreen : Colors.white,
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(
-                                    color: isSel ? _kHeaderGreen : const Color(0xFFD8E3EC),
-                                    width: 1.5,
-                                  ),
-                                  boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 6, offset: const Offset(0, 2))],
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(Icons.schedule_rounded, size: 13, color: isSel ? Colors.white : _kSubtext),
-                                    const SizedBox(width: 5),
-                                    Text(
-                                      t,
+
+                        // Period filter pills (All, Morning, Afternoon, Evening)
+                        SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          physics: const BouncingScrollPhysics(),
+                          child: Row(
+                            children: ['All', 'Morning', 'Afternoon', 'Evening'].map((period) {
+                              final isPeriodSel = activePeriodFilter == period;
+                              return Padding(
+                                padding: const EdgeInsets.only(right: 8),
+                                child: GestureDetector(
+                                  onTap: () => setSheetState(() => activePeriodFilter = period),
+                                  child: AnimatedContainer(
+                                    duration: const Duration(milliseconds: 160),
+                                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                                    decoration: BoxDecoration(
+                                      color: isPeriodSel ? _kHeaderGreen : Colors.white,
+                                      borderRadius: BorderRadius.circular(20),
+                                      border: Border.all(
+                                        color: isPeriodSel ? _kHeaderGreen : const Color(0xFFD8E3EC),
+                                        width: 1.2,
+                                      ),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: Colors.black.withValues(alpha: 0.02),
+                                          blurRadius: 4,
+                                          offset: const Offset(0, 1),
+                                        ),
+                                      ],
+                                    ),
+                                    child: Text(
+                                      period,
                                       style: TextStyle(
-                                        color: isSel ? Colors.white : _kText,
+                                        color: isPeriodSel ? Colors.white : _kText,
                                         fontSize: 12,
-                                        fontWeight: FontWeight.w700,
+                                        fontWeight: isPeriodSel ? FontWeight.w700 : FontWeight.w600,
                                       ),
                                     ),
-                                  ],
+                                  ),
                                 ),
-                              ),
-                            );
-                          }).toList(),
+                              );
+                            }).toList(),
+                          ),
                         ),
+
+                        const SizedBox(height: 14),
+
+                        // Time slots grid + Custom time slot picker
+                        Builder(
+                          builder: (_) {
+                            final displayedSlots = activePeriodFilter == 'All'
+                                ? allPredefinedSlots
+                                : (timeSlotCategories[activePeriodFilter] ?? []);
+                            final isCustomSelected = selectedTime != null && !allPredefinedSlots.contains(selectedTime);
+
+                            return Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                ...displayedSlots.map((t) {
+                                  final isSel = selectedTime == t;
+                                  return GestureDetector(
+                                    onTap: () => setSheetState(() => selectedTime = t),
+                                    child: AnimatedContainer(
+                                      duration: const Duration(milliseconds: 180),
+                                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                                      decoration: BoxDecoration(
+                                        color: isSel ? _kHeaderGreen : Colors.white,
+                                        borderRadius: BorderRadius.circular(12),
+                                        border: Border.all(
+                                          color: isSel ? _kHeaderGreen : const Color(0xFFD8E3EC),
+                                          width: 1.5,
+                                        ),
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: Colors.black.withValues(alpha: 0.03),
+                                            blurRadius: 6,
+                                            offset: const Offset(0, 2),
+                                          ),
+                                        ],
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            Icons.schedule_rounded,
+                                            size: 13,
+                                            color: isSel ? Colors.white : _kSubtext,
+                                          ),
+                                          const SizedBox(width: 6),
+                                          Text(
+                                            t,
+                                            style: TextStyle(
+                                              color: isSel ? Colors.white : _kText,
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  );
+                                }),
+
+                                // Custom Time Slot Button
+                                GestureDetector(
+                                  onTap: () => pickCustomTime(setSheetState),
+                                  child: AnimatedContainer(
+                                    duration: const Duration(milliseconds: 180),
+                                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                                    decoration: BoxDecoration(
+                                      color: isCustomSelected ? _kHeaderGreen : const Color(0xFFF0FDF4),
+                                      borderRadius: BorderRadius.circular(12),
+                                      border: Border.all(
+                                        color: isCustomSelected ? _kHeaderGreen : _kHeaderGreen.withValues(alpha: 0.4),
+                                        width: 1.5,
+                                      ),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: Colors.black.withValues(alpha: 0.03),
+                                          blurRadius: 6,
+                                          offset: const Offset(0, 2),
+                                        ),
+                                      ],
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          Icons.more_time_rounded,
+                                          size: 14,
+                                          color: isCustomSelected ? Colors.white : _kHeaderGreen,
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Text(
+                                          isCustomSelected ? 'Custom: $selectedTime' : 'Custom Time Slot',
+                                          style: TextStyle(
+                                            color: isCustomSelected ? Colors.white : _kHeaderGreen,
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                        if (isCustomSelected) ...[
+                                          const SizedBox(width: 6),
+                                          const Icon(Icons.edit_rounded, size: 14, color: Colors.white),
+                                        ],
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            );
+                          },
+                        ),
+
+                        // Selected Time Slot confirmation banner
+                        if (selectedTime != null) ...[
+                          const SizedBox(height: 12),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                            decoration: BoxDecoration(
+                              color: _kHeaderGreen.withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(color: _kHeaderGreen.withValues(alpha: 0.25)),
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(Icons.check_circle_rounded, color: _kHeaderGreen, size: 18),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    'Selected Slot: $selectedTime',
+                                    style: const TextStyle(
+                                      color: _kHeaderGreen,
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
 
                         const SizedBox(height: 20),
 
@@ -369,7 +657,7 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                           width: double.infinity,
                           height: 54,
                           child: ElevatedButton(
-                            onPressed: (selectedDay == null || selectedTime == null)
+                            onPressed: (selectedDate == null || selectedTime == null)
                                 ? null
                                 : () {
                                     Navigator.pop(ctx);
@@ -379,14 +667,14 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                                       category: widget.caregiver.category,
                                       icon: widget.caregiver.avatarIcon,
                                       avatarGradient: widget.caregiver.avatarGradient,
-                                      bookingDate: DateTime(now.year, now.month, selectedDay!),
+                                      bookingDate: selectedDate!,
                                       selectedTime: selectedTime,
                                     );
                                     setState(() => _isBooked = true);
                                     ScaffoldMessenger.of(context).showSnackBar(
                                       SnackBar(
                                         content: Text(
-                                          '✅ Request sent to ${widget.caregiver.name} for $monthName $selectedDay at $selectedTime',
+                                          '✅ Request sent to ${widget.caregiver.name} for ${monthNames[selectedDate!.month - 1]} ${selectedDate!.day} at $selectedTime',
                                         ),
                                         backgroundColor: _kHeaderGreen,
                                         behavior: SnackBarBehavior.floating,
@@ -399,23 +687,23 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                               disabledBackgroundColor: const Color(0xFFD0D9E2),
                               foregroundColor: Colors.white,
                               disabledForegroundColor: _kSubtext,
-                              elevation: selectedDay != null && selectedTime != null ? 2 : 0,
+                              elevation: selectedDate != null && selectedTime != null ? 2 : 0,
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                             ),
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 Icon(
-                                  selectedDay != null && selectedTime != null
+                                  selectedDate != null && selectedTime != null
                                       ? Icons.send_rounded
                                       : Icons.touch_app_rounded,
                                   size: 20,
                                 ),
                                 const SizedBox(width: 10),
                                 Text(
-                                  selectedDay != null && selectedTime != null
+                                  selectedDate != null && selectedTime != null
                                       ? 'Send Request to ${widget.caregiver.name.split(' ').first}'
-                                      : 'Select a date & time first',
+                                      : 'Select a date & time slot first',
                                   style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
                                 ),
                               ],
@@ -463,216 +751,265 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
 
   // ── Caregiver Availability Calendar Bottom Sheet ──
   void _showAvailabilityCalendar() {
-    final freeDays = _getFreeDays(widget.caregiver.name);
     final now = DateTime.now();
-    final monthName = [
+    const monthNames = [
       'January','February','March','April','May','June',
       'July','August','September','October','November','December'
-    ][now.month - 1];
-    final firstWeekday = DateTime(now.year, now.month, 1).weekday; // 1=Mon
-    final daysInMonth = DateTime(now.year, now.month + 1, 0).day;
+    ];
     const weekdays = ['Mo','Tu','We','Th','Fr','Sa','Su'];
+    DateTime currentMonth = DateTime(now.year, now.month, 1);
 
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (ctx) => DraggableScrollableSheet(
-        initialChildSize: 0.72,
-        minChildSize: 0.5,
-        maxChildSize: 0.92,
-        builder: (_, scrollCtrl) => Container(
-          decoration: const BoxDecoration(
-            color: Color(0xFFF4F7FB),
-            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-          ),
-          child: Column(
-            children: [
-              // Handle bar
-              const SizedBox(height: 12),
-              Container(
-                width: 40, height: 4,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFD0D9E2),
-                  borderRadius: BorderRadius.circular(10),
-                ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) {
+          final canGoPrev = currentMonth.year > now.year ||
+              (currentMonth.year == now.year && currentMonth.month > now.month);
+          final firstWeekday = DateTime(currentMonth.year, currentMonth.month, 1).weekday; // 1=Mon
+          final daysInMonth = DateTime(currentMonth.year, currentMonth.month + 1, 0).day;
+          final freeDays = _getFreeDays(widget.caregiver.name, currentMonth);
+
+          return DraggableScrollableSheet(
+            initialChildSize: 0.72,
+            minChildSize: 0.5,
+            maxChildSize: 0.92,
+            builder: (_, scrollCtrl) => Container(
+              decoration: const BoxDecoration(
+                color: Color(0xFFF4F7FB),
+                borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
               ),
-              const SizedBox(height: 16),
+              child: Column(
+                children: [
+                  // Handle bar
+                  const SizedBox(height: 12),
+                  Container(
+                    width: 40, height: 4,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFD0D9E2),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
 
-              // Header
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: _kHeaderGreen.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: const Icon(Icons.event_available_rounded, color: _kHeaderGreen, size: 22),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            '${widget.caregiver.name.split(' ').first}\'s Availability',
-                            style: const TextStyle(color: Color(0xFF1A3C5E), fontSize: 16, fontWeight: FontWeight.w800),
+                  // Header
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: _kHeaderGreen.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(14),
                           ),
-                          Text(
-                            '$monthName ${now.year}',
-                            style: const TextStyle(color: Color(0xFF8FA3B1), fontSize: 12),
-                          ),
-                        ],
-                      ),
-                    ),
-                    GestureDetector(
-                      onTap: () => Navigator.pop(ctx),
-                      child: Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFE8EEF3),
-                          borderRadius: BorderRadius.circular(10),
+                          child: const Icon(Icons.event_available_rounded, color: _kHeaderGreen, size: 22),
                         ),
-                        child: const Icon(Icons.close_rounded, size: 18, color: Color(0xFF1A3C5E)),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
-              const Divider(height: 1, color: Color(0xFFE2E8F0)),
-              const SizedBox(height: 16),
-
-              // Calendar grid
-              Expanded(
-                child: SingleChildScrollView(
-                  controller: scrollCtrl,
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: Column(
-                    children: [
-                      // Weekday labels
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceAround,
-                        children: weekdays.map((w) => SizedBox(
-                          width: 40,
-                          child: Text(w,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(color: Color(0xFF8FA3B1), fontSize: 12, fontWeight: FontWeight.w700),
-                          ),
-                        )).toList(),
-                      ),
-                      const SizedBox(height: 8),
-
-                      // Day grid
-                      GridView.builder(
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        itemCount: (firstWeekday - 1) + daysInMonth,
-                        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 7,
-                          mainAxisSpacing: 8,
-                          crossAxisSpacing: 4,
-                          childAspectRatio: 1.0,
-                        ),
-                        itemBuilder: (ctx, index) {
-                          if (index < firstWeekday - 1) return const SizedBox.shrink();
-                          final day = index - (firstWeekday - 1) + 1;
-                          final isFree = freeDays.contains(day);
-                          final isToday = day == now.day;
-
-                          return AnimatedContainer(
-                            duration: const Duration(milliseconds: 200),
-                            decoration: BoxDecoration(
-                              color: isToday
-                                  ? _kHeaderGreen
-                                  : isFree
-                                      ? const Color(0xFFE9F5EC)
-                                      : const Color(0xFFFFEBEE),
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(
-                                color: isToday
-                                    ? _kHeaderGreen
-                                    : isFree
-                                        ? _kGreenActive.withValues(alpha: 0.3)
-                                        : Colors.redAccent.withValues(alpha: 0.2),
-                                width: 1.2,
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '${widget.caregiver.name.split(' ').first}\'s Availability',
+                                style: const TextStyle(color: Color(0xFF1A3C5E), fontSize: 16, fontWeight: FontWeight.w800),
                               ),
+                              Text(
+                                '${monthNames[currentMonth.month - 1]} ${currentMonth.year}',
+                                style: const TextStyle(color: Color(0xFF8FA3B1), fontSize: 12),
+                              ),
+                            ],
+                          ),
+                        ),
+                        // Month navigation in header
+                        GestureDetector(
+                          onTap: canGoPrev
+                              ? () => setSheetState(() {
+                                  currentMonth = DateTime(currentMonth.year, currentMonth.month - 1, 1);
+                                })
+                              : null,
+                          child: Container(
+                            width: 32,
+                            height: 32,
+                            decoration: BoxDecoration(
+                              color: canGoPrev ? const Color(0xFFE8EEF3) : const Color(0xFFF1F5F9),
+                              borderRadius: BorderRadius.circular(8),
                             ),
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Text(
-                                  '$day',
-                                  style: TextStyle(
+                            child: Icon(
+                              Icons.chevron_left_rounded,
+                              size: 18,
+                              color: canGoPrev ? const Color(0xFF1A3C5E) : const Color(0xFFCBD5E1),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        GestureDetector(
+                          onTap: () => setSheetState(() {
+                            currentMonth = DateTime(currentMonth.year, currentMonth.month + 1, 1);
+                          }),
+                          child: Container(
+                            width: 32,
+                            height: 32,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFE8EEF3),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: const Icon(Icons.chevron_right_rounded, size: 18, color: Color(0xFF1A3C5E)),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        GestureDetector(
+                          onTap: () => Navigator.pop(ctx),
+                          child: Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFE8EEF3),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: const Icon(Icons.close_rounded, size: 18, color: Color(0xFF1A3C5E)),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  const Divider(height: 1, color: Color(0xFFE2E8F0)),
+                  const SizedBox(height: 16),
+
+                  // Calendar grid
+                  Expanded(
+                    child: SingleChildScrollView(
+                      controller: scrollCtrl,
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      child: Column(
+                        children: [
+                          // Weekday labels
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceAround,
+                            children: weekdays.map((w) => SizedBox(
+                              width: 40,
+                              child: Text(w,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(color: Color(0xFF8FA3B1), fontSize: 12, fontWeight: FontWeight.w700),
+                              ),
+                            )).toList(),
+                          ),
+                          const SizedBox(height: 8),
+
+                          // Day grid
+                          GridView.builder(
+                            shrinkWrap: true,
+                            physics: const NeverScrollableScrollPhysics(),
+                            itemCount: (firstWeekday - 1) + daysInMonth,
+                            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: 7,
+                              mainAxisSpacing: 8,
+                              crossAxisSpacing: 4,
+                              childAspectRatio: 1.0,
+                            ),
+                            itemBuilder: (ctx, index) {
+                              if (index < firstWeekday - 1) return const SizedBox.shrink();
+                              final day = index - (firstWeekday - 1) + 1;
+                              final dayDate = DateTime(currentMonth.year, currentMonth.month, day);
+                              final isPast = dayDate.isBefore(DateTime(now.year, now.month, now.day));
+                              final isFree = !isPast && freeDays.contains(day);
+                              final isToday = dayDate.year == now.year &&
+                                  dayDate.month == now.month &&
+                                  dayDate.day == now.day;
+
+                              return AnimatedContainer(
+                                duration: const Duration(milliseconds: 200),
+                                decoration: BoxDecoration(
+                                  color: isToday
+                                      ? _kHeaderGreen
+                                      : isFree
+                                          ? const Color(0xFFE9F5EC)
+                                          : const Color(0xFFFFEBEE),
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
                                     color: isToday
-                                        ? Colors.white
+                                        ? _kHeaderGreen
                                         : isFree
-                                            ? _kGreenActive
-                                            : Colors.redAccent,
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w800,
+                                            ? _kGreenActive.withValues(alpha: 0.3)
+                                            : Colors.redAccent.withValues(alpha: 0.2),
+                                    width: 1.2,
+                                  ),
+                                ),
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Text(
+                                      '$day',
+                                      style: TextStyle(
+                                        color: isToday
+                                            ? Colors.white
+                                            : isFree
+                                                ? _kGreenActive
+                                                : Colors.redAccent,
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            },
+                          ),
+
+                          const SizedBox(height: 20),
+
+                          // Legend
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              _legendDot(const Color(0xFFE9F5EC), _kGreenActive, 'Free'),
+                              const SizedBox(width: 20),
+                              _legendDot(const Color(0xFFFFEBEE), Colors.redAccent, 'Busy / Past'),
+                              const SizedBox(width: 20),
+                              _legendDot(_kHeaderGreen, Colors.white, 'Today'),
+                            ],
+                          ),
+
+                          const SizedBox(height: 20),
+
+                          // Summary chip
+                          Container(
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(16),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.04),
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 3),
+                                ),
+                              ],
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(Icons.info_outline_rounded, size: 18, color: _kHeaderGreen),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    '${freeDays.where((d) => !DateTime(currentMonth.year, currentMonth.month, d).isBefore(DateTime(now.year, now.month, now.day))).length} free dates available in ${monthNames[currentMonth.month - 1]}. Tap "Book Care Now" to send a booking request.',
+                                    style: const TextStyle(color: Color(0xFF1A3C5E), fontSize: 12, height: 1.4),
                                   ),
                                 ),
                               ],
                             ),
-                          );
-                        },
-                      ),
-
-                      const SizedBox(height: 20),
-
-                      // Legend
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          _legendDot(const Color(0xFFE9F5EC), _kGreenActive, 'Free'),
-                          const SizedBox(width: 20),
-                          _legendDot(const Color(0xFFFFEBEE), Colors.redAccent, 'Busy'),
-                          const SizedBox(width: 20),
-                          _legendDot(_kHeaderGreen, Colors.white, 'Today'),
+                          ),
+                          const SizedBox(height: 20),
                         ],
                       ),
-
-                      const SizedBox(height: 20),
-
-                      // Summary chip
-                      Container(
-                        padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(16),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.04),
-                              blurRadius: 8,
-                              offset: const Offset(0, 3),
-                            ),
-                          ],
-                        ),
-                        child: Row(
-                          children: [
-                            const Icon(Icons.info_outline_rounded, size: 18, color: _kHeaderGreen),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Text(
-                                '${freeDays.length} free dates available in $monthName. Tap "Book Care Now" to send a booking request.',
-                                style: const TextStyle(color: Color(0xFF1A3C5E), fontSize: 12, height: 1.4),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-                    ],
+                    ),
                   ),
-                ),
+                ],
               ),
-            ],
-          ),
-        ),
+            ),
+          );
+        },
       ),
     );
   }
