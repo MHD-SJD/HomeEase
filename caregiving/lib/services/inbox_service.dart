@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'api_client.dart';
 
 /// Model representing an incoming chat message or care notification
 class InboxMessage {
@@ -32,13 +33,15 @@ class InboxService extends ChangeNotifier {
   static final InboxService instance = InboxService._();
   InboxService._() {
     _initializeDefaultMessages();
+    fetchNotifications();
   }
 
   final List<InboxMessage> _messages = [];
+  bool _isLoading = false;
 
   List<InboxMessage> get messages => List.unmodifiable(_messages);
-
   int get unreadCount => _messages.where((m) => !m.isRead).length;
+  bool get isLoading => _isLoading;
 
   void _initializeDefaultMessages() {
     _messages.addAll([
@@ -93,12 +96,66 @@ class InboxService extends ChangeNotifier {
     ]);
   }
 
+  /// Sync notifications from Backend API
+  Future<void> fetchNotifications() async {
+    if (!ApiClient.instance.isAuthenticated) return;
+    _isLoading = true;
+
+    try {
+      final res = await ApiClient.instance.get('/notifications');
+      if (res.isSuccess && res.data is List) {
+        final list = res.data as List;
+        for (var item in list) {
+          if (item is Map) {
+            final id = item['id']?.toString() ?? '';
+            // Avoid duplicate additions
+            if (_messages.any((m) => m.id == id)) continue;
+
+            final title = item['title']?.toString() ?? 'Home Ease Notification';
+            final body = item['body']?.toString() ?? '';
+            final isRead = item['is_read'] == true;
+
+            _messages.insert(
+              0,
+              InboxMessage(
+                id: id,
+                senderName: title,
+                senderRole: 'Notification',
+                category: 'System',
+                message: body,
+                time: 'Recent',
+                icon: Icons.notifications_active_rounded,
+                iconBg: const Color(0xFFE8F8F8),
+                iconFg: const Color(0xFF2BAAAA),
+                isRead: isRead,
+              ),
+            );
+          }
+        }
+        notifyListeners();
+      }
+    } catch (e) {
+      debugPrint('[InboxService] Error fetching notifications: $e');
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
   /// Mark single message as read
-  void markAsRead(String id) {
+  Future<void> markAsRead(String id) async {
     final index = _messages.indexWhere((m) => m.id == id);
     if (index != -1 && !_messages[index].isRead) {
       _messages[index].isRead = true;
       notifyListeners();
+    }
+
+    if (ApiClient.instance.isAuthenticated && id.contains('-')) {
+      try {
+        await ApiClient.instance.post('/notifications/$id/read');
+      } catch (e) {
+        debugPrint('[InboxService] Backend markAsRead error: $e');
+      }
     }
   }
 
