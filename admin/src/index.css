@@ -1,0 +1,102 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --primary: #1B4D3E;
+    --primary-header: #2D6A4F;
+    --primary-light: #40916C;
+    --navy-dark: #1A3C5E;
+    --bg-page: #F4F7FB;
+  }
+  
+  body {
+    background-color: #F4F7FB;
+    color: #1A3C5E;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    margin: 0;
+    padding: 0;
+  }
+}
+
+/* ── Liquid Glass Animations & Fluid Blob Physics ── */
+@keyframes floatBlob1 {
+  0%, 100% {
+    transform: translate(0px, 0px) scale(1) rotate(0deg);
+  }
+  33% {
+    transform: translate(25px, -35px) scale(1.15) rotate(45deg);
+  }
+  66% {
+    transform: translate(-20px, 25px) scale(0.92) rotate(-30deg);
+  }
+}
+
+@keyframes floatBlob2 {
+  0%, 100% {
+    transform: translate(0px, 0px) scale(1) rotate(0deg);
+  }
+  33% {
+    transform: translate(-30px, 30px) scale(1.2) rotate(-40deg);
+  }
+  66% {
+    transform: translate(20px, -20px) scale(0.85) rotate(35deg);
+  }
+}
+
+@keyframes floatBlob3 {
+  0%, 100% {
+    transform: translate(0px, 0px) scale(1);
+  }
+  50% {
+    transform: translate(15px, 35px) scale(1.18);
+  }
+}
+
+@keyframes liquidShimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.animate-blob-1 {
+  animation: floatBlob1 14s infinite ease-in-out;
+}
+
+.animate-blob-2 {
+  animation: floatBlob2 18s infinite ease-in-out;
+}
+
+.animate-blob-3 {
+  animation: floatBlob3 12s infinite ease-in-out;
+}
+
+.liquid-shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.18) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  background-size: 200% 100%;
+  animation: liquidShimmer 4s infinite linear;
+}
+
+/* Custom scrollbars */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
