@@ -66,12 +66,17 @@ async def register(payload: Dict[str, Any]):
     # 3. Hash password
     pw_hash = hash_password(password)
 
-    # 4. Insert into users table
+    # 4. Insert into users table with approval workflow
+    # Customer and Admin are approved immediately without needing admin approval.
+    # Service Provider MUST be approved by Admin before they can log in!
+    initial_approval = "pending" if role == "service_provider" else "approved"
+    initial_active = False if role == "service_provider" else True
+
     user_record = await fetch_one(
         """
-        INSERT INTO users (email, password_hash, first_name, last_name, phone, role)
-        VALUES ($1, $2, $3, $4, $5, $6)
-        RETURNING id, email, first_name, last_name, phone, role, created_at
+        INSERT INTO users (email, password_hash, first_name, last_name, phone, role, approval_status, is_active)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+        RETURNING id, email, first_name, last_name, phone, role, approval_status, is_active, created_at
         """,
         clean_email,
         pw_hash,
@@ -79,6 +84,8 @@ async def register(payload: Dict[str, Any]):
         last_name,
         str(phone).strip() if phone else None,
         role,
+        initial_approval,
+        initial_active,
     )
     user_id = str(user_record["id"])
 
@@ -150,6 +157,15 @@ async def register(payload: Dict[str, Any]):
         "created_at": user_record["created_at"].isoformat() if user_record["created_at"] else None,
     }
 
+    if initial_approval == "pending":
+        return {
+            "success": True,
+            "requires_approval": True,
+            "approval_status": "pending",
+            "message": "Registration submitted successfully! Your account is pending Administrator approval. You will receive access once approved by an administrator.",
+            "user": user_out,
+        }
+
     return {
         "access_token": access_token,
         "refresh_token": refresh_token,
@@ -193,16 +209,28 @@ async def login(payload: Dict[str, Any]):
             detail="Invalid email or password. Please verify your credentials.",
         )
 
-    if not user.get("is_active", True):
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Your account has been deactivated. Please contact HomeEase administration.",
-        )
-
     if not verify_password(password, user["password_hash"]):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid email or password. Please verify your credentials.",
+        )
+
+    approval_status = user.get("approval_status") or "approved"
+    if approval_status == "pending":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Your registration is currently pending Administrator approval. You will receive access once approved.",
+        )
+    elif approval_status == "rejected":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Your registration was rejected by the administration. Please contact HomeEase support.",
+        )
+
+    if not user.get("is_active", True):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Your account has been suspended by administration. Please contact HomeEase support.",
         )
 
     user_id = str(user["id"])

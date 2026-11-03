@@ -68,6 +68,12 @@ class AuthService extends ChangeNotifier {
       notifyListeners();
       return true;
     } catch (e) {
+      if (e is ApiException && e.statusCode == 403) {
+        _errorMessage = e.message;
+        _isLoading = false;
+        notifyListeners();
+        return false;
+      }
       if (ApiConfig.enableMockFallback) {
         // Fallback during frontend development when backend server is offline
         await Future.delayed(const Duration(milliseconds: 700));
@@ -135,6 +141,12 @@ class AuthService extends ChangeNotifier {
       notifyListeners();
       return true;
     } catch (e) {
+      if (e is ApiException && e.statusCode == 403) {
+        _errorMessage = e.message;
+        _isLoading = false;
+        notifyListeners();
+        return false;
+      }
       if (ApiConfig.enableMockFallback) {
         await Future.delayed(const Duration(milliseconds: 700));
         _apiClient.setAuthToken('mock-jwt-token-${DateTime.now().millisecondsSinceEpoch}');
@@ -195,6 +207,12 @@ class AuthService extends ChangeNotifier {
       notifyListeners();
       return true;
     } catch (e) {
+      if (e is ApiException && e.statusCode == 403) {
+        _errorMessage = e.message;
+        _isLoading = false;
+        notifyListeners();
+        return false;
+      }
       if (ApiConfig.enableMockFallback) {
         await Future.delayed(const Duration(milliseconds: 700));
         _isLoading = false;

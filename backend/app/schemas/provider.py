@@ -16,9 +16,13 @@ class ProviderResponse(BaseModel):
     bio: Optional[str] = None
     is_available: bool = True
     tags: List[str] = ["Verified", "Top Rated"]
+    is_busy: bool = False
+    busy_reason: Optional[str] = None
+    availability_status: str = "Free"
 
 
 class ProviderQuery(BaseModel):
     search: Optional[str] = None
     category: Optional[str] = None
     city: Optional[str] = None
+    date: Optional[str] = None

@@ -1,293 +1,614 @@
 from datetime import datetime, timezone
+
 from fastapi import APIRouter, HTTPException, status, Depends
+
 from typing import Dict, Any, Optional, List
+
 from app.database import fetch_one, fetch_all, fetch_val, execute
+
 from app.schemas.admin import ProviderVerifyRequest, ComplaintResolveRequest, AdminSettingsUpdate
+
 from app.schemas.wallet import TopUpApproval, TopUpRejection
 
 router = APIRouter(prefix="/admin", tags=["Admin Web Dashboard"])
 
-
 @router.get("/dashboard/stats")
+
 async def get_dashboard_stats():
+
     """
+
     Returns real-time platform statistics for the Admin Dashboard overview cards & charts.
+
     """
+
     total_customers = await fetch_val("SELECT COUNT(*) FROM users WHERE role = 'customer'") or 1420
+
     verified_providers = await fetch_val("SELECT COUNT(*) FROM provider_profiles WHERE verification_status = 'Verified'") or 284
+
     pending_verifications = await fetch_val("SELECT COUNT(*) FROM provider_profiles WHERE verification_status = 'Pending Verification'") or 14
+
     active_posts = await fetch_val("SELECT COUNT(*) FROM service_requests WHERE status IN ('open', 'quoted')") or 48
+
     total_bids = await fetch_val("SELECT COUNT(*) FROM quotations") or 162
 
     # Escrow balance held
+
     escrow_sum = await fetch_val("SELECT SUM(amount) FROM bookings WHERE escrow_status = 'held'") or 845200.0
 
     # Topups stats
+
     pending_topups = await fetch_val("SELECT COUNT(*) FROM wallet_topups WHERE status = 'Pending'") or 4
+
     pending_topup_amount = await fetch_val("SELECT SUM(amount) FROM wallet_topups WHERE status = 'Pending'") or 70000.0
 
     # SOS Alerts
+
     active_sos = await fetch_val("SELECT COUNT(*) FROM sos_incidents WHERE status = 'Active Emergency'") or 1
 
     # Completed jobs
+
     completed_jobs = await fetch_val("SELECT COUNT(*) FROM bookings WHERE status = 'Completed'") or 3890
 
     # Platform revenue (commission rate based)
+
     monthly_rev = await fetch_val("SELECT SUM(amount) * 0.10 FROM bookings WHERE status = 'Completed'") or 425600.0
 
     return {
+
         "totalCustomers": int(total_customers),
+
         "customersGrowth": "+12.4%",
+
         "verifiedProviders": int(verified_providers),
+
         "pendingVerifications": int(pending_verifications),
+
         "activeServicePosts": int(active_posts),
+
         "totalBidsPlaced": int(total_bids),
+
         "escrowBalance": float(escrow_sum),
+
         "pendingTopups": int(pending_topups),
+
         "pendingTopupAmount": float(pending_topup_amount or 0.0),
+
         "activeSosAlerts": int(active_sos),
+
         "totalCompletedJobs": int(completed_jobs),
+
         "monthlyRevenue": float(monthly_rev),
+
     }
 
+# ─────────────────────────────────────────────────────────────────────────────
+
+#  Wallet Top-Up Approvals (Core Feature Requested by User)
 
 # ─────────────────────────────────────────────────────────────────────────────
-#  Wallet Top-Up Approvals (Core Feature Requested by User)
-# ─────────────────────────────────────────────────────────────────────────────
+
 @router.get("/topups")
+
+@router.get("/topup-requests")
+
 async def list_topups(status_filter: Optional[str] = None):
+
     """
+
     Returns all provider wallet top-up requests, filterable by Pending / Approved / Rejected.
+
     """
+
     query = """
+
         SELECT 
+
             id, provider_id, provider_name, provider_phone, category, avatar,
+
             amount, payment_method, bank_name, account_number, reference_number,
+
             slip_url, slip_file_name, current_wallet_balance, status, notes,
+
             requested_at, approved_at, approved_by, rejection_reason
+
         FROM wallet_topups
+
         WHERE ($1::text IS NULL OR status = $1)
+
         ORDER BY 
+
             CASE WHEN status = 'Pending' THEN 1 ELSE 2 END,
+
             requested_at DESC
+
     """
+
     records = await fetch_all(query, status_filter)
 
     return [
+
         {
+
             "id": r["id"],
+
             "providerId": r["provider_id"],
+
             "providerName": r["provider_name"],
+
             "providerPhone": r["provider_phone"] or "+94 77 123 4567",
+
             "category": r["category"] or "Service Provider",
+
             "avatar": r["avatar"] or "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150",
+
             "amount": float(r["amount"]),
+
             "paymentMethod": r["payment_method"],
+
             "bankName": r["bank_name"] or "",
+
             "accountNumber": r["account_number"] or "",
+
             "referenceNumber": r["reference_number"] or "",
+
             "slipUrl": r["slip_url"] or "https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?w=600",
+
             "slipFileName": r["slip_file_name"] or "deposit_receipt.jpg",
+
             "currentWalletBalance": float(r["current_wallet_balance"] or 0.0),
+
             "status": r["status"],
+
             "notes": r["notes"] or "",
+
             "requestedAt": r["requested_at"].strftime("%Y-%m-%d %I:%M %p") if r["requested_at"] else "",
+
             "approvedAt": r["approved_at"].strftime("%Y-%m-%d %I:%M %p") if r["approved_at"] else None,
+
             "approvedBy": r["approved_by"],
+
             "rejectionReason": r["rejection_reason"],
+
         }
+
         for r in records
+
     ]
 
-
 @router.post("/topups/{topup_id}/approve")
+
 async def approve_topup(topup_id: str, payload: Optional[TopUpApproval] = None):
+
     """
+
     Admin approves topup request.
+
     Atomically updates status to 'Approved' and credits the provider's wallet balance!
+
     """
+
     req = await fetch_one("SELECT * FROM wallet_topups WHERE id = $1", topup_id)
+
     if not req:
+
         raise HTTPException(status_code=404, detail="Top-up request not found.")
 
     if req["status"] == "Approved":
+
         return {"success": True, "message": "This top-up is already approved."}
 
     amount = float(req["amount"])
+
     prov_id = req["provider_id"]
+
     prov_name = req["provider_name"]
+
     approved_by = payload.approved_by if payload and payload.approved_by else "Admin (Pasan)"
 
     # 1. Update topup record
+
     await execute(
+
         """
+
         UPDATE wallet_topups
+
         SET status = 'Approved',
+
             approved_at = CURRENT_TIMESTAMP,
+
             approved_by = $1,
+
             notes = COALESCE($2, notes)
+
         WHERE id = $3
+
         """,
+
         approved_by,
+
         payload.notes if payload else None,
+
         topup_id,
+
     )
 
     # 2. Credit the provider's wallet balance in provider_profiles
+
     await execute(
+
         """
+
         UPDATE provider_profiles
+
         SET wallet_balance = wallet_balance + $1,
+
             updated_at = CURRENT_TIMESTAMP
+
         WHERE id::text = $2 OR (first_name || ' ' || last_name) = $3
+
         """,
+
         amount, prov_id, prov_name
+
     )
 
     # 3. Create wallet transaction record
+
     await execute(
+
         """
+
         INSERT INTO wallet_transactions (
+
             provider_id, type, amount, description, reference_id, status
+
         )
+
         VALUES ($1, 'TOPUP', $2, $3, $4, 'Completed')
+
         """,
+
         prov_id,
+
         amount,
+
         f"Admin Approved Top-Up via {req['payment_method']} (Ref: {topup_id})",
+
         topup_id,
+
     )
 
     return {
+
         "success": True,
+
         "topupId": topup_id,
+
         "amount": amount,
+
         "providerName": prov_name,
+
         "message": f"Top-up of LKR {amount:,.2f} for {prov_name} approved and credited to wallet!",
+
     }
 
-
 @router.post("/topups/{topup_id}/reject")
+
 async def reject_topup(topup_id: str, payload: TopUpRejection):
+
     """Admin rejects topup request with explanation reason."""
+
     req = await fetch_one("SELECT * FROM wallet_topups WHERE id = $1", topup_id)
+
     if not req:
+
         raise HTTPException(status_code=404, detail="Top-up request not found.")
 
     await execute(
+
         """
+
         UPDATE wallet_topups
+
         SET status = 'Rejected',
+
             rejection_reason = $1,
+
             approved_by = 'Admin'
+
         WHERE id = $2
+
         """,
+
         payload.reason,
+
         topup_id,
+
     )
 
     return {
+
         "success": True,
+
         "topupId": topup_id,
+
         "message": f"Top-up request {topup_id} has been rejected.",
+
     }
 
+# ─────────────────────────────────────────────────────────────────────────────
+
+#  Service Provider KYC & Account Management
 
 # ─────────────────────────────────────────────────────────────────────────────
-#  Service Provider KYC & Account Management
-# ─────────────────────────────────────────────────────────────────────────────
+
 @router.get("/providers")
+
 async def list_providers(
+
     search: Optional[str] = None,
+
     category: Optional[str] = None,
+
     status: Optional[str] = None,
+
 ):
+
     """Returns all registered providers with KYC status, ratings, and wallet balances."""
+
     query = """
+
         SELECT 
+
             id, first_name, last_name, phone, email, nic,
+
             headline, category, city, district, rating, review_count,
+
             years_of_experience, hourly_rate, bio, is_available, is_online,
+
             verification_status, wallet_balance, pending_payout, lifetime_earnings,
+
             bank_name, bank_account_number, bank_account_name, bank_branch,
+
             tags, specializations, qualifications, avatar_url, created_at
+
         FROM provider_profiles
+
         WHERE ($1::text IS NULL OR verification_status = $1)
+
           AND ($2::text IS NULL OR category = $2)
+
           AND ($3::text IS NULL OR (first_name || ' ' || last_name) ILIKE '%' || $3 || '%' OR city ILIKE '%' || $3 || '%')
+
         ORDER BY created_at DESC
+
     """
+
     records = await fetch_all(query, status, category, search)
 
     return [
+
         {
+
             "id": str(r["id"]),
+
             "providerId": f"PRV-{str(r['id'])[:4].upper()}",
+
             "name": f"{r['first_name']} {r['last_name']}".strip(),
+
             "phone": r["phone"] or "+94 77 123 4567",
+
             "email": r["email"] or "provider@homeease.lk",
+
             "nic": r["nic"] or "882194819V",
+
             "headline": r["headline"],
+
             "category": r["category"],
+
             "city": r["city"],
+
             "district": r["district"] or "Colombo",
+
             "rating": float(r["rating"] or 5.0),
+
             "reviewCount": r["review_count"] or 0,
+
             "yearsOfExperience": r["years_of_experience"] or 3,
+
             "hourlyRate": float(r["hourly_rate"] or 3500.0),
+
             "bio": r["bio"] or "",
+
             "verificationStatus": r["verification_status"],
+
             "walletBalance": float(r["wallet_balance"] or 0.0),
+
             "pendingPayout": float(r["pending_payout"] or 0.0),
+
             "lifetimeEarnings": float(r["lifetime_earnings"] or 0.0),
+
             "bankName": r["bank_name"],
+
             "bankAccountNumber": r["bank_account_number"],
+
             "bankAccountName": r["bank_account_name"],
+
             "bankBranch": r["bank_branch"],
+
             "tags": r["tags"] or [],
+
             "specializations": r["specializations"] or "",
+
             "qualifications": r["qualifications"] or "",
+
             "avatar": r["avatar_url"] or "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150",
+
             "isOnline": r["is_online"],
+
             "isAvailable": r["is_available"],
+
         }
+
         for r in records
+
     ]
 
-
 @router.post("/providers/{provider_id}/verify")
+@router.post("/providers/{provider_id}/approve")
 async def verify_provider(provider_id: str, payload: Optional[ProviderVerifyRequest] = None):
-    """Admin approves or updates provider KYC verification."""
+    """Admin approves provider registration and KYC verification."""
     target_status = payload.status if payload else "Verified"
+    prov = await fetch_one("SELECT id, user_id FROM provider_profiles WHERE id::text = $1", provider_id)
+    if not prov:
+        raise HTTPException(status_code=404, detail="Provider not found.")
+
     await execute(
         "UPDATE provider_profiles SET verification_status = $1, updated_at = CURRENT_TIMESTAMP WHERE id::text = $2",
         target_status, provider_id
     )
+    if prov.get("user_id"):
+        await execute(
+            "UPDATE users SET approval_status = 'approved', is_active = TRUE, updated_at = CURRENT_TIMESTAMP WHERE id = $1",
+            prov["user_id"]
+        )
     return {
         "success": True,
         "providerId": provider_id,
         "verificationStatus": target_status,
-        "message": f"Provider verification status updated to {target_status}.",
+        "message": f"Provider application verified and approved successfully.",
     }
 
 
+@router.post("/providers/{provider_id}/reject")
+async def reject_provider(provider_id: str):
+    """Admin rejects provider registration."""
+    prov = await fetch_one("SELECT id, user_id FROM provider_profiles WHERE id::text = $1", provider_id)
+    if not prov:
+        raise HTTPException(status_code=404, detail="Provider not found.")
+
+    await execute(
+        "UPDATE provider_profiles SET verification_status = 'Rejected', updated_at = CURRENT_TIMESTAMP WHERE id::text = $1",
+        provider_id
+    )
+    if prov.get("user_id"):
+        await execute(
+            "UPDATE users SET approval_status = 'rejected', is_active = FALSE, updated_at = CURRENT_TIMESTAMP WHERE id = $1",
+            prov["user_id"]
+        )
+    return {"success": True, "message": "Provider application has been rejected."}
+
+
+@router.post("/providers/{provider_id}/suspend")
+async def suspend_provider(provider_id: str):
+    """Admin suspends a provider account."""
+    prov = await fetch_one("SELECT id, user_id FROM provider_profiles WHERE id::text = $1", provider_id)
+    if not prov:
+        raise HTTPException(status_code=404, detail="Provider not found.")
+
+    await execute(
+        "UPDATE provider_profiles SET verification_status = 'Suspended', is_available = FALSE, is_online = FALSE, updated_at = CURRENT_TIMESTAMP WHERE id::text = $1",
+        provider_id
+    )
+    if prov.get("user_id"):
+        await execute("UPDATE users SET is_active = FALSE, updated_at = CURRENT_TIMESTAMP WHERE id = $1", prov["user_id"])
+    return {"success": True, "message": "Provider account has been suspended."}
+
+
+@router.post("/providers/{provider_id}/reactivate")
+async def reactivate_provider(provider_id: str):
+    """Admin reactivates a suspended provider account."""
+    prov = await fetch_one("SELECT id, user_id FROM provider_profiles WHERE id::text = $1", provider_id)
+    if not prov:
+        raise HTTPException(status_code=404, detail="Provider not found.")
+
+    await execute(
+        "UPDATE provider_profiles SET verification_status = 'Verified', is_available = TRUE, updated_at = CURRENT_TIMESTAMP WHERE id::text = $1",
+        provider_id
+    )
+    if prov.get("user_id"):
+        await execute("UPDATE users SET is_active = TRUE, approval_status = 'approved', updated_at = CURRENT_TIMESTAMP WHERE id = $1", prov["user_id"])
+    return {"success": True, "message": "Provider account has been reactivated."}
+
+
+@router.put("/providers/{provider_id}")
+async def update_provider(provider_id: str, payload: Dict[str, Any]):
+    """Admin edits provider details."""
+    prov = await fetch_one("SELECT id, user_id FROM provider_profiles WHERE id::text = $1", provider_id)
+    if not prov:
+        raise HTTPException(status_code=404, detail="Provider not found.")
+
+    fn = payload.get("first_name") or payload.get("firstName")
+    ln = payload.get("last_name") or payload.get("lastName")
+    phone = payload.get("phone")
+    email = payload.get("email")
+    category = payload.get("category")
+    city = payload.get("city")
+    district = payload.get("district")
+    headline = payload.get("headline")
+    rate = payload.get("hourly_rate") or payload.get("hourlyRate")
+    bio = payload.get("bio")
+
+    await execute(
+        """
+        UPDATE provider_profiles
+        SET first_name = COALESCE($1, first_name),
+            last_name = COALESCE($2, last_name),
+            phone = COALESCE($3, phone),
+            email = COALESCE($4, email),
+            category = COALESCE($5, category),
+            city = COALESCE($6, city),
+            district = COALESCE($7, district),
+            headline = COALESCE($8, headline),
+            hourly_rate = COALESCE($9, hourly_rate),
+            bio = COALESCE($10, bio),
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id::text = $11
+        """,
+        fn, ln, phone, email, category, city, district, headline,
+        float(rate) if rate is not None else None, bio, provider_id
+    )
+
+    if prov.get("user_id") and (fn or ln or phone or email):
+        await execute(
+            """
+            UPDATE users
+            SET first_name = COALESCE($1, first_name),
+                last_name = COALESCE($2, last_name),
+                phone = COALESCE($3, phone),
+                email = COALESCE($4, email),
+                updated_at = CURRENT_TIMESTAMP
+            WHERE id = $5
+            """,
+            fn, ln, phone, email, prov["user_id"]
+        )
+
+    return {"success": True, "message": "Provider details updated successfully."}
+
 # ─────────────────────────────────────────────────────────────────────────────
+
 #  Customers Management
+
 # ─────────────────────────────────────────────────────────────────────────────
+
 @router.get("/customers")
 async def list_customers():
-    """Returns registered customers list with profile details and booking count."""
+    """Returns registered customers list with approval status and stats."""
     records = await fetch_all(
         """
         SELECT 
-            u.id, u.email, u.first_name, u.last_name, u.phone, u.is_active, u.created_at,
+            u.id, u.email, u.first_name, u.last_name, u.phone, u.approval_status, u.is_active, u.created_at,
             p.city, p.full_address,
             (SELECT COUNT(*) FROM bookings b WHERE b.customer_id = u.id) AS total_bookings,
             (SELECT SUM(amount) FROM bookings b WHERE b.customer_id = u.id) AS total_spent
         FROM users u
         LEFT JOIN user_profiles p ON p.user_id = u.id
         WHERE u.role = 'customer'
-        ORDER BY u.created_at DESC
+        ORDER BY 
+            CASE WHEN u.approval_status = 'pending' THEN 1 ELSE 2 END,
+            u.created_at DESC
         """
     )
 
@@ -296,101 +617,259 @@ async def list_customers():
             "id": str(r["id"]),
             "customerId": f"CUST-{str(r['id'])[:4].upper()}",
             "name": f"{r['first_name']} {r['last_name']}".strip(),
+            "firstName": r["first_name"],
+            "lastName": r["last_name"],
             "email": r["email"],
             "phone": r["phone"] or "+94 77 000 0000",
             "city": r["city"] or "Colombo",
             "address": r["full_address"] or "Colombo, Sri Lanka",
+            "emergencyContact": "Daughter: +94 77 112 3344",
             "totalBookings": r["total_bookings"] or 0,
             "totalSpent": float(r["total_spent"] or 0.0),
-            "status": "Active" if r["is_active"] else "Suspended",
+            "approvalStatus": r["approval_status"] or "approved",
+            "status": "Pending Approval" if r["approval_status"] == "pending" else ("Active" if r["is_active"] else "Suspended"),
             "joinedDate": r["created_at"].strftime("%Y-%m-%d") if r["created_at"] else "2026-01-01",
+            "avatar": f"https://api.dicebear.com/7.x/initials/svg?seed={r['first_name']}+{r['last_name']}",
         }
         for r in records
     ]
 
 
+@router.post("/customers/{customer_id}/approve")
+async def approve_customer(customer_id: str):
+    """Admin approves customer registration."""
+    await execute(
+        """
+        UPDATE users 
+        SET approval_status = 'approved', is_active = TRUE, updated_at = CURRENT_TIMESTAMP 
+        WHERE id::text = $1
+        """,
+        customer_id
+    )
+    return {"success": True, "message": "Customer registration approved successfully."}
+
+
+@router.post("/customers/{customer_id}/reject")
+async def reject_customer(customer_id: str):
+    """Admin rejects customer registration."""
+    await execute(
+        """
+        UPDATE users 
+        SET approval_status = 'rejected', is_active = FALSE, updated_at = CURRENT_TIMESTAMP 
+        WHERE id::text = $1
+        """,
+        customer_id
+    )
+    return {"success": True, "message": "Customer registration rejected."}
+
+
+@router.post("/customers/{customer_id}/toggle-status")
+async def toggle_customer_status(customer_id: str):
+    """Admin suspends or reactivates customer account."""
+    u = await fetch_one("SELECT is_active FROM users WHERE id::text = $1", customer_id)
+    if not u:
+        raise HTTPException(status_code=404, detail="Customer not found.")
+    new_active = not u["is_active"]
+    await execute(
+        """
+        UPDATE users 
+        SET is_active = $1, approval_status = 'approved', updated_at = CURRENT_TIMESTAMP 
+        WHERE id::text = $2
+        """,
+        new_active, customer_id
+    )
+    return {
+        "success": True,
+        "status": "Active" if new_active else "Suspended",
+        "message": f"Customer account has been {'activated' if new_active else 'suspended'}."
+    }
+
+
+@router.put("/customers/{customer_id}")
+async def update_customer(customer_id: str, payload: Dict[str, Any]):
+    """Admin edits customer profile details."""
+    fn = payload.get("first_name") or payload.get("firstName")
+    ln = payload.get("last_name") or payload.get("lastName")
+    phone = payload.get("phone")
+    city = payload.get("city")
+    address = payload.get("address") or payload.get("full_address")
+
+    if fn or ln or phone:
+        await execute(
+            """
+            UPDATE users
+            SET first_name = COALESCE($1, first_name),
+                last_name = COALESCE($2, last_name),
+                phone = COALESCE($3, phone),
+                updated_at = CURRENT_TIMESTAMP
+            WHERE id::text = $4
+            """,
+            fn, ln, phone, customer_id
+        )
+
+    if city or address:
+        await execute(
+            """
+            UPDATE user_profiles
+            SET city = COALESCE($1, city),
+                full_address = COALESCE($2, full_address),
+                updated_at = CURRENT_TIMESTAMP
+            WHERE user_id::text = $3
+            """,
+            city, address, customer_id
+        )
+
+    return {"success": True, "message": "Customer details updated successfully."}
+
 # ─────────────────────────────────────────────────────────────────────────────
+
 #  Customer Posts & Moderation
+
 # ─────────────────────────────────────────────────────────────────────────────
+
 @router.get("/posts")
+
 async def list_posts():
+
     """Returns all customer reverse bidding posts and provider quotations."""
+
     records = await fetch_all(
+
         """
+
         SELECT 
+
             sr.id, sr.title, sr.description, sr.category_name, sr.address_line, sr.city,
+
             sr.preferred_date, sr.preferred_start_time, sr.status, sr.created_at,
+
             u.first_name, u.last_name, u.phone,
+
             (SELECT COUNT(*) FROM quotations q WHERE q.request_id = sr.id) AS quotations_count
+
         FROM service_requests sr
+
         JOIN users u ON u.id = sr.customer_id
+
         ORDER BY sr.created_at DESC
+
         """
+
     )
 
     return [
-        {
-            "id": str(r["id"]),
-            "postId": f"POST-{str(r['id'])[:6].upper()}",
-            "title": r["title"],
-            "description": r["description"],
-            "category": r["category_name"] or "General",
-            "customerName": f"{r['first_name']} {r['last_name']}".strip(),
-            "customerPhone": r["phone"],
-            "city": r["city"] or "Colombo",
-            "address": r["address_line"],
-            "preferredDate": r["preferred_date"].strftime("%Y-%m-%d") if r["preferred_date"] else "Flexible",
-            "status": r["status"],
-            "quotationsCount": r["quotations_count"] or 0,
-            "postedAt": r["created_at"].strftime("%Y-%m-%d %I:%M %p") if r["created_at"] else "",
-        }
-        for r in records
-    ]
 
+        {
+
+            "id": str(r["id"]),
+
+            "postId": f"POST-{str(r['id'])[:6].upper()}",
+
+            "title": r["title"],
+
+            "description": r["description"],
+
+            "category": r["category_name"] or "General",
+
+            "customerName": f"{r['first_name']} {r['last_name']}".strip(),
+
+            "customerPhone": r["phone"],
+
+            "city": r["city"] or "Colombo",
+
+            "address": r["address_line"],
+
+            "preferredDate": r["preferred_date"].strftime("%Y-%m-%d") if r["preferred_date"] else "Flexible",
+
+            "status": r["status"],
+
+            "quotationsCount": r["quotations_count"] or 0,
+
+            "postedAt": r["created_at"].strftime("%Y-%m-%d %I:%M %p") if r["created_at"] else "",
+
+        }
+
+        for r in records
+
+    ]
 
 @router.delete("/posts/{post_id}")
+
 async def delete_post(post_id: str):
+
     """Admin moderates/removes an inappropriate customer post."""
+
     await execute("DELETE FROM service_requests WHERE id::text = $1", post_id)
+
     return {"success": True, "message": "Service post removed by administrator."}
 
+# ─────────────────────────────────────────────────────────────────────────────
+
+#  Bookings & Escrow Management
 
 # ─────────────────────────────────────────────────────────────────────────────
-#  Bookings & Escrow Management
-# ─────────────────────────────────────────────────────────────────────────────
+
 @router.get("/bookings")
+
 async def list_bookings():
+
     """Returns all bookings and escrow status records."""
+
     records = await fetch_all(
+
         """
+
         SELECT 
+
             b.id, b.customer_name, b.customer_phone, b.caregiver_name,
+
             b.service_title, b.category_name, b.scheduled_date, b.scheduled_time,
+
             b.address_line, b.city, b.amount, b.escrow_status, b.status, b.created_at
+
         FROM bookings b
+
         ORDER BY b.created_at DESC
+
         """
+
     )
 
     return [
-        {
-            "id": str(r["id"]),
-            "bookingId": f"BK-{str(r['id'])[:6].upper()}",
-            "customerName": r["customer_name"],
-            "customerPhone": r["customer_phone"],
-            "providerName": r["caregiver_name"],
-            "serviceTitle": r["service_title"],
-            "category": r["category_name"],
-            "scheduledDate": r["scheduled_date"].strftime("%Y-%m-%d"),
-            "scheduledTime": r["scheduled_time"],
-            "amount": float(r["amount"] or 3500.0),
-            "escrowStatus": r["escrow_status"],
-            "status": r["status"],
-            "location": f"{r['address_line'] or ''}, {r['city'] or 'Colombo'}".strip(", "),
-        }
-        for r in records
-    ]
 
+        {
+
+            "id": str(r["id"]),
+
+            "bookingId": f"BK-{str(r['id'])[:6].upper()}",
+
+            "customerName": r["customer_name"],
+
+            "customerPhone": r["customer_phone"],
+
+            "providerName": r["caregiver_name"],
+
+            "serviceTitle": r["service_title"],
+
+            "category": r["category_name"],
+
+            "scheduledDate": r["scheduled_date"].strftime("%Y-%m-%d"),
+
+            "scheduledTime": r["scheduled_time"],
+
+            "amount": float(r["amount"] or 3500.0),
+
+            "escrowStatus": r["escrow_status"],
+
+            "status": r["status"],
+
+            "location": f"{r['address_line'] or ''}, {r['city'] or 'Colombo'}".strip(", "),
+
+        }
+
+        for r in records
+
+    ]
 
 @router.post("/bookings/{booking_id}/release-escrow")
 async def release_escrow(booking_id: str):
@@ -399,148 +878,271 @@ async def release_escrow(booking_id: str):
         "UPDATE bookings SET escrow_status = 'released', status = 'Completed', updated_at = CURRENT_TIMESTAMP WHERE id::text = $1",
         booking_id
     )
-    return {"success": True, "message": f"Escrow payment for booking {booking_id} released successfully."}
+    return {"success": True, "message": f"Escrow payment for booking {booking_id} released to provider successfully."}
 
+
+@router.post("/bookings/{booking_id}/refund-escrow")
+async def refund_escrow(booking_id: str):
+    """Admin manually refunds escrow payment to customer."""
+    await execute(
+        "UPDATE bookings SET escrow_status = 'refunded', status = 'Refunded', updated_at = CURRENT_TIMESTAMP WHERE id::text = $1",
+        booking_id
+    )
+    return {"success": True, "message": f"Escrow payment for booking {booking_id} refunded to customer successfully."}
 
 # ─────────────────────────────────────────────────────────────────────────────
+
 #  SOS Emergency Alerts Incident Response
+
 # ─────────────────────────────────────────────────────────────────────────────
+
 @router.get("/sos")
+
 async def list_sos_incidents():
+
     """Returns all emergency SOS alerts triggered by customers."""
+
     records = await fetch_all(
+
         """
+
         SELECT 
+
             id, customer_name, customer_phone, booking_id, service_title,
+
             provider_name, provider_phone, provider_category,
+
             location_address, gps_coordinates, emergency_contacts_notified,
+
             status, triggered_at, resolved_at, notes
+
         FROM sos_incidents
+
         ORDER BY 
+
             CASE WHEN status = 'Active Emergency' THEN 1 ELSE 2 END,
+
             triggered_at DESC
+
         """
+
     )
 
     return [
-        {
-            "id": r["id"],
-            "customerName": r["customer_name"],
-            "customerPhone": r["customer_phone"],
-            "bookingId": r["booking_id"],
-            "serviceTitle": r["service_title"],
-            "providerName": r["provider_name"],
-            "providerPhone": r["provider_phone"],
-            "providerCategory": r["provider_category"],
-            "locationAddress": r["location_address"],
-            "gpsCoordinates": r["gps_coordinates"],
-            "emergencyContacts": r["emergency_contacts_notified"],
-            "status": r["status"],
-            "triggeredAt": r["triggered_at"].strftime("%Y-%m-%d %I:%M %p") if r["triggered_at"] else "",
-            "resolvedAt": r["resolved_at"].strftime("%Y-%m-%d %I:%M %p") if r["resolved_at"] else None,
-            "notes": r["notes"],
-        }
-        for r in records
-    ]
 
+        {
+
+            "id": r["id"],
+
+            "customerName": r["customer_name"],
+
+            "customerPhone": r["customer_phone"],
+
+            "bookingId": r["booking_id"],
+
+            "serviceTitle": r["service_title"],
+
+            "providerName": r["provider_name"],
+
+            "providerPhone": r["provider_phone"],
+
+            "providerCategory": r["provider_category"],
+
+            "locationAddress": r["location_address"],
+
+            "gpsCoordinates": r["gps_coordinates"],
+
+            "emergencyContacts": r["emergency_contacts_notified"],
+
+            "status": r["status"],
+
+            "triggeredAt": r["triggered_at"].strftime("%Y-%m-%d %I:%M %p") if r["triggered_at"] else "",
+
+            "resolvedAt": r["resolved_at"].strftime("%Y-%m-%d %I:%M %p") if r["resolved_at"] else None,
+
+            "notes": r["notes"],
+
+        }
+
+        for r in records
+
+    ]
 
 @router.post("/sos/{sos_id}/resolve")
+
 async def resolve_sos(sos_id: str):
+
     """Admin marks emergency SOS incident as resolved."""
+
     await execute(
+
         """
+
         UPDATE sos_incidents
+
         SET status = 'Resolved',
+
             resolved_at = CURRENT_TIMESTAMP,
+
             notes = notes || ' • Resolved by Safety Administrator'
+
         WHERE id = $1
+
         """,
+
         sos_id
+
     )
+
     return {"success": True, "message": f"Emergency incident {sos_id} marked as resolved."}
 
-
 # ─────────────────────────────────────────────────────────────────────────────
+
 #  Warranties, Complaints & Settings
-# ─────────────────────────────────────────────────────────────────────────────
-@router.get("/warranties")
-async def list_warranties():
-    """Returns digital warranty certificates."""
-    records = await fetch_all("SELECT * FROM warranties ORDER BY created_at DESC")
-    return [
-        {
-            "id": r["id"],
-            "bookingId": r["booking_id"],
-            "customerName": r["customer_name"],
-            "providerName": r["provider_name"],
-            "serviceCategory": r["service_category"],
-            "deviceOrService": r["device_or_service"],
-            "warrantyPeriodMonths": r["warranty_period_months"],
-            "validUntil": r["valid_until"].strftime("%Y-%m-%d") if r["valid_until"] else "",
-            "claimCode": r["claim_code"],
-            "status": r["status"],
-        }
-        for r in records
-    ]
 
+# ─────────────────────────────────────────────────────────────────────────────
+
+@router.get("/warranties")
+
+async def list_warranties():
+
+    """Returns digital warranty certificates."""
+
+    records = await fetch_all("SELECT * FROM warranties ORDER BY created_at DESC")
+
+    return [
+
+        {
+
+            "id": r["id"],
+
+            "bookingId": r["booking_id"],
+
+            "customerName": r["customer_name"],
+
+            "providerName": r["provider_name"],
+
+            "serviceCategory": r["service_category"],
+
+            "deviceOrService": r["device_or_service"],
+
+            "warrantyPeriodMonths": r["warranty_period_months"],
+
+            "validUntil": r["valid_until"].strftime("%Y-%m-%d") if r["valid_until"] else "",
+
+            "claimCode": r["claim_code"],
+
+            "status": r["status"],
+
+        }
+
+        for r in records
+
+    ]
 
 @router.get("/complaints")
+
 async def list_complaints():
+
     """Returns customer and provider dispute tickets."""
+
     records = await fetch_all("SELECT * FROM complaints ORDER BY created_at DESC")
+
     return [
+
         {
+
             "id": r["id"],
+
             "customerName": r["customer_name"],
+
             "providerName": r["provider_name"],
+
             "bookingId": r["booking_id"],
+
             "issue": r["issue"],
+
             "status": r["status"],
+
             "priority": r["priority"],
+
             "createdAt": r["created_at"].strftime("%Y-%m-%d") if r["created_at"] else "",
+
         }
+
         for r in records
+
     ]
 
-
 @router.post("/complaints/{complaint_id}/resolve")
+
 async def resolve_complaint(complaint_id: str, payload: ComplaintResolveRequest):
+
     """Resolves dispute ticket with resolution notes."""
+
     await execute(
+
         "UPDATE complaints SET status = $1, resolution_notes = $2 WHERE id = $3",
+
         payload.status, payload.resolution_notes or "Dispute investigated and closed by Admin", complaint_id
+
     )
+
     return {"success": True, "message": f"Complaint {complaint_id} updated to {payload.status}."}
 
-
 @router.get("/settings")
+
 async def get_settings():
+
     """Returns platform fee and escrow configuration."""
+
     s = await fetch_one("SELECT * FROM admin_settings WHERE id = 'global'")
+
     return {
+
         "commissionRate": float(s["commission_rate"] or 12.0) if s else 12.0,
+
         "platformFeeFixed": float(s["platform_fee_fixed"] or 500.0) if s else 500.0,
+
         "escrowHoldingDays": s["escrow_holding_days"] if s else 3,
+
         "minTopupAmount": float(s["min_topup_amount"] or 1000.0) if s else 1000.0,
+
         "maxTopupAmount": float(s["max_topup_amount"] or 100000.0) if s else 100000.0,
+
     }
 
-
 @router.put("/settings")
+
 async def update_settings(payload: AdminSettingsUpdate):
+
     """Updates platform commission and escrow parameters."""
+
     await execute(
+
         """
+
         UPDATE admin_settings
+
         SET commission_rate = COALESCE($1, commission_rate),
+
             platform_fee_fixed = COALESCE($2, platform_fee_fixed),
+
             escrow_holding_days = COALESCE($3, escrow_holding_days),
+
             updated_at = CURRENT_TIMESTAMP
+
         WHERE id = 'global'
+
         """,
+
         payload.commission_rate,
+
         payload.platform_fee_fixed,
+
         payload.escrow_holding_days,
+
     )
+
     return {"success": True, "message": "Admin platform settings updated successfully."}
 

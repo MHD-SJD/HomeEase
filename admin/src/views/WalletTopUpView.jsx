@@ -330,7 +330,12 @@ export default function WalletTopUpView({
                               <span>Approve</span>
                             </button>
                             <button
-                              onClick={() => onReviewTopUp(req)}
+                              onClick={() => {
+                                const reason = window.prompt(`Reject top-up request ${req.referenceNumber} for ${req.providerName}? Enter rejection reason:`, 'Invalid bank slip or unverified transaction');
+                                if (reason && reason.trim()) {
+                                  onRejectTopUp(req.id, reason.trim());
+                                }
+                              }}
                               title="Reject Request"
                               className="px-2 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-lg font-bold text-xs transition"
                             >

@@ -476,6 +476,19 @@ async def seed_data():
             )
 
         # 4. Seed Verified Providers & Wallets (matching Admin Dashboard & Mobile App)
+        kasun_user = await conn.fetchrow("SELECT id FROM users WHERE email = $1", "kasun.plumb@gmail.com")
+        if not kasun_user:
+            prov_pwd_hash = hash_password("password123")
+            kasun_user = await conn.fetchrow(
+                """
+                INSERT INTO users (email, password_hash, first_name, last_name, phone, role)
+                VALUES ($1, $2, $3, $4, $5, 'service_provider')
+                RETURNING id
+                """,
+                "kasun.plumb@gmail.com", prov_pwd_hash, "Kasun", "Bandara", "+94 77 123 4567"
+            )
+        kasun_user_id = kasun_user["id"] if kasun_user else None
+
         prov_count = await conn.fetchval("SELECT COUNT(*) FROM provider_profiles")
         if prov_count == 0:
             sample_providers = [

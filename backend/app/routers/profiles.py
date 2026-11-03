@@ -109,12 +109,13 @@ async def list_providers(
     search: Optional[str] = Query(None, description="Search by name, role, or skill"),
     category: Optional[str] = Query(None, description="Filter by service category"),
     city: Optional[str] = Query(None, description="Filter by location/city"),
+    date: Optional[str] = Query(None, description="Check availability for scheduled date (YYYY-MM-DD)"),
 ):
     """
     Lists verified service providers with full search, category, and city filter support.
-    Matches the schema expected by `peoples_page.dart` and `quick_booking_page.dart`.
+    Dynamically computes Free vs Busy status based on existing bookings for the specified date.
     """
-    conditions = ["is_available = TRUE"]
+    conditions = ["is_available = TRUE", "(verification_status IS NULL OR verification_status != 'Suspended')"]
     params: List[Any] = []
     idx = 1
 
@@ -146,11 +147,66 @@ async def list_providers(
     """
     rows = await fetch_all(query, *params)
 
+    check_date = date.strip() if date and date.strip() else None
+
     results: List[ProviderResponse] = []
     for r in rows:
+        prov_id = str(r["id"])
+        full_name = f"{r['first_name']} {r['last_name']}".strip()
+        is_busy = False
+        busy_reason = None
+        avail_status = "Free"
+
+        if check_date:
+            from datetime import datetime as dt_parser
+            try:
+                parsed_d = dt_parser.strptime(check_date, "%Y-%m-%d").date()
+            except Exception:
+                parsed_d = None
+
+            if parsed_d:
+                busy_row = await fetch_one(
+                    """
+                    SELECT id, service_title, status, scheduled_time
+                    FROM bookings
+                    WHERE (provider_profile_id::text = $1 OR caregiver_name = $2)
+                      AND scheduled_date = $3
+                      AND status IN ('Requested', 'Confirmed', 'In Progress')
+                    LIMIT 1
+                    """,
+                    prov_id,
+                    full_name,
+                    parsed_d,
+                )
+            else:
+                busy_row = None
+            if busy_row:
+                is_busy = True
+                avail_status = "Busy"
+                busy_reason = f"Booked on {check_date} ({busy_row['status']})"
+        else:
+            busy_row = await fetch_one(
+                """
+                SELECT id, service_title, status
+                FROM bookings
+                WHERE (provider_profile_id = $1 OR caregiver_name = $2)
+                  AND (
+                      (scheduled_date = CURRENT_DATE AND status IN ('Confirmed', 'In Progress'))
+                      OR status = 'In Progress'
+                  )
+                LIMIT 1
+                """,
+                prov_id,
+                full_name,
+            )
+            if busy_row:
+                is_busy = True
+                avail_status = "Busy"
+                busy_reason = f"Active Job ({busy_row['status']})"
+
         results.append(
             ProviderResponse(
-                profile_id=str(r["id"]),
+                profile_id=prov_id,
                 first_name=r["first_name"],
                 last_name=r["last_name"],
                 headline=r["headline"],
@@ -161,8 +217,11 @@ async def list_providers(
                 years_of_experience=int(r.get("years_of_experience") or 3),
                 hourly_rate=float(r.get("hourly_rate") or 3500.0),
                 bio=r.get("bio"),
-                is_available=r.get("is_available", True),
+                is_available=(not is_busy) if check_date else r.get("is_available", True),
                 tags=list(r.get("tags") or ["Verified", "Top Rated"]),
+                is_busy=is_busy,
+                busy_reason=busy_reason,
+                availability_status=avail_status,
             )
         )
     return results
@@ -172,9 +231,12 @@ from app.schemas.profile import ProfileUpdate, ProfileResponse, ReviewCreate, Re
 
 
 @router.get("/providers/{provider_id}", response_model=ProviderResponse)
-async def get_provider(provider_id: str):
+async def get_provider(
+    provider_id: str,
+    date: Optional[str] = Query(None, description="Check availability for scheduled date (YYYY-MM-DD)"),
+):
     """
-    Retrieves a single service provider by ID.
+    Retrieves a single service provider by ID, including dynamic date availability.
     """
     row = await fetch_one(
         """
@@ -188,8 +250,62 @@ async def get_provider(provider_id: str):
     if not row:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Service provider not found")
 
+    prov_id = str(row["id"])
+    full_name = f"{row['first_name']} {row['last_name']}".strip()
+    check_date = date.strip() if date and date.strip() else None
+    is_busy = False
+    busy_reason = None
+    avail_status = "Free"
+
+    if check_date:
+        from datetime import datetime as dt_parser
+        try:
+            parsed_d = dt_parser.strptime(check_date, "%Y-%m-%d").date()
+        except Exception:
+            parsed_d = None
+
+        if parsed_d:
+            busy_row = await fetch_one(
+                """
+                SELECT id, service_title, status, scheduled_time
+                FROM bookings
+                WHERE (provider_profile_id::text = $1 OR caregiver_name = $2)
+                  AND scheduled_date = $3
+                  AND status IN ('Requested', 'Confirmed', 'In Progress')
+                LIMIT 1
+                """,
+                prov_id,
+                full_name,
+                parsed_d,
+            )
+        else:
+            busy_row = None
+        if busy_row:
+            is_busy = True
+            avail_status = "Busy"
+            busy_reason = f"Booked on {check_date} ({busy_row['status']})"
+    else:
+        busy_row = await fetch_one(
+            """
+            SELECT id, service_title, status
+            FROM bookings
+            WHERE (provider_profile_id = $1 OR caregiver_name = $2)
+              AND (
+                  (scheduled_date = CURRENT_DATE AND status IN ('Confirmed', 'In Progress'))
+                  OR status = 'In Progress'
+              )
+            LIMIT 1
+            """,
+            prov_id,
+            full_name,
+        )
+        if busy_row:
+            is_busy = True
+            avail_status = "Busy"
+            busy_reason = f"Active Job ({busy_row['status']})"
+
     return ProviderResponse(
-        profile_id=str(row["id"]),
+        profile_id=prov_id,
         first_name=row["first_name"],
         last_name=row["last_name"],
         headline=row["headline"],
@@ -200,8 +316,11 @@ async def get_provider(provider_id: str):
         years_of_experience=int(row.get("years_of_experience") or 3),
         hourly_rate=float(row.get("hourly_rate") or 3500.0),
         bio=row.get("bio"),
-        is_available=row.get("is_available", True),
+        is_available=(not is_busy) if check_date else row.get("is_available", True),
         tags=list(row.get("tags") or ["Verified", "Top Rated"]),
+        is_busy=is_busy,
+        busy_reason=busy_reason,
+        availability_status=avail_status,
     )
 
 

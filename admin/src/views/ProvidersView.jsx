@@ -21,8 +21,10 @@ export default function ProvidersView({
   providers,
   onInspectProvider,
   onVerifyProvider,
+  onRejectProvider,
   onSuspendProvider,
   onReactivateProvider,
+  onEditProvider,
 }) {
   const [activeFilter, setActiveFilter] = useState('all'); // 'all', 'pending', 'verified', 'suspended', 'caregivers', 'technicians'
   const [searchQuery, setSearchQuery] = useState('');
@@ -254,22 +256,59 @@ export default function ProvidersView({
             </div>
 
             {/* Actions */}
-            <div className="flex items-center space-x-2 pt-1">
-              <button
-                onClick={() => onInspectProvider(provider)}
-                className="flex-1 px-3 py-2 bg-slate-100 hover:bg-[#2D6A4F] hover:text-white text-slate-700 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer"
-              >
-                <FileCheck className="w-3.5 h-3.5" />
-                <span>Audit Credentials</span>
-              </button>
+            <div className="space-y-2 pt-1">
+              <div className="flex items-center space-x-2">
+                <button
+                  onClick={() => onInspectProvider(provider)}
+                  className="flex-1 px-3 py-2 bg-slate-100 hover:bg-[#2D6A4F] hover:text-white text-slate-700 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <FileCheck className="w-3.5 h-3.5" />
+                  <span>Audit Credentials</span>
+                </button>
+
+                <button
+                  onClick={() => onEditProvider && onEditProvider(provider)}
+                  className="p-2 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-xl border border-slate-200 transition"
+                  title="Edit Provider Details"
+                >
+                  <Briefcase className="w-4 h-4" />
+                </button>
+              </div>
 
               {provider.verificationStatus === 'Pending Verification' && (
+                <div className="flex items-center space-x-2">
+                  <button
+                    onClick={() => onVerifyProvider(provider.id)}
+                    className="flex-1 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-xs transition flex items-center justify-center space-x-1"
+                  >
+                    <CheckCircle className="w-3.5 h-3.5" />
+                    <span>Approve & Verify</span>
+                  </button>
+                  <button
+                    onClick={() => onRejectProvider && onRejectProvider(provider.id)}
+                    className="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl text-xs font-bold transition flex items-center justify-center space-x-1"
+                  >
+                    <XCircle className="w-3.5 h-3.5" />
+                    <span>Reject</span>
+                  </button>
+                </div>
+              )}
+
+              {provider.verificationStatus === 'Verified' && (
                 <button
-                  onClick={() => onVerifyProvider(provider.id)}
-                  title="Fast Approve"
-                  className="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-xs transition"
+                  onClick={() => onSuspendProvider && onSuspendProvider(provider.id)}
+                  className="w-full py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl text-xs font-bold transition"
                 >
-                  Approve
+                  Suspend Provider
+                </button>
+              )}
+
+              {provider.verificationStatus === 'Suspended' && (
+                <button
+                  onClick={() => onReactivateProvider && onReactivateProvider(provider.id)}
+                  className="w-full py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-xl text-xs font-bold transition"
+                >
+                  Reactivate Account
                 </button>
               )}
             </div>
