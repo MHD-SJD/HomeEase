@@ -154,7 +154,7 @@ class _SignupPageState extends State<SignupPage> {
                       textInputAction: TextInputAction.next,
                       decoration: const InputDecoration(
                         labelText: 'Full Name',
-                        hintText: 'John Doe',
+                        hintText: 'e.g. Kasun Bandara',
                         prefixIcon: Icon(Icons.person_outline_rounded),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.all(Radius.circular(12)),

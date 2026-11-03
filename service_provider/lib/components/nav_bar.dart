@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../services/language_service.dart';
 import '../theme/app_colors.dart';
 
 class _NavItemData {
@@ -34,31 +35,31 @@ class _CustomBottomNavBarState extends State<CustomBottomNavBar>
   late Animation<double> _animation;
   int _previousIndex = 0;
 
-  final List<_NavItemData> _items = const [
+  List<_NavItemData> get _items => [
     _NavItemData(
       icon: Icons.grid_view_outlined,
       selectedIcon: Icons.grid_view_rounded,
-      label: 'Home',
+      label: LanguageService.tr('nav_home'),
     ),
     _NavItemData(
       icon: Icons.receipt_long_outlined,
       selectedIcon: Icons.receipt_long_rounded,
-      label: 'All Requests',
+      label: LanguageService.tr('nav_requests'),
     ),
     _NavItemData(
       icon: Icons.handyman_outlined,
       selectedIcon: Icons.handyman_rounded,
-      label: 'My Jobs',
+      label: LanguageService.tr('nav_jobs'),
     ),
     _NavItemData(
       icon: Icons.account_balance_wallet_outlined,
       selectedIcon: Icons.account_balance_wallet_rounded,
-      label: 'Earnings',
+      label: LanguageService.tr('nav_earnings'),
     ),
     _NavItemData(
       icon: Icons.person_outline_rounded,
       selectedIcon: Icons.person_rounded,
-      label: 'Profile',
+      label: LanguageService.tr('nav_profile'),
     ),
   ];
 

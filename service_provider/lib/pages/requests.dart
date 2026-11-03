@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import '../components/service_request_card.dart';
 import '../models/customer_order.dart';
 import '../services/order_service.dart';
+import '../services/kyc_service.dart';
 import '../theme/app_colors.dart';
 import 'job_details_page.dart';
 import 'submit_quotation_page.dart';
+import 'kyc/service_skills_page.dart';
 
 enum RequestSortOption {
   newest,
@@ -38,12 +40,124 @@ class _RequestsPageState extends State<RequestsPage> {
   RequestSortOption _sortOption = RequestSortOption.newest;
   final TextEditingController _searchController = TextEditingController();
 
+  // Mode: Skill-Matched only vs All Services
+  bool _isSkillsMatchedOnly = true;
+  String? _selectedSkillFilter;
+
+  List<String> get _providerSkills => KycService().data.skills.selectedCategories;
+
+  String? _getMatchingSkill(CustomerOrder order) {
+    final skills = _providerSkills;
+    final st = order.serviceType.toLowerCase();
+    final desc = order.description.toLowerCase();
+
+    for (final rawSkill in skills) {
+      final s = rawSkill.toLowerCase();
+      if (s.contains('plumb') &&
+          (st.contains('plumb') ||
+              st.contains('pipe') ||
+              st.contains('leak') ||
+              st.contains('tap') ||
+              st.contains('water') ||
+              st.contains('drain') ||
+              st.contains('sink') ||
+              desc.contains('pipe') ||
+              desc.contains('leak') ||
+              desc.contains('plumb') ||
+              desc.contains('sump'))) {
+        return rawSkill;
+      }
+      if ((s.contains('electr') || s.contains('wiring')) &&
+          (st.contains('electr') ||
+              st.contains('breaker') ||
+              st.contains('wiring') ||
+              st.contains('fan') ||
+              st.contains('solar') ||
+              st.contains('inverter') ||
+              st.contains('light') ||
+              st.contains('downlight') ||
+              st.contains('fuse') ||
+              st.contains('ev charger') ||
+              desc.contains('breaker') ||
+              desc.contains('electric') ||
+              desc.contains('wiring') ||
+              desc.contains('voltage') ||
+              desc.contains('spotlight') ||
+              desc.contains('charger'))) {
+        return rawSkill;
+      }
+      if ((s.contains('ac') || s.contains('hvac') || s.contains('air cond')) &&
+          (st.contains('ac') ||
+              st.contains('air cond') ||
+              st.contains('duct') ||
+              desc.contains('ac') ||
+              desc.contains('coil') ||
+              desc.contains('cooling') ||
+              desc.contains('gas refill'))) {
+        return rawSkill;
+      }
+      if (s.contains('clean') &&
+          (st.contains('clean') ||
+              desc.contains('clean') ||
+              desc.contains('sanitiz') ||
+              desc.contains('wash'))) {
+        return rawSkill;
+      }
+      if ((s.contains('carpenter') || s.contains('wood')) &&
+          (st.contains('carpenter') ||
+              st.contains('wood') ||
+              st.contains('furniture') ||
+              desc.contains('wood') ||
+              desc.contains('furniture') ||
+              desc.contains('pantry') ||
+              desc.contains('cupboard'))) {
+        return rawSkill;
+      }
+      if ((s.contains('nurse') ||
+              s.contains('elder') ||
+              s.contains('baby') ||
+              s.contains('care')) &&
+          (st.contains('nurse') ||
+              st.contains('elder') ||
+              st.contains('baby') ||
+              st.contains('care') ||
+              desc.contains('nurse') ||
+              desc.contains('vitals') ||
+              desc.contains('patient'))) {
+        return rawSkill;
+      }
+      if (st.contains(s) || desc.contains(s)) {
+        return rawSkill;
+      }
+    }
+    return null;
+  }
+
+  bool _orderMatchesSkills(CustomerOrder order) {
+    if (_selectedSkillFilter != null) {
+      return _getMatchingSkill(order) == _selectedSkillFilter;
+    }
+    return _getMatchingSkill(order) != null;
+  }
+
   @override
   void initState() {
     super.initState();
     _ordersList = widget.orders != null
         ? List<CustomerOrder>.from(widget.orders!)
         : CustomerOrder.getInitialOrders();
+    _loadLiveOrders();
+  }
+
+  Future<void> _loadLiveOrders() async {
+    try {
+      final live = await OrderService().fetchOrders();
+      if (live.isNotEmpty && mounted) {
+        setState(() {
+          _ordersList = List<CustomerOrder>.from(live);
+        });
+      }
+    } catch (_) {}
   }
 
   @override
@@ -61,10 +175,34 @@ class _RequestsPageState extends State<RequestsPage> {
   }
 
   int get _allCount => _ordersList.length;
-  int get _pendingCount => _ordersList.where((o) => o.status == OrderStatus.pending).length;
-  int get _acceptedCount => _ordersList.where((o) => o.status == OrderStatus.accepted).length;
-  int get _completedCount => _ordersList.where((o) => o.status == OrderStatus.completed).length;
-  int get _declinedCount => _ordersList.where((o) => o.status == OrderStatus.declined).length;
+  int get _matchedCount => _ordersList.where((o) => _getMatchingSkill(o) != null).length;
+
+  int get _scopedCount =>
+      _ordersList.where((o) => !_isSkillsMatchedOnly || _orderMatchesSkills(o)).length;
+
+  int get _pendingCount => _ordersList
+      .where((o) =>
+          (!_isSkillsMatchedOnly || _orderMatchesSkills(o)) &&
+          o.status == OrderStatus.pending)
+      .length;
+
+  int get _acceptedCount => _ordersList
+      .where((o) =>
+          (!_isSkillsMatchedOnly || _orderMatchesSkills(o)) &&
+          o.status == OrderStatus.accepted)
+      .length;
+
+  int get _completedCount => _ordersList
+      .where((o) =>
+          (!_isSkillsMatchedOnly || _orderMatchesSkills(o)) &&
+          o.status == OrderStatus.completed)
+      .length;
+
+  int get _declinedCount => _ordersList
+      .where((o) =>
+          (!_isSkillsMatchedOnly || _orderMatchesSkills(o)) &&
+          o.status == OrderStatus.declined)
+      .length;
 
   int _getStatusPriority(OrderStatus status) {
     switch (status) {
@@ -83,7 +221,12 @@ class _RequestsPageState extends State<RequestsPage> {
 
   List<CustomerOrder> _getFilteredAndSortedOrders() {
     final filtered = _ordersList.where((order) {
-      // 1. Filter Tab
+      // 0. Skill-Match Filter
+      if (_isSkillsMatchedOnly && !_orderMatchesSkills(order)) {
+        return false;
+      }
+
+      // 1. Status Filter Tab
       final matchesFilter = switch (_selectedFilter) {
         'Pending' => order.status == OrderStatus.pending,
         'Accepted' => order.status == OrderStatus.accepted,
@@ -108,7 +251,6 @@ class _RequestsPageState extends State<RequestsPage> {
     filtered.sort((a, b) {
       switch (_sortOption) {
         case RequestSortOption.newest:
-          // Keep Pending on top if viewing All, then sort by newest date
           if (_selectedFilter == 'All') {
             final pA = _getStatusPriority(a.status);
             final pB = _getStatusPriority(b.status);
@@ -623,6 +765,14 @@ class _RequestsPageState extends State<RequestsPage> {
 
   // 1. Clean Header
   Widget _buildHeader() {
+    final title = _isSkillsMatchedOnly ? 'Matched for You' : 'All Customer Services';
+    final subtitle = _isSkillsMatchedOnly
+        ? 'Showing requests matching: ${_providerSkills.join(", ")}'
+        : 'Explore all customer service postings across Sri Lanka';
+    final badgeLabel = _isSkillsMatchedOnly
+        ? '$_scopedCount Skills Matched'
+        : '$_allCount Total Requests';
+
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
       decoration: const BoxDecoration(
@@ -632,52 +782,339 @@ class _RequestsPageState extends State<RequestsPage> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  const Text(
-                    'All Requests',
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.darkForest,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: AppColors.lightMint,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      '$_allCount Total',
-                      style: const TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.deepEvergreen,
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        title,
+                        style: const TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.darkForest,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 2),
-              const Text(
-                'Manage your service bookings and incoming quotes',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: Color(0xFF6B7280),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: _isSkillsMatchedOnly
+                            ? const Color(0xFFDCFCE7)
+                            : AppColors.lightMint,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: _isSkillsMatchedOnly
+                              ? const Color(0xFF86EFAC)
+                              : AppColors.softSage,
+                        ),
+                      ),
+                      child: Text(
+                        badgeLabel,
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                          color: _isSkillsMatchedOnly
+                              ? const Color(0xFF15803D)
+                              : AppColors.deepEvergreen,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-            ],
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: Color(0xFF6B7280),
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
           ),
           if (widget.showAppBar)
             IconButton(
               icon: const Icon(Icons.arrow_back_rounded, color: AppColors.darkForest),
               onPressed: () => Navigator.maybePop(context),
             ),
+        ],
+      ),
+    );
+  }
+
+  // 1.5 Mode Switcher: Matched to My Skills vs All Services
+  Widget _buildModeSwitcher() {
+    return Container(
+      color: Colors.white,
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      child: Container(
+        padding: const EdgeInsets.all(4),
+        decoration: BoxDecoration(
+          color: const Color(0xFFF1F5F9),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0xFFE2E8F0)),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: GestureDetector(
+                onTap: () => setState(() {
+                  _isSkillsMatchedOnly = true;
+                  _selectedSkillFilter = null;
+                }),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(vertical: 9),
+                  decoration: BoxDecoration(
+                    color: _isSkillsMatchedOnly
+                        ? AppColors.deepEvergreen
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(10),
+                    boxShadow: _isSkillsMatchedOnly
+                        ? [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.1),
+                              blurRadius: 4,
+                              offset: const Offset(0, 2),
+                            ),
+                          ]
+                        : null,
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        Icons.stars_rounded,
+                        size: 16,
+                        color: _isSkillsMatchedOnly
+                            ? Colors.white
+                            : const Color(0xFF475569),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        'Matched to My Skills ($_matchedCount)',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          color: _isSkillsMatchedOnly
+                              ? Colors.white
+                              : const Color(0xFF475569),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            Expanded(
+              child: GestureDetector(
+                onTap: () => setState(() {
+                  _isSkillsMatchedOnly = false;
+                  _selectedSkillFilter = null;
+                }),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(vertical: 9),
+                  decoration: BoxDecoration(
+                    color: !_isSkillsMatchedOnly
+                        ? AppColors.deepEvergreen
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(10),
+                    boxShadow: !_isSkillsMatchedOnly
+                        ? [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.1),
+                              blurRadius: 4,
+                              offset: const Offset(0, 2),
+                            ),
+                          ]
+                        : null,
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        Icons.public_rounded,
+                        size: 16,
+                        color: !_isSkillsMatchedOnly
+                            ? Colors.white
+                            : const Color(0xFF475569),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        'All Services ($_allCount)',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          color: !_isSkillsMatchedOnly
+                              ? Colors.white
+                              : const Color(0xFF475569),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // 1.8 Skill Filter Chips & Banner (when in Matched mode)
+  Widget _buildSkillFilterChips() {
+    if (!_isSkillsMatchedOnly) {
+      return Container(
+        color: Colors.white,
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF8FAFC),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: const Color(0xFFE2E8F0)),
+          ),
+          child: Row(
+            children: [
+              const Icon(Icons.info_outline_rounded, size: 15, color: Color(0xFF64748B)),
+              const SizedBox(width: 8),
+              const Expanded(
+                child: Text(
+                  'Viewing all marketplace requests. Posts matching your skills are marked with 🎯.',
+                  style: TextStyle(fontSize: 11, color: Color(0xFF475569)),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      color: Colors.white,
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.verified_user_rounded, size: 14, color: Color(0xFF16A34A)),
+              const SizedBox(width: 6),
+              const Expanded(
+                child: Text(
+                  'Filter by your registered skills:',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF166534),
+                  ),
+                ),
+              ),
+              GestureDetector(
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const ServiceSkillsPage()),
+                  ).then((_) => setState(() {}));
+                },
+                child: const Text(
+                  '+ Manage Skills',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF15803D),
+                    decoration: TextDecoration.underline,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                GestureDetector(
+                  onTap: () => setState(() => _selectedSkillFilter = null),
+                  child: Container(
+                    margin: const EdgeInsets.only(right: 6),
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: _selectedSkillFilter == null
+                          ? const Color(0xFF15803D)
+                          : const Color(0xFFF1F5F9),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: _selectedSkillFilter == null
+                            ? const Color(0xFF15803D)
+                            : const Color(0xFFCBD5E1),
+                      ),
+                    ),
+                    child: Text(
+                      'All My Skills (${_providerSkills.length})',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                        color: _selectedSkillFilter == null
+                            ? Colors.white
+                            : const Color(0xFF334155),
+                      ),
+                    ),
+                  ),
+                ),
+                ..._providerSkills.map((skill) {
+                  final isSel = _selectedSkillFilter == skill;
+                  final count = _ordersList.where((o) => _getMatchingSkill(o) == skill).length;
+                  return GestureDetector(
+                    onTap: () => setState(() => _selectedSkillFilter = isSel ? null : skill),
+                    child: Container(
+                      margin: const EdgeInsets.only(right: 6),
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                      decoration: BoxDecoration(
+                        color: isSel ? const Color(0xFF15803D) : Colors.white,
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: isSel
+                              ? const Color(0xFF15803D)
+                              : const Color(0xFFCBD5E1),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            skill.toLowerCase().contains('plumb')
+                                ? Icons.plumbing_rounded
+                                : skill.toLowerCase().contains('electr')
+                                    ? Icons.electrical_services_rounded
+                                    : Icons.handyman_rounded,
+                            size: 13,
+                            color: isSel ? Colors.white : const Color(0xFF166534),
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            '$skill ($count)',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                              color: isSel ? Colors.white : const Color(0xFF334155),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                }),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -693,7 +1130,7 @@ class _RequestsPageState extends State<RequestsPage> {
           Expanded(
             child: _buildMetricTile(
               label: 'All',
-              count: _allCount,
+              count: _scopedCount,
               icon: Icons.list_alt_rounded,
               color: AppColors.darkForest,
               bgColor: const Color(0xFFF3F4F6),
@@ -1041,6 +1478,8 @@ class _RequestsPageState extends State<RequestsPage> {
       body: Column(
         children: [
           _buildHeader(),
+          _buildModeSwitcher(),
+          _buildSkillFilterChips(),
           _buildSummaryCounters(),
           _buildSearchAndSortBar(),
           Expanded(
@@ -1052,10 +1491,13 @@ class _RequestsPageState extends State<RequestsPage> {
                     itemBuilder: (context, index) {
                       final order = filteredOrders[index];
                       final isFirst = index == 0;
+                      final matchedSkill = _getMatchingSkill(order);
 
                       return ServiceRequestCard(
                         key: ValueKey(order.id),
                         order: order,
+                        isSkillMatched: matchedSkill != null,
+                        matchedSkillLabel: matchedSkill,
                         isLatest: isFirst && order.status == OrderStatus.pending,
                         onViewDetails: () => _showOrderDetails(order),
                         onAccept: order.status == OrderStatus.pending

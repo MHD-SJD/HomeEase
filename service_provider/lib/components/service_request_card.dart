@@ -9,6 +9,8 @@ class ServiceRequestCard extends StatelessWidget {
   final VoidCallback? onDecline;
   final bool isLatest;
   final bool compact;
+  final bool isSkillMatched;
+  final String? matchedSkillLabel;
 
   const ServiceRequestCard({
     super.key,
@@ -18,6 +20,8 @@ class ServiceRequestCard extends StatelessWidget {
     this.onDecline,
     this.isLatest = false,
     this.compact = false,
+    this.isSkillMatched = false,
+    this.matchedSkillLabel,
   });
 
   String _getInitials(String name) {
@@ -242,15 +246,46 @@ class ServiceRequestCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
-                  child: Text(
-                    order.serviceType,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.darkForest,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        order.serviceType,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.darkForest,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      if (isSkillMatched) ...[
+                        const SizedBox(height: 3),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFDCFCE7),
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(color: const Color(0xFF86EFAC)),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.stars_rounded, size: 12, color: Color(0xFF15803D)),
+                              const SizedBox(width: 4),
+                              Text(
+                                matchedSkillLabel != null ? 'Matches Skill: $matchedSkillLabel' : 'Matches Your Registered Skill',
+                                style: const TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF15803D),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                 ),
                 const SizedBox(width: 10),

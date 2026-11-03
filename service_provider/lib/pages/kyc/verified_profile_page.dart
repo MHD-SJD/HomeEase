@@ -6,6 +6,8 @@ import '../../theme/app_colors.dart';
 import '../profile/my_services_page.dart';
 import '../profile/my_personal_details_page.dart';
 import '../profile/change_password_page.dart';
+import '../../services/language_service.dart';
+import '../../components/language_selection_dialog.dart';
 import 'widgets/kyc_dev_status_sheet.dart';
 
 class VerifiedProfilePage extends StatefulWidget {
@@ -25,12 +27,14 @@ class _VerifiedProfilePageState extends State<VerifiedProfilePage> {
     super.initState();
     _kycService.addListener(_onServiceChange);
     _servicePostService.addListener(_onServiceChange);
+    LanguageService.instance.addListener(_onServiceChange);
   }
 
   @override
   void dispose() {
     _kycService.removeListener(_onServiceChange);
     _servicePostService.removeListener(_onServiceChange);
+    LanguageService.instance.removeListener(_onServiceChange);
     super.dispose();
   }
 
@@ -278,6 +282,17 @@ class _VerifiedProfilePageState extends State<VerifiedProfilePage> {
                 ),
               );
             },
+          ),
+          const SizedBox(height: 12),
+
+          // Button 4: "App Language / භාෂාව / மொழி"
+          _buildNavigationActionCard(
+            title: LanguageService.tr('select_language'),
+            subtitle: '${LanguageService.instance.currentLanguage.flag} ${LanguageService.instance.currentLanguage.label} • ${LanguageService.tr('language_desc')}',
+            icon: Icons.language_rounded,
+            iconColor: const Color(0xFF2563EB),
+            iconBgColor: const Color(0xFFDBEAFE),
+            onTap: () => LanguageSelectionModal.show(context),
           ),
           const SizedBox(height: 30),
         ],

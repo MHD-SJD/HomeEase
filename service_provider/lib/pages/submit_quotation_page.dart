@@ -31,8 +31,8 @@ class _SubmitQuotationPageState extends State<SubmitQuotationPage> {
     final initial = widget.order.numericAmount > 0
         ? (widget.order.numericAmount * 0.7).toStringAsFixed(0)
         : '60';
-    _laborCostController.text = initial;
-    _materialsCostController.text = '25';
+    _laborCostController.text = initial.length > 2 ? initial : '2500';
+    _materialsCostController.text = '1000';
   }
 
   @override
@@ -82,7 +82,7 @@ class _SubmitQuotationPageState extends State<SubmitQuotationPage> {
             ],
           ),
           content: Text(
-            'Your detailed quotation of \$${_totalEstimate.toStringAsFixed(2)} has been sent to ${widget.order.clientName}. The booking is now recorded as Accepted.',
+            'Your detailed quotation of LKR ${_totalEstimate.toStringAsFixed(2)} has been sent to ${widget.order.clientName}. The booking is now recorded as Accepted.',
           ),
           actions: [
             ElevatedButton(
@@ -217,8 +217,8 @@ class _SubmitQuotationPageState extends State<SubmitQuotationPage> {
                       controller: _laborCostController,
                       keyboardType: const TextInputType.numberWithOptions(decimal: true),
                       decoration: InputDecoration(
-                        labelText: 'Labor Fee (\$)',
-                        prefixText: '\$ ',
+                        labelText: 'Labor Fee (LKR)',
+                        prefixText: 'LKR ',
                         filled: true,
                         fillColor: Colors.white,
                         border: OutlineInputBorder(
@@ -241,7 +241,7 @@ class _SubmitQuotationPageState extends State<SubmitQuotationPage> {
                       keyboardType: const TextInputType.numberWithOptions(decimal: true),
                       decoration: InputDecoration(
                         labelText: 'Materials (\$)',
-                        prefixText: '\$ ',
+                        prefixText: 'LKR ',
                         filled: true,
                         fillColor: Colors.white,
                         border: OutlineInputBorder(
@@ -297,7 +297,7 @@ class _SubmitQuotationPageState extends State<SubmitQuotationPage> {
               ),
               const SizedBox(height: 20),
 
-              // Total Calculation Banner Card
+              // Total Calculation Banner Card with 12% Fee Breakdown
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(16),
@@ -306,33 +306,70 @@ class _SubmitQuotationPageState extends State<SubmitQuotationPage> {
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(color: AppColors.softSage.withValues(alpha: 0.6)),
                 ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                child: Column(
                   children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: const [
-                        Text(
-                          'Total Proposed Quote',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.deepEvergreen,
-                          ),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: const [
+                            Text(
+                              'Total Proposed Quote',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.deepEvergreen,
+                              ),
+                            ),
+                            Text(
+                              'Client quotation amount',
+                              style: TextStyle(fontSize: 11, color: AppColors.richForest),
+                            ),
+                          ],
                         ),
                         Text(
-                          'Payable upon job completion',
-                          style: TextStyle(fontSize: 11, color: AppColors.richForest),
+                          'LKR ${_totalEstimate.toStringAsFixed(2)}',
+                          style: const TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.primaryGreen,
+                          ),
                         ),
                       ],
                     ),
-                    Text(
-                      '\$${_totalEstimate.toStringAsFixed(2)}',
-                      style: const TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.primaryGreen,
-                      ),
+                    const Divider(height: 16),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'Platform Fee (12% Commission):',
+                          style: TextStyle(fontSize: 12, color: AppColors.richForest),
+                        ),
+                        Text(
+                          '- LKR ${(_totalEstimate * 0.12).toStringAsFixed(2)}',
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.redAccent),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'Your Net Earnings (88%):',
+                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.deepEvergreen),
+                        ),
+                        Text(
+                          'LKR ${(_totalEstimate * 0.88).toStringAsFixed(2)}',
+                          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.deepEvergreen),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    const Text(
+                      '* 12% platform fee will be deducted from your wallet upon client acceptance.',
+                      style: TextStyle(fontSize: 10, color: Colors.black54, fontStyle: FontStyle.italic),
                     ),
                   ],
                 ),

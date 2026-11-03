@@ -7,6 +7,10 @@ import '../routers/app_routes.dart';
 import '../services/auth_service.dart';
 import '../services/kyc_service.dart';
 import '../services/order_service.dart';
+import '../services/wallet_service.dart';
+import '../services/language_service.dart';
+import '../components/top_up_wallet_modal.dart';
+import '../components/language_selection_dialog.dart';
 import '../theme/app_colors.dart';
 import 'job_details_page.dart';
 import 'my_jobs.dart';
@@ -44,6 +48,8 @@ class _HomePageState extends State<HomePage> {
   final OrderService _orderService = OrderService();
   bool get _isOnline => _orderService.isOnline;
   String _orderFilter = 'All';
+  final WalletService _walletService = WalletService.instance;
+  String _earningsHistoryFilter = 'All';
 
   List<CustomerOrder> get _orders => _orderService.orders;
 
@@ -52,6 +58,8 @@ class _HomePageState extends State<HomePage> {
     super.initState();
     KycService().addListener(_onServiceChange);
     OrderService().addListener(_onServiceChange);
+    WalletService.instance.addListener(_onServiceChange);
+    LanguageService.instance.addListener(_onServiceChange);
     OrderService().fetchOrders();
     KycService().fetchKycProfile();
   }
@@ -60,6 +68,8 @@ class _HomePageState extends State<HomePage> {
   void dispose() {
     KycService().removeListener(_onServiceChange);
     OrderService().removeListener(_onServiceChange);
+    WalletService.instance.removeListener(_onServiceChange);
+    LanguageService.instance.removeListener(_onServiceChange);
     super.dispose();
   }
 
@@ -556,6 +566,11 @@ class _HomePageState extends State<HomePage> {
               title: Text(_getTitleForIndex(_currentIndex)),
               actions: [
                 IconButton(
+                  icon: const Icon(Icons.language_rounded),
+                  tooltip: 'Change Language / භාෂාව / மொழி',
+                  onPressed: () => LanguageSelectionModal.show(context),
+                ),
+                IconButton(
                   icon: const Icon(Icons.verified_user_outlined),
                   tooltip: 'KYC Verification',
                   onPressed: () {
@@ -618,13 +633,13 @@ class _HomePageState extends State<HomePage> {
   String _getTitleForIndex(int index) {
     switch (index) {
       case 1:
-        return 'All Requests';
+        return LanguageService.tr('nav_requests');
       case 2:
-        return 'My Jobs';
+        return LanguageService.tr('nav_jobs');
       case 3:
-        return 'Earnings';
+        return LanguageService.tr('nav_earnings');
       case 4:
-        return 'Provider Profile';
+        return LanguageService.tr('nav_profile');
       case 0:
       default:
         return widget.title;
@@ -774,6 +789,42 @@ class _HomePageState extends State<HomePage> {
                       ),
                     ),
                     const SizedBox(width: 8),
+                    GestureDetector(
+                      onTap: () => LanguageSelectionModal.show(context),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.18),
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.3),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.language_rounded,
+                              color: Colors.white,
+                              size: 14,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              LanguageService.instance.currentLanguage.label,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
                     GestureDetector(
                       onTap: () {
                         setState(() {
@@ -2083,8 +2134,9 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  // Tab 3: Earnings Tab
+  // Tab 3: Earnings & Provider Wallet Tab
   Widget _buildEarningsTab(ThemeData theme) {
+    final wallet = _walletService;
     final completedOrders =
         _orders.where((o) => o.status == OrderStatus.completed).toList();
     final pendingPayout = completedOrders.fold(
@@ -2096,12 +2148,194 @@ class _HomePageState extends State<HomePage> {
       (sum, o) => sum + o.numericAmount,
     );
 
+    final walletTxns = wallet.transactions;
+
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Total Balance Card
+          // ── 1. Provider Money Wallet Card (Deposit & Platform Fees) ──
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(22),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [Color(0xFF0B2B26), Color(0xFF163832)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: AppColors.softSage.withValues(alpha: 0.3)),
+              boxShadow: [
+                BoxShadow(
+                  color: AppColors.darkForest.withValues(alpha: 0.28),
+                  blurRadius: 14,
+                  offset: const Offset(0, 6),
+                ),
+              ],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: AppColors.lightMint.withValues(alpha: 0.15),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.account_balance_wallet_rounded,
+                            color: AppColors.lightMint,
+                            size: 18,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Text(
+                          LanguageService.tr('provider_wallet'),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 0.2,
+                          ),
+                        ),
+                      ],
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF10B981).withValues(alpha: 0.22),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.4)),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.check_circle_rounded, color: Color(0xFF34D399), size: 12),
+                          const SizedBox(width: 4),
+                          Text(
+                            LanguageService.tr('active_deposit'),
+                            style: const TextStyle(color: Color(0xFF34D399), fontSize: 10, fontWeight: FontWeight.bold),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    const Text(
+                      'LKR ',
+                      style: TextStyle(
+                        color: AppColors.lightMint,
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    Text(
+                      wallet.formattedWalletBalance,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 34,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: -0.5,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  LanguageService.tr('wallet_desc'),
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: 0.75),
+                    fontSize: 11,
+                    height: 1.35,
+                  ),
+                ),
+                const SizedBox(height: 18),
+                SizedBox(
+                  width: double.infinity,
+                  height: 48,
+                  child: ElevatedButton.icon(
+                    onPressed: () => TopUpWalletModal.show(context),
+                    icon: const Icon(Icons.add_circle_outline_rounded, size: 18),
+                    label: Text(
+                      LanguageService.tr('top_up_wallet'),
+                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.lightMint,
+                      foregroundColor: AppColors.deepEvergreen,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 14),
+
+          // ── Quick Deposit Channels (eZ Cash, Reload, Bank Card, Slip) ──
+          Row(
+            children: [
+              Expanded(
+                child: _buildQuickTopUpChannel(
+                  title: 'eZ Cash',
+                  subtitle: 'Instant Dialog',
+                  icon: Icons.flash_on_rounded,
+                  color: const Color(0xFFF59E0B),
+                  onTap: () => TopUpWalletModal.show(context, initialMethod: 'ezCash'),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _buildQuickTopUpChannel(
+                  title: 'Reload',
+                  subtitle: 'Carrier SIM',
+                  icon: Icons.phone_android_rounded,
+                  color: const Color(0xFF0284C7),
+                  onTap: () => TopUpWalletModal.show(context, initialMethod: 'reload'),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _buildQuickTopUpChannel(
+                  title: 'Bank Card',
+                  subtitle: 'Visa / MC',
+                  icon: Icons.credit_card_rounded,
+                  color: const Color(0xFF10B981),
+                  onTap: () => TopUpWalletModal.show(context, initialMethod: 'card'),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _buildQuickTopUpChannel(
+                  title: 'Bank Slip',
+                  subtitle: 'CEFT / Slip',
+                  icon: Icons.account_balance_rounded,
+                  color: const Color(0xFF6366F1),
+                  onTap: () => TopUpWalletModal.show(context, initialMethod: 'bank'),
+                ),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 22),
+
+          // ── 2. Available for Payout (Job Earnings Section) ──────────────
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(22),
@@ -2148,7 +2382,7 @@ class _HomePageState extends State<HomePage> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  '\$${(pendingPayout > 0 ? pendingPayout : 1278.0).toStringAsFixed(2)}',
+                  'LKR ${(pendingPayout > 0 ? pendingPayout : 1278.0).toStringAsFixed(2)}',
                   style: const TextStyle(
                     color: Colors.white,
                     fontSize: 34,
@@ -2172,7 +2406,7 @@ class _HomePageState extends State<HomePage> {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          '\$${(totalRevenue > 0 ? totalRevenue : 1420.0).toStringAsFixed(2)}',
+                          'LKR ${(totalRevenue > 0 ? totalRevenue : 1420.0).toStringAsFixed(2)}',
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 16,
@@ -2202,17 +2436,7 @@ class _HomePageState extends State<HomePage> {
                           fontSize: 12,
                         ),
                       ),
-                      onPressed: () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text(
-                              'Payout request submitted! Funds will transfer to Commercial Bank within 24 hours.',
-                            ),
-                            backgroundColor: AppColors.primaryGreen,
-                            behavior: SnackBarBehavior.floating,
-                          ),
-                        );
-                      },
+                      onPressed: () => _showRequestPayoutModal(context, pendingPayout > 0 ? pendingPayout : 1278.0),
                     ),
                   ],
                 ),
@@ -2272,7 +2496,7 @@ class _HomePageState extends State<HomePage> {
                       ),
                       const SizedBox(height: 6),
                       const Text(
-                        '0% (Promo tier)',
+                        '10% per job',
                         style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF3B82F6)),
                       ),
                     ],
@@ -2281,136 +2505,523 @@ class _HomePageState extends State<HomePage> {
               ),
             ],
           ),
-          const SizedBox(height: 22),
+          const SizedBox(height: 24),
 
+          // ── 3. Combined Activity & Payout History ────────────────────────
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Recent Earnings & Payout History',
+                'Wallet & Payment History',
                 style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.bold,
                   color: AppColors.darkForest,
                 ),
               ),
               Text(
-                '${completedOrders.length} records',
+                '${walletTxns.length + completedOrders.length} records',
                 style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
               ),
             ],
           ),
           const SizedBox(height: 12),
-          if (completedOrders.isEmpty)
+
+          // History Filter Chips
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                _buildHistoryFilterChip('All Records', 'All'),
+                const SizedBox(width: 8),
+                _buildHistoryFilterChip('Wallet Top-Ups', 'Wallet'),
+                const SizedBox(width: 8),
+                _buildHistoryFilterChip('Job Earnings', 'Orders'),
+                const SizedBox(width: 8),
+                _buildHistoryFilterChip('Payouts', 'Payouts'),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+
+          // History Items
+          if (_earningsHistoryFilter == 'Orders') ...[
+            _buildOrdersHistoryList(completedOrders),
+          ] else if (_earningsHistoryFilter == 'Wallet') ...[
+            _buildWalletTxnsList(walletTxns.where((t) => t.type == WalletTxnType.topUp).toList()),
+          ] else if (_earningsHistoryFilter == 'Payouts') ...[
+            _buildWalletTxnsList(walletTxns.where((t) => t.type == WalletTxnType.payout).toList()),
+          ] else ...[
+            // All Activity: Combined List
+            _buildCombinedHistoryList(walletTxns, completedOrders),
+          ],
+          const SizedBox(height: 24),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildQuickTopUpChannel({
+    required String title,
+    required String subtitle,
+    required IconData icon,
+    required Color color,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: Colors.grey.shade200),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.02),
+              blurRadius: 6,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Column(
+          children: [
             Container(
-              padding: const EdgeInsets.all(24),
-              width: double.infinity,
+              padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.grey.shade200),
+                color: color.withValues(alpha: 0.12),
+                shape: BoxShape.circle,
               ),
-              child: Column(
-                children: const [
-                  Icon(Icons.receipt_long_outlined, size: 36, color: Colors.grey),
-                  SizedBox(height: 8),
-                  Text('No completed order payouts yet.', style: TextStyle(color: Colors.grey)),
+              child: Icon(icon, color: color, size: 20),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+                color: AppColors.darkForest,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              subtitle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 10,
+                color: Colors.grey.shade600,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHistoryFilterChip(String label, String value) {
+    final isSelected = _earningsHistoryFilter == value;
+    return ChoiceChip(
+      label: Text(
+        label,
+        style: TextStyle(
+          fontSize: 12,
+          fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+          color: isSelected ? Colors.white : AppColors.darkForest,
+        ),
+      ),
+      selected: isSelected,
+      selectedColor: AppColors.primaryGreen,
+      backgroundColor: Colors.white,
+      side: BorderSide(
+        color: isSelected ? AppColors.primaryGreen : Colors.grey.shade300,
+      ),
+      onSelected: (_) => setState(() => _earningsHistoryFilter = value),
+    );
+  }
+
+  Widget _buildWalletTxnsList(List<WalletTransaction> txns) {
+    if (txns.isEmpty) {
+      return Container(
+        padding: const EdgeInsets.all(24),
+        width: double.infinity,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: Colors.grey.shade200),
+        ),
+        child: const Column(
+          children: [
+            Icon(Icons.account_balance_wallet_outlined, size: 36, color: Colors.grey),
+            SizedBox(height: 8),
+            Text('No transactions found in this category.', style: TextStyle(color: Colors.grey)),
+          ],
+        ),
+      );
+    }
+
+    return ListView.separated(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      itemCount: txns.length,
+      separatorBuilder: (_, _) => const SizedBox(height: 10),
+      itemBuilder: (context, index) {
+        final txn = txns[index];
+        return Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: Colors.grey.shade200),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.02),
+                blurRadius: 4,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: txn.color.withValues(alpha: 0.12),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(txn.icon, color: txn.color, size: 20),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      txn.title,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 13,
+                        color: AppColors.darkForest,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${txn.method} • ${txn.dateTime}',
+                      style: TextStyle(
+                        color: Colors.grey.shade600,
+                        fontSize: 11,
+                      ),
+                    ),
+                    if (txn.referenceNumber != null) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        'Ref: ${txn.referenceNumber}',
+                        style: const TextStyle(
+                          fontSize: 10,
+                          fontFamily: 'monospace',
+                          color: Colors.grey,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    '${txn.isCredit ? '+' : '-'} LKR ${txn.amount.toStringAsFixed(0)}',
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 15,
+                      color: txn.isCredit ? const Color(0xFF10B981) : const Color(0xFFEF4444),
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: txn.status == 'Completed'
+                          ? const Color(0xFFD1FAE5)
+                          : const Color(0xFFFEF3C7),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Text(
+                      txn.status,
+                      style: TextStyle(
+                        fontSize: 9,
+                        fontWeight: FontWeight.bold,
+                        color: txn.status == 'Completed'
+                            ? const Color(0xFF065F46)
+                            : const Color(0xFF92400E),
+                      ),
+                    ),
+                  ),
                 ],
               ),
-            )
-          else
-            ListView.separated(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: completedOrders.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 10),
-              itemBuilder: (context, index) {
-                final order = completedOrders[index];
-                return InkWell(
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => JobDetailsPage(order: order),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildOrdersHistoryList(List<CustomerOrder> orders) {
+    if (orders.isEmpty) {
+      return Container(
+        padding: const EdgeInsets.all(24),
+        width: double.infinity,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: Colors.grey.shade200),
+        ),
+        child: const Column(
+          children: [
+            Icon(Icons.receipt_long_outlined, size: 36, color: Colors.grey),
+            SizedBox(height: 8),
+            Text('No completed order payouts yet.', style: TextStyle(color: Colors.grey)),
+          ],
+        ),
+      );
+    }
+
+    return ListView.separated(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      itemCount: orders.length,
+      separatorBuilder: (_, _) => const SizedBox(height: 10),
+      itemBuilder: (context, index) {
+        final order = orders[index];
+        return InkWell(
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => JobDetailsPage(order: order),
+              ),
+            );
+          },
+          borderRadius: BorderRadius.circular(14),
+          child: Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: Colors.grey.shade200),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.02),
+                  blurRadius: 4,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: const BoxDecoration(
+                    color: AppColors.lightMint,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.check_circle_rounded,
+                    color: AppColors.primaryGreen,
+                    size: 20,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        order.serviceType,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 14,
+                          color: AppColors.darkForest,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${order.clientName} • ${order.time}',
+                        style: TextStyle(
+                          color: Colors.grey.shade600,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      order.amount,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16,
+                        color: AppColors.primaryGreen,
+                      ),
+                    ),
+                    const Text(
+                      'Paid via Card',
+                      style: TextStyle(fontSize: 10, color: Color(0xFF10B981), fontWeight: FontWeight.bold),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildCombinedHistoryList(
+    List<WalletTransaction> walletTxns,
+    List<CustomerOrder> completedOrders,
+  ) {
+    return Column(
+      children: [
+        _buildWalletTxnsList(walletTxns),
+        if (completedOrders.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          _buildOrdersHistoryList(completedOrders),
+        ],
+      ],
+    );
+  }
+
+  void _showRequestPayoutModal(BuildContext context, double maxAmount) {
+    final payoutCtrl = TextEditingController(text: maxAmount.toStringAsFixed(0));
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
+        child: Container(
+          padding: const EdgeInsets.all(22),
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade300,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              const Text(
+                'Request Payout to Bank',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.darkForest,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Available earnings: LKR ${maxAmount.toStringAsFixed(2)}',
+                style: const TextStyle(fontSize: 12, color: Colors.grey),
+              ),
+              const SizedBox(height: 18),
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: AppColors.lightMint.withValues(alpha: 0.5),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: AppColors.softSage.withValues(alpha: 0.4)),
+                ),
+                child: const Row(
+                  children: [
+                    Icon(Icons.account_balance_rounded, color: AppColors.deepEvergreen, size: 24),
+                    SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Commercial Bank of Ceylon',
+                            style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.deepEvergreen),
+                          ),
+                          Text(
+                            'A/C: •••• 9102 • Kasun Bandara',
+                            style: TextStyle(fontSize: 11, color: Colors.black54),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Icon(Icons.verified_rounded, color: Color(0xFF10B981), size: 18),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              const Text(
+                'Payout Amount (LKR)',
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.darkForest),
+              ),
+              const SizedBox(height: 6),
+              TextField(
+                controller: payoutCtrl,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(
+                  prefixText: 'LKR  ',
+                  filled: true,
+                  fillColor: Colors.grey.shade50,
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+              ),
+              const SizedBox(height: 20),
+              SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: ElevatedButton(
+                  onPressed: () {
+                    final amt = double.tryParse(payoutCtrl.text.trim()) ?? 0;
+                    if (amt <= 0) return;
+                    _walletService.requestPayout(
+                      amount: amt,
+                      bankName: 'Commercial Bank of Ceylon',
+                      accountNumber: '•••• 9102',
+                    );
+                    Navigator.pop(ctx);
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          'Payout request of LKR ${amt.toStringAsFixed(2)} submitted! Funds will transfer within 24 hours.',
+                        ),
+                        backgroundColor: AppColors.primaryGreen,
+                        behavior: SnackBarBehavior.floating,
                       ),
                     );
                   },
-                  borderRadius: BorderRadius.circular(14),
-                  child: Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: Colors.grey.shade200),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.02),
-                          blurRadius: 4,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(10),
-                          decoration: BoxDecoration(
-                            color: AppColors.lightMint,
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(
-                            Icons.check_circle_rounded,
-                            color: AppColors.primaryGreen,
-                            size: 20,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                order.serviceType,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 14,
-                                  color: AppColors.darkForest,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                '${order.clientName} • ${order.time}',
-                                style: TextStyle(
-                                  color: Colors.grey.shade600,
-                                  fontSize: 12,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            Text(
-                              order.amount,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 16,
-                                color: AppColors.primaryGreen,
-                              ),
-                            ),
-                            const Text(
-                              'Paid via Card',
-                              style: TextStyle(fontSize: 10, color: Color(0xFF10B981), fontWeight: FontWeight.bold),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primaryGreen,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),
-                );
-              },
-            ),
-        ],
+                  child: const Text('Confirm & Transfer Funds', style: TextStyle(fontWeight: FontWeight.bold)),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

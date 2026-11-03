@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Sidebar from './components/Sidebar';
 import Header from './components/Header';
 import TopUpModal from './components/TopUpModal';
 import ProviderModal from './components/ProviderModal';
 import PostDetailModal from './components/PostDetailModal';
+import { AdminApi } from './services/api';
 
 // Views
 import DashboardView from './views/DashboardView';
@@ -55,17 +56,55 @@ export default function App() {
   const [activeProviderModal, setActiveProviderModal] = useState(null);
   const [activePostModal, setActivePostModal] = useState(null);
 
+  const [isRefreshing, setIsRefreshing] = useState(false);
+
   // Derived counts for alerts & sidebar badges
   const pendingTopupsCount = topUpRequests.filter((r) => r.status === 'Pending').length;
   const activeSosCount = sosAlerts.filter((s) => s.status === 'Active Emergency').length;
   const pendingVerificationsCount = providers.filter((p) => p.verificationStatus === 'Pending Verification').length;
 
+  // Sync with live FastAPI backend on mount & on demand
+  const fetchBackendData = async () => {
+    setIsRefreshing(true);
+    try {
+      const [liveStats, liveTopups, liveProviders, liveSos, liveCustomers, livePosts, liveBookings] =
+        await Promise.all([
+          AdminApi.getDashboardStats(),
+          AdminApi.getTopUpRequests(),
+          AdminApi.getProviders(),
+          AdminApi.getSosIncidents(),
+          AdminApi.getCustomers(),
+          AdminApi.getPosts(),
+          AdminApi.getBookings(),
+        ]);
+
+      if (liveStats) setStats((prev) => ({ ...prev, ...liveStats }));
+      if (liveTopups && liveTopups.length > 0) setTopUpRequests(liveTopups);
+      if (liveProviders && liveProviders.length > 0) setProviders(liveProviders);
+      if (liveSos && liveSos.length > 0) setSosAlerts(liveSos);
+      if (liveCustomers && liveCustomers.length > 0) setCustomers(liveCustomers);
+      if (livePosts && livePosts.length > 0) setCustomerPosts(livePosts);
+      if (liveBookings && liveBookings.length > 0) setBookings(liveBookings);
+    } catch (e) {
+      console.warn('Backend sync error:', e);
+    } finally {
+      setIsRefreshing(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchBackendData();
+  }, []);
+
   // ─────────────────────────────────────────────────────────────────────────
   //  Wallet Top-Up Approvals Workflow (User's primary feature request)
   // ─────────────────────────────────────────────────────────────────────────
-  const handleApproveTopUp = (requestId) => {
+  const handleApproveTopUp = async (requestId) => {
     const req = topUpRequests.find((r) => r.id === requestId);
     if (!req) return;
+
+    // Send approve request to live backend
+    await AdminApi.approveTopUp(requestId, 'Approved via Admin Dashboard');
 
     // 1. Update Top-up request record
     const updatedRequests = topUpRequests.map((r) => {
@@ -103,9 +142,12 @@ export default function App() {
     alert(`✓ Approved! LKR ${req.amount.toLocaleString()} has been credited to ${req.providerName}'s in-app wallet balance.`);
   };
 
-  const handleRejectTopUp = (requestId, reason) => {
+  const handleRejectTopUp = async (requestId, reason) => {
     const req = topUpRequests.find((r) => r.id === requestId);
     if (!req) return;
+
+    // Send reject request to live backend
+    await AdminApi.rejectTopUp(requestId, reason);
 
     const updatedRequests = topUpRequests.map((r) => {
       if (r.id === requestId) {
@@ -171,7 +213,8 @@ export default function App() {
   // ─────────────────────────────────────────────────────────────────────────
   //  Provider Verification Handlers
   // ─────────────────────────────────────────────────────────────────────────
-  const handleVerifyProvider = (providerId) => {
+  const handleVerifyProvider = async (providerId) => {
+    await AdminApi.verifyProvider(providerId, 'Verified');
     setProviders((prev) =>
       prev.map((p) => (p.id === providerId ? { ...p, verificationStatus: 'Verified' } : p))
     );
@@ -183,7 +226,8 @@ export default function App() {
     alert('✓ Provider successfully verified! Profile is now visible to customers in Sri Lanka.');
   };
 
-  const handleSuspendProvider = (providerId, reason) => {
+  const handleSuspendProvider = async (providerId, reason) => {
+    await AdminApi.verifyProvider(providerId, 'Suspended');
     setProviders((prev) =>
       prev.map((p) =>
         p.id === providerId
@@ -194,7 +238,8 @@ export default function App() {
     alert('Provider account has been suspended.');
   };
 
-  const handleReactivateProvider = (providerId) => {
+  const handleReactivateProvider = async (providerId) => {
+    await AdminApi.verifyProvider(providerId, 'Verified');
     setProviders((prev) =>
       prev.map((p) =>
         p.id === providerId
@@ -208,7 +253,8 @@ export default function App() {
   // ─────────────────────────────────────────────────────────────────────────
   //  Customer Service Posts & Moderation
   // ─────────────────────────────────────────────────────────────────────────
-  const handleDeletePost = (postId) => {
+  const handleDeletePost = async (postId) => {
+    await AdminApi.deletePost(postId);
     setCustomerPosts((prev) => prev.filter((p) => p.id !== postId));
     setStats((prev) => ({
       ...prev,
@@ -231,7 +277,8 @@ export default function App() {
   // ─────────────────────────────────────────────────────────────────────────
   //  Escrow & Bookings Handlers
   // ─────────────────────────────────────────────────────────────────────────
-  const handleReleaseEscrow = (bookingId) => {
+  const handleReleaseEscrow = async (bookingId) => {
+    await AdminApi.releaseEscrow(bookingId);
     setBookings((prev) =>
       prev.map((b) =>
         b.id === bookingId ? { ...b, escrowStatus: 'Released to Provider', bookingStatus: 'Completed' } : b
@@ -256,7 +303,8 @@ export default function App() {
   // ─────────────────────────────────────────────────────────────────────────
   //  In-App SOS Emergency Handlers
   // ─────────────────────────────────────────────────────────────────────────
-  const handleResolveSos = (alertId) => {
+  const handleResolveSos = async (alertId) => {
+    await AdminApi.resolveSos(alertId);
     setSosAlerts((prev) =>
       prev.map((s) => (s.id === alertId ? { ...s, status: 'Resolved' } : s))
     );
@@ -277,7 +325,8 @@ export default function App() {
   // ─────────────────────────────────────────────────────────────────────────
   //  Complaints & Disputes
   // ─────────────────────────────────────────────────────────────────────────
-  const handleResolveComplaint = (complaintId, note) => {
+  const handleResolveComplaint = async (complaintId, note) => {
+    await AdminApi.resolveComplaint(complaintId, note);
     setComplaints((prev) =>
       prev.map((c) => (c.id === complaintId ? { ...c, status: 'Resolved', resolutionNote: note } : c))
     );
@@ -306,6 +355,8 @@ export default function App() {
           activeSosCount={activeSosCount}
           pendingTopupsCount={pendingTopupsCount}
           pendingVerificationsCount={pendingVerificationsCount}
+          onRefresh={fetchBackendData}
+          isRefreshing={isRefreshing}
         />
 
         {/* Dynamic View Body */}

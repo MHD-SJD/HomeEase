@@ -7,7 +7,8 @@ import {
   ShieldAlert,
   Wallet,
   Sparkles,
-  ChevronDown
+  ChevronDown,
+  RefreshCw,
 } from 'lucide-react';
 
 export default function Header({
@@ -18,6 +19,8 @@ export default function Header({
   activeSosCount,
   pendingTopupsCount,
   pendingVerificationsCount,
+  onRefresh,
+  isRefreshing,
 }) {
   const [timeString, setTimeString] = useState('');
 
@@ -121,6 +124,17 @@ export default function Header({
             <span>{pendingTopupsCount} Top-ups Pending</span>
           </button>
         )}
+
+        {/* Live Refresh Button */}
+        <button
+          onClick={onRefresh}
+          disabled={isRefreshing}
+          className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 text-xs font-semibold transition cursor-pointer"
+          title="Sync with Live Database"
+        >
+          <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin text-[#2D6A4F]' : 'text-slate-600'}`} />
+          <span>{isRefreshing ? 'Syncing...' : 'Sync Live'}</span>
+        </button>
 
         {/* Notification Bell */}
         <button

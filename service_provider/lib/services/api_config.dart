@@ -2,12 +2,12 @@
 /// Change [baseUrl] to your backend server address when connecting to the live API.
 class ApiConfig {
   /// Base URL of the backend REST API.
-  /// - Android Emulator: 'http://10.0.2.2:5000/api'
-  /// - iOS Simulator / Web / Desktop: 'http://localhost:5000/api'
+  /// - Android Emulator: 'http://10.0.2.2:8000/api'
+  /// - iOS Simulator / Web / Desktop: 'http://localhost:8000/api'
   /// - Production: 'https://your-domain.com/api'
   static const String baseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'http://localhost:5000/api',
+    defaultValue: 'http://localhost:8000/api',
   );
 
   /// Request timeout duration.
