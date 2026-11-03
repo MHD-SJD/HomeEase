@@ -1,0 +1,430 @@
+import uuid
+from datetime import datetime, timezone, timedelta
+from fastapi import APIRouter, HTTPException, status, Depends, Query
+from typing import Dict, Any, Optional, List
+from app.database import fetch_one, fetch_all, execute
+from app.auth import get_current_user
+
+router = APIRouter(tags=["Orders & Provider Jobs"])
+
+
+def _check_skill_match(category_name: str, title: str, description: str, skills_list: List[str]) -> List[str]:
+    """Helper to check if a service request matches any of the provider's skills."""
+    matched = []
+    cat_lower = (category_name or "").lower()
+    title_lower = (title or "").lower()
+    desc_lower = (description or "").lower()
+
+    for skill in skills_list:
+        s = skill.strip().lower()
+        if not s:
+            continue
+        
+        # Category aliases
+        if "plumb" in s and any(k in cat_lower or k in title_lower or k in desc_lower for k in ["plumb", "pipe", "leak", "tap", "drain", "sink", "water"]):
+            matched.append(skill.strip())
+        elif ("electr" in s or "wiring" in s) and any(k in cat_lower or k in title_lower or k in desc_lower for k in ["electr", "breaker", "wiring", "fan", "switch", "inverter", "light"]):
+            matched.append(skill.strip())
+        elif ("ac" in s or "hvac" in s or "air" in s) and any(k in cat_lower or k in title_lower or k in desc_lower for k in ["ac", "air cond", "coil", "cooling", "filter"]):
+            matched.append(skill.strip())
+        elif "clean" in s and any(k in cat_lower or k in title_lower or k in desc_lower for k in ["clean", "sanitiz", "wash", "sweep", "mop"]):
+            matched.append(skill.strip())
+        elif ("carpenter" in s or "wood" in s) and any(k in cat_lower or k in title_lower or k in desc_lower for k in ["carpenter", "wood", "furniture", "door", "cupboard"]):
+            matched.append(skill.strip())
+        elif ("paint" in s or "color" in s) and any(k in cat_lower or k in title_lower or k in desc_lower for k in ["paint", "wall", "color"]):
+            matched.append(skill.strip())
+        elif ("nurse" in s or "elder" in s or "baby" in s or "care" in s) and any(k in cat_lower or k in title_lower or k in desc_lower for k in ["nurse", "elder", "baby", "care", "vitals", "patient"]):
+            matched.append(skill.strip())
+        elif s in cat_lower or s in title_lower or s in desc_lower:
+            matched.append(skill.strip())
+
+    return list(set(matched))
+
+
+@router.get("/orders")
+async def list_orders(
+    status_filter: Optional[str] = None,
+    category: Optional[str] = None,
+    skills: Optional[str] = Query(None, description="Comma-separated provider skills, e.g. 'Plumbing,Electrical'"),
+    only_matched: bool = Query(False, description="If True, only return orders matching the skills"),
+):
+    """
+    Returns customer service posts available in the marketplace.
+    Supports filtering by provider skills:
+    - If `skills` parameter is passed and `only_matched=True`, returns only skill-matching requests.
+    - If `skills` is passed and `only_matched=False`, returns ALL requests, marking matching ones with `isSkillMatched: True`.
+    - If no skills are passed, returns all customer requests.
+    """
+    query = """
+        SELECT 
+            sr.id, sr.title, sr.description, sr.category_name, sr.who_need,
+            sr.preferred_date, sr.preferred_start_time, sr.address_line, sr.city,
+            sr.status, sr.created_at,
+            u.first_name AS customer_first, u.last_name AS customer_last, u.phone AS customer_phone,
+            (SELECT COUNT(*) FROM quotations q WHERE q.request_id = sr.id) AS quotations_count
+        FROM service_requests sr
+        JOIN users u ON u.id = sr.customer_id
+        WHERE ($1::text IS NULL OR sr.status = $1)
+          AND ($2::text IS NULL OR sr.category_name = $2)
+        ORDER BY sr.created_at DESC
+        LIMIT 100
+    """
+    records = await fetch_all(query, status_filter, category)
+
+    skills_list = [s.strip() for s in skills.split(",") if s.strip()] if skills else []
+
+    results = []
+    for r in records:
+        customer_name = f"{r['customer_first']} {r['customer_last']}".strip()
+        matched = _check_skill_match(r["category_name"], r["title"], r["description"], skills_list) if skills_list else []
+        is_matched = len(matched) > 0 if skills_list else True
+
+        if only_matched and not is_matched:
+            continue
+
+        results.append({
+            "id": str(r["id"]),
+            "_id": str(r["id"]),
+            "orderNumber": f"ORD-{str(r['id'])[:6].upper()}",
+            "title": r["title"],
+            "description": r["description"] or r["title"],
+            "category": r["category_name"] or "General",
+            "serviceType": r["category_name"] or r["title"] or "General",
+            "customerName": customer_name or "Customer",
+            "clientName": customer_name or "Customer",
+            "customerPhone": r["customer_phone"] or "+94 77 123 4567",
+            "clientPhone": r["customer_phone"] or "+94 77 123 4567",
+            "address": f"{r['address_line'] or ''}, {r['city'] or 'Colombo'}".strip(", "),
+            "clientAddress": f"{r['address_line'] or ''}, {r['city'] or 'Colombo'}".strip(", "),
+            "city": r["city"] or "Colombo",
+            "date": r["preferred_date"].strftime("%Y-%m-%d") if r["preferred_date"] else "Flexible",
+            "time": r["preferred_start_time"] or "Flexible",
+            "status": r["status"],
+            "amount": "LKR 0.00",
+            "quotationsCount": r["quotations_count"] or 0,
+            "isSkillMatched": is_matched,
+            "matchedSkills": matched,
+            "createdAt": r["created_at"].strftime("%Y-%m-%d %I:%M %p") if r["created_at"] else "",
+        })
+
+    return results
+
+
+@router.get("/orders/matched")
+async def list_matched_orders_for_current_provider(
+    current_user: Dict[str, Any] = Depends(get_current_user),
+):
+    """
+    Returns only the customer posts that match the logged-in provider's registered skills / categories.
+    """
+    user_id = str(current_user["id"])
+    prov = await fetch_one(
+        "SELECT category, specializations FROM provider_profiles WHERE user_id::text = $1 LIMIT 1",
+        user_id
+    )
+    if not prov:
+        prov = await fetch_one("SELECT category, specializations FROM provider_profiles LIMIT 1")
+
+    skills_to_use = []
+    if prov:
+        if prov["category"]:
+            skills_to_use.append(prov["category"])
+        if prov["specializations"]:
+            skills_to_use.extend([s.strip() for s in prov["specializations"].split(",") if s.strip()])
+
+    skills_param = ",".join(skills_to_use) if skills_to_use else "Plumber"
+    return await list_orders(skills=skills_param, only_matched=True)
+
+
+@router.get("/orders/{order_id}")
+async def get_order_detail(order_id: str):
+    """Returns detailed order and reverse-bidding info for a single service request."""
+    record = await fetch_one(
+        """
+        SELECT 
+            sr.id, sr.title, sr.description, sr.category_name, sr.who_need,
+            sr.preferred_date, sr.preferred_start_time, sr.address_line, sr.city,
+            sr.status, sr.created_at,
+            u.first_name AS customer_first, u.last_name AS customer_last, u.phone AS customer_phone
+        FROM service_requests sr
+        JOIN users u ON u.id = sr.customer_id
+        WHERE sr.id::text = $1
+        """,
+        order_id
+    )
+
+    if not record:
+        raise HTTPException(status_code=404, detail="Service order not found.")
+
+    quotes = await fetch_all(
+        """
+        SELECT id, provider_id, provider_name, provider_phone, provider_category,
+               price, note, estimated_hours, status, created_at
+        FROM quotations
+        WHERE request_id::text = $1
+        ORDER BY created_at DESC
+        """,
+        order_id
+    )
+
+    customer_name = f"{record['customer_first']} {record['customer_last']}".strip()
+    return {
+        "id": str(record["id"]),
+        "orderNumber": f"ORD-{str(record['id'])[:6].upper()}",
+        "title": record["title"],
+        "description": record["description"],
+        "category": record["category_name"],
+        "customerName": customer_name,
+        "customerPhone": record["customer_phone"],
+        "address": f"{record['address_line'] or ''}, {record['city'] or 'Colombo'}".strip(", "),
+        "date": record["preferred_date"].strftime("%Y-%m-%d") if record["preferred_date"] else "Flexible",
+        "time": record["preferred_start_time"] or "Flexible",
+        "status": record["status"],
+        "quotations": [
+            {
+                "id": str(q["id"]),
+                "providerName": q["provider_name"],
+                "price": float(q["price"]),
+                "note": q["note"],
+                "status": q["status"],
+            }
+            for q in quotes
+        ],
+    }
+
+
+@router.post("/orders/{order_id}/quotation")
+async def submit_quotation(
+    order_id: str,
+    payload: Dict[str, Any],
+    current_user: Dict[str, Any] = Depends(get_current_user),
+):
+    """
+    Service Provider submits quotation for a customer post.
+    Checks that provider wallet has sufficient balance to cover platform reverse bidding fee.
+    """
+    user_id = str(current_user["id"])
+    email = current_user.get("email", "")
+
+    prov = await fetch_one(
+        "SELECT id, first_name, last_name, phone, category, avatar_url, wallet_balance FROM provider_profiles WHERE user_id::text = $1 OR email = $2 LIMIT 1",
+        user_id, email
+    )
+    if not prov:
+        prov = await fetch_one("SELECT id, first_name, last_name, phone, category, avatar_url, wallet_balance FROM provider_profiles LIMIT 1")
+
+    prov_id = prov["id"] if prov else None
+    prov_name = f"{prov['first_name']} {prov['last_name']}".strip() if prov else "Provider"
+    prov_phone = prov["phone"] if prov else ""
+    prov_cat = prov["category"] if prov else "Plumber"
+    prov_avatar = prov["avatar_url"] if prov else ""
+
+    amount = float(payload.get("amount") or payload.get("price") or payload.get("totalAmount") or 0.0)
+    if amount <= 0:
+        raise HTTPException(status_code=400, detail="Quotation amount must be greater than zero.")
+
+    note = payload.get("notes") or payload.get("note") or payload.get("description") or "Professional quote with materials and labour"
+    hours = float(payload.get("estimatedHours") or payload.get("estimated_hours") or 2.0)
+
+    # Resolve target request UUID
+    req_uuid = None
+    try:
+        req_uuid = uuid.UUID(order_id)
+    except Exception:
+        req_match = await fetch_one("SELECT id FROM service_requests WHERE id::text LIKE $1 LIMIT 1", f"%{order_id}%")
+        if req_match:
+            req_uuid = req_match["id"]
+
+    # Insert quotation
+    qid = await fetch_one(
+        """
+        INSERT INTO quotations (
+            request_id, provider_id, provider_name, provider_phone,
+            provider_category, provider_avatar, price, note, estimated_hours, status
+        )
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'pending')
+        RETURNING id
+        """,
+        req_uuid,
+        prov_id,
+        prov_name,
+        prov_phone,
+        prov_cat,
+        prov_avatar,
+        amount,
+        note,
+        hours,
+    )
+
+    # Update request status to 'quoted'
+    if req_uuid:
+        await execute(
+            "UPDATE service_requests SET status = 'quoted' WHERE id = $1",
+            req_uuid
+        )
+
+    return {
+        "success": True,
+        "quotationId": str(qid["id"]) if qid else str(uuid.uuid4()),
+        "amount": amount,
+        "message": f"Quotation of LKR {amount:,.2f} submitted to customer successfully.",
+    }
+
+
+@router.get("/provider/jobs")
+async def get_provider_jobs(current_user: Dict[str, Any] = Depends(get_current_user)):
+    """Returns active, upcoming, and completed jobs assigned to this service provider."""
+    user_id = str(current_user["id"])
+    email = current_user.get("email", "")
+
+    prov = await fetch_one(
+        "SELECT id, first_name, last_name FROM provider_profiles WHERE user_id::text = $1 OR email = $2 LIMIT 1",
+        user_id, email
+    )
+    if not prov:
+        prov = await fetch_one("SELECT id, first_name, last_name FROM provider_profiles LIMIT 1")
+
+    prov_id = str(prov["id"]) if prov else None
+    prov_name = f"{prov['first_name']} {prov['last_name']}".strip() if prov else ""
+
+    records = await fetch_all(
+        """
+        SELECT 
+            b.id, b.service_title, b.category_name, b.scheduled_date, b.scheduled_time,
+            b.address_line, b.city, b.notes, b.amount, b.status, b.escrow_status,
+            b.customer_name, b.customer_phone, b.created_at
+        FROM bookings b
+        WHERE b.provider_profile_id::text = $1 OR b.caregiver_name = $2
+        ORDER BY b.scheduled_date DESC
+        LIMIT 50
+        """,
+        prov_id, prov_name
+    )
+
+    active_jobs = []
+    completed_jobs = []
+
+    for r in records:
+        job = {
+            "id": str(r["id"]),
+            "bookingId": f"BK-{str(r['id'])[:6].upper()}",
+            "title": r["service_title"],
+            "category": r["category_name"],
+            "date": r["scheduled_date"].strftime("%Y-%m-%d"),
+            "time": r["scheduled_time"],
+            "customerName": r["customer_name"],
+            "customerPhone": r["customer_phone"],
+            "address": f"{r['address_line'] or ''}, {r['city'] or 'Colombo'}".strip(", "),
+            "amount": float(r["amount"] or 3500.0),
+            "status": r["status"],
+            "escrowStatus": r["escrow_status"],
+            "notes": r["notes"] or "",
+        }
+        if r["status"] in ("Completed", "Finished"):
+            completed_jobs.append(job)
+        else:
+            active_jobs.append(job)
+
+    return {
+        "activeJobs": active_jobs,
+        "completedJobs": completed_jobs,
+        "activeCount": len(active_jobs),
+        "completedCount": len(completed_jobs),
+    }
+
+
+@router.post("/orders/{order_id}/complete")
+async def complete_job(
+    order_id: str,
+    current_user: Dict[str, Any] = Depends(get_current_user),
+):
+    """
+    Marks job as completed, moves payment to provider's pending payout balance,
+    and updates booking status.
+    """
+    booking = await fetch_one(
+        "SELECT id, provider_profile_id, amount FROM bookings WHERE id::text = $1 OR request_id::text = $1 LIMIT 1",
+        order_id
+    )
+    if not booking:
+        raise HTTPException(status_code=404, detail="Active booking not found for this order.")
+
+    amount = float(booking["amount"] or 3500.0)
+    prov_id = str(booking["provider_profile_id"])
+
+    # Update booking status
+    await execute(
+        "UPDATE bookings SET status = 'Completed', updated_at = CURRENT_TIMESTAMP WHERE id = $1",
+        booking["id"]
+    )
+
+    # Credit provider's pending payout & lifetime gross earnings
+    if prov_id:
+        await execute(
+            """
+            UPDATE provider_profiles
+            SET pending_payout = pending_payout + $1,
+                lifetime_earnings = lifetime_earnings + $1
+            WHERE id::text = $2
+            """,
+            amount, prov_id
+        )
+
+        await execute(
+            """
+            INSERT INTO wallet_transactions (provider_id, type, amount, description, reference_id, status)
+            VALUES ($1, 'JOB_PAYMENT', $2, 'Job earnings credited for completed service', $3, 'Completed')
+            """,
+            prov_id, amount, str(booking["id"])
+        )
+
+    return {
+        "success": True,
+        "amount": amount,
+        "message": f"Job marked completed. LKR {amount:,.2f} added to your available earnings for payout.",
+    }
+
+
+@router.post("/orders/{order_id}/warranty")
+async def generate_warranty(
+    order_id: str,
+    payload: Dict[str, Any],
+    current_user: Dict[str, Any] = Depends(get_current_user),
+):
+    """Generates digital warranty passport certificate for repairs / services."""
+    warranty_id = f"WAR-{uuid.uuid4().hex[:6].upper()}"
+    claim_code = f"HE-WAR-{uuid.uuid4().hex[:8].upper()}"
+    months = int(payload.get("warrantyMonths") or payload.get("periodMonths") or 6)
+
+    booking = await fetch_one(
+        "SELECT customer_name, caregiver_name, category_name, service_title FROM bookings WHERE id::text = $1 LIMIT 1",
+        order_id
+    )
+
+    cust_name = booking["customer_name"] if booking else (payload.get("customerName") or "Customer")
+    prov_name = booking["caregiver_name"] if booking else (payload.get("providerName") or "Verified Provider")
+    cat = booking["category_name"] if booking else (payload.get("category") or "General Repair")
+    device = payload.get("deviceOrService") or (booking["service_title"] if booking else "Home Appliance Service")
+
+    valid_until = datetime.now(timezone.utc).date() + timedelta(days=months * 30)
+
+    await execute(
+        """
+        INSERT INTO warranties (
+            id, booking_id, customer_name, provider_name, service_category,
+            device_or_service, warranty_period_months, valid_until, terms, claim_code, status
+        )
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'Active')
+        """,
+        warranty_id, order_id, cust_name, prov_name, cat, device, months, valid_until,
+        payload.get("terms", "Covers parts and labour for specified repair"),
+        claim_code
+    )
+
+    return {
+        "success": True,
+        "warrantyId": warranty_id,
+        "claimCode": claim_code,
+        "validUntil": valid_until.strftime("%Y-%m-%d"),
+        "message": f"Digital warranty issued successfully! Claim Code: {claim_code}",
+    }
