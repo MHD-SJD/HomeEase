@@ -51,6 +51,9 @@ class QuotationResponse(BaseModel):
     request_id: str
     provider_id: Optional[str] = None
     provider_name: str
+    provider_phone: Optional[str] = None
+    provider_category: Optional[str] = None
+    provider_avatar: Optional[str] = None
     price: float
     note: Optional[str] = None
     status: str = "pending"

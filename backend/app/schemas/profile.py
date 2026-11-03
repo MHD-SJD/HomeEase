@@ -1,6 +1,13 @@
 from pydantic import BaseModel
-from typing import Optional
+from typing import Optional, List
 from datetime import datetime
+
+
+class EmergencyContact(BaseModel):
+    id: Optional[str] = None
+    name: str
+    phone: str
+    relationship: Optional[str] = "Family"
 
 
 class ProfileUpdate(BaseModel):
@@ -12,6 +19,7 @@ class ProfileUpdate(BaseModel):
     hometown: Optional[str] = None
     full_address: Optional[str] = None
     avatar_url: Optional[str] = None
+    emergency_contacts: Optional[List[EmergencyContact]] = None
 
 
 class ProfileResponse(BaseModel):
@@ -24,8 +32,13 @@ class ProfileResponse(BaseModel):
     hometown: Optional[str] = None
     full_address: Optional[str] = None
     avatar_url: Optional[str] = None
+    emergency_contacts: Optional[List[EmergencyContact]] = []
     created_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None
+
+
+UserProfileUpdate = ProfileUpdate
+UserProfileResponse = ProfileResponse
 
 
 class ReviewCreate(BaseModel):

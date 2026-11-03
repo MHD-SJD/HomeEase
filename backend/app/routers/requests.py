@@ -361,7 +361,7 @@ async def list_quotations_for_request(
     async with pool.acquire() as conn:
         rows = await conn.fetch(
             """
-            SELECT id, request_id, provider_id, provider_name, price, note, status, created_at
+            SELECT id, request_id, provider_id, provider_name, provider_phone, provider_category, provider_avatar, price, note, status, created_at
             FROM quotations
             WHERE request_id = $1
             ORDER BY price ASC, created_at ASC
@@ -443,15 +443,20 @@ async def accept_quotation(
             scheduled_time = req["preferred_start_time"] or "09:00 AM - 11:00 AM"
             address_line = req["address_line"] or "Colombo, Sri Lanka"
             city = req["city"] or "Colombo"
-            notes = f"Accepted post quotation from {provider_name}. Agreed fee: LKR {quote['price']:,.2f}. Request note: {req['description'] or ''}"
+            quote_price = float(quote["price"])
+            notes = f"Accepted post quotation from {provider_name}. Agreed fee: LKR {quote_price:,.2f}. Request note: {req['description'] or ''}"
+            cust_name = f"{current_user.get('first_name', '')} {current_user.get('last_name', '')}".strip() or "Customer"
+            cust_phone = current_user.get("phone", "+94 77 000 0000")
 
             booking_row = await conn.fetchrow(
                 """
                 INSERT INTO bookings (
                     customer_id, provider_profile_id, caregiver_name, service_title, category_name,
-                    scheduled_date, scheduled_time, address_line, city, notes, status
+                    scheduled_date, scheduled_time, address_line, city, notes, status,
+                    amount, escrow_status, customer_name, customer_phone
                 ) VALUES (
-                    $1, $2, $3, $4, $5, $6, $7, $8, $9, 'Confirmed'
+                    $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'Confirmed',
+                    $11, 'held', $12, $13
                 )
                 RETURNING id
                 """,
@@ -465,7 +470,34 @@ async def accept_quotation(
                 address_line,
                 city,
                 notes,
+                quote_price,
+                cust_name,
+                cust_phone,
             )
+
+            # Deduct platform commission / service fee (12%) from provider wallet balance
+            fee = round(quote_price * 0.12, 2)
+            if quote["provider_id"]:
+                await conn.execute(
+                    """
+                    UPDATE provider_profiles
+                    SET wallet_balance = wallet_balance - $1,
+                        updated_at = CURRENT_TIMESTAMP
+                    WHERE id = $2
+                    """,
+                    fee, quote["provider_id"]
+                )
+                await conn.execute(
+                    """
+                    INSERT INTO wallet_transactions (
+                        provider_id, type, amount, description, reference_id, status
+                    )
+                    VALUES ($1, 'PLATFORM_FEE', $2, 'Platform service fee (12%) deducted upon customer quotation acceptance', $3, 'Completed')
+                    """,
+                    str(quote["provider_id"]),
+                    fee,
+                    str(quotation_id),
+                )
 
             # Notify customer of confirmed booking
             await conn.execute(
@@ -480,10 +512,13 @@ async def accept_quotation(
             )
 
             return {
-                "message": "Quotation accepted successfully. Booking confirmed.",
+                "message": f"Quotation of LKR {quote_price:,.2f} accepted successfully. 12% platform fee (LKR {fee:,.2f}) deducted from provider wallet. Booking confirmed.",
                 "request_id": str(request_id),
                 "quotation_id": str(quotation_id),
                 "booking_id": str(booking_row["id"]),
+                "amount": float(quote_price),
+                "platform_fee": float(fee),
+                "provider_name": provider_name,
             }
 
 

@@ -4,7 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 import logging
 
 from app.config import get_settings
-from app.database import connect_db, close_db, init_schema, seed_data
+from app.database import connect_db, close_db
 from app.routers import (
     auth_router,
     profiles_router,
@@ -12,6 +12,10 @@ from app.routers import (
     requests_router,
     services_router,
     notifications_router,
+    provider_router,
+    orders_router,
+    sos_router,
+    admin_router,
 )
 
 logging.basicConfig(
@@ -25,11 +29,9 @@ settings = get_settings()
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Application lifespan manager to handle DB connect and shutdown."""
-    logger.info("Starting up HomeEase Backend...")
+    logger.info("Starting up HomeEase Unified Backend...")
     try:
         await connect_db()
-        await init_schema()
-        await seed_data()
         logger.info("Database schema and seed data initialized successfully.")
     except Exception as e:
         logger.error(f"Error during startup database initialization: {e}")
@@ -43,35 +45,44 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title=settings.PROJECT_NAME,
+    title="HomeEase Unified Backend Platform",
     version="1.0.0",
-    description="Dedicated FastAPI + PostgreSQL Backend exclusively built for the HomeEase Customer Mobile Application. Provides customer authentication (without age), customer profile management, caregiver discovery & catalog, bookings, service request posts, quotation reviews, and customer notifications.",
+    description="Unified FastAPI + PostgreSQL REST API backend powering all three systems: Customer Mobile Application, Service Provider Mobile Application, and Admin Web Dashboard.",
     lifespan=lifespan,
 )
 
-# CORS Middleware for Flutter Web, iOS, Android (10.0.2.2), and Desktop
+# CORS Middleware for React Admin Web (localhost:5173 / localhost:3000), Flutter Web/Desktop, Android (10.0.2.2)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.CORS_ORIGINS,
+    allow_origins=["*"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# Register routers under /api/v1
-API_V1_PREFIX = "/api/v1"
-app.include_router(auth_router, prefix=API_V1_PREFIX)
-app.include_router(profiles_router, prefix=API_V1_PREFIX)
-app.include_router(bookings_router, prefix=API_V1_PREFIX)
-app.include_router(requests_router, prefix=API_V1_PREFIX)
-app.include_router(services_router, prefix=API_V1_PREFIX)
-app.include_router(notifications_router, prefix=API_V1_PREFIX)
+# Register routers under both /api/v1 (Customer & Admin) and /api (Service Provider)
+for prefix in ["/api/v1", "/api"]:
+    app.include_router(auth_router, prefix=prefix)
+    app.include_router(profiles_router, prefix=prefix)
+    app.include_router(bookings_router, prefix=prefix)
+    app.include_router(requests_router, prefix=prefix)
+    app.include_router(services_router, prefix=prefix)
+    app.include_router(notifications_router, prefix=prefix)
+    app.include_router(provider_router, prefix=prefix)
+    app.include_router(orders_router, prefix=prefix)
+    app.include_router(sos_router, prefix=prefix)
+    app.include_router(admin_router, prefix=prefix)
 
 
 @app.get("/", tags=["Health"])
 async def root():
     return {
-        "app": settings.PROJECT_NAME,
+        "app": "HomeEase Unified Backend Platform",
+        "systems": [
+            "Customer Mobile Application",
+            "Service Provider Mobile Application",
+            "Admin Web Dashboard",
+        ],
         "status": "online",
         "version": "1.0.0",
         "docs_url": "/docs",
@@ -80,8 +91,9 @@ async def root():
 
 @app.get("/health", tags=["Health"])
 async def health_check():
-    """Health check endpoint used by Flutter app and load balancers."""
+    """Health check endpoint used by Flutter apps, Admin Dashboard, and load balancers."""
     return {
         "status": "healthy",
         "database": "connected",
+        "service": "HomeEase Unified Backend",
     }

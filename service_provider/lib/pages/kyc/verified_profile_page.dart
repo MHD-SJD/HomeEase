@@ -1,0 +1,426 @@
+import 'package:flutter/material.dart';
+import '../../models/kyc_model.dart';
+import '../../services/kyc_service.dart';
+import '../../services/service_post_service.dart';
+import '../../theme/app_colors.dart';
+import '../profile/my_services_page.dart';
+import '../profile/my_personal_details_page.dart';
+import '../profile/change_password_page.dart';
+import '../../services/language_service.dart';
+import '../../components/language_selection_dialog.dart';
+import 'widgets/kyc_dev_status_sheet.dart';
+
+class VerifiedProfilePage extends StatefulWidget {
+  final bool showAppBar;
+  const VerifiedProfilePage({super.key, this.showAppBar = true});
+
+  @override
+  State<VerifiedProfilePage> createState() => _VerifiedProfilePageState();
+}
+
+class _VerifiedProfilePageState extends State<VerifiedProfilePage> {
+  final _kycService = KycService();
+  final _servicePostService = ServicePostService();
+
+  @override
+  void initState() {
+    super.initState();
+    _kycService.addListener(_onServiceChange);
+    _servicePostService.addListener(_onServiceChange);
+    LanguageService.instance.addListener(_onServiceChange);
+  }
+
+  @override
+  void dispose() {
+    _kycService.removeListener(_onServiceChange);
+    _servicePostService.removeListener(_onServiceChange);
+    LanguageService.instance.removeListener(_onServiceChange);
+    super.dispose();
+  }
+
+  void _onServiceChange() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final data = _kycService.data;
+    final personal = data.personal;
+    final skills = data.skills;
+    final status = data.status;
+
+    final content = SingleChildScrollView(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // 1. Top Green Profile Card
+          Container(
+            padding: const EdgeInsets.all(22),
+            decoration: BoxDecoration(
+              gradient: AppColors.welcomeGradient,
+              borderRadius: BorderRadius.circular(20),
+              boxShadow: [
+                BoxShadow(
+                  color: AppColors.deepEvergreen.withValues(alpha: 0.28),
+                  blurRadius: 14,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: Column(
+              children: [
+                Stack(
+                  alignment: Alignment.bottomRight,
+                  children: [
+                    CircleAvatar(
+                      radius: 42,
+                      backgroundColor: AppColors.lightMint,
+                      child: Text(
+                        personal.fullName.trim().isNotEmpty
+                            ? personal.fullName.trim().substring(0, 1).toUpperCase()
+                            : 'P',
+                        style: const TextStyle(
+                          fontSize: 34,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.deepEvergreen,
+                        ),
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(
+                        color: status.color,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: Colors.white, width: 2),
+                      ),
+                      child: Icon(
+                        status == KycStatus.approved
+                            ? Icons.verified_rounded
+                            : status == KycStatus.pendingReview
+                                ? Icons.hourglass_top_rounded
+                                : status == KycStatus.actionRequired
+                                    ? Icons.warning_amber_rounded
+                                    : Icons.shield_outlined,
+                        size: 16,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  personal.fullName.trim().isNotEmpty
+                      ? personal.fullName
+                      : 'Registered Service Provider',
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  skills.businessName.isNotEmpty
+                      ? skills.businessName
+                      : 'HomeEase Certified Provider',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: AppColors.lightMint.withValues(alpha: 0.9),
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                const SizedBox(height: 12),
+
+                // KYC Status Badge Button
+                GestureDetector(
+                  onTap: () => KycDevStatusSheet.show(context),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.18),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: Colors.white.withValues(alpha: 0.3)),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(status.icon, size: 14, color: Colors.white),
+                        const SizedBox(width: 6),
+                        Text(
+                          'Status: ${status.label}',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          // 2. Demo Testing Control Banner
+          if (status != KycStatus.approved) ...[
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFEF3C7),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: const Color(0xFFFDE68A)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(Icons.build_circle_outlined, color: Colors.amber.shade900, size: 20),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Demo Testing Control (Frontend Only)',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 13,
+                          color: Colors.amber.shade900,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Simulate instant compliance approval to preview how verified badges, payouts, and customer-facing profiles appear in the app.',
+                    style: TextStyle(fontSize: 11, color: Colors.amber.shade900, height: 1.3),
+                  ),
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primaryGreen,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      ),
+                      onPressed: () {
+                        _kycService.approveDemo();
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Simulated KYC Approval activated (Frontend Demo).'),
+                            backgroundColor: Colors.green,
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.check_circle_outline_rounded, size: 18),
+                      label: const Text(
+                        'Simulate KYC Approval [Demo]',
+                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+          ],
+
+          // 3. Navigation Buttons Under Profile Card
+          // Button 1: "My Services"
+          _buildNavigationActionCard(
+            title: 'My Services',
+            subtitle: 'Publish, manage & create marketplace service gigs',
+            badge: '${_servicePostService.activeServicesCount} Active',
+            badgeColor: const Color(0xFF10B981),
+            icon: Icons.storefront_rounded,
+            iconColor: AppColors.primaryGreen,
+            iconBgColor: AppColors.lightMint,
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const MyServicesPage(),
+                ),
+              );
+            },
+          ),
+          const SizedBox(height: 12),
+
+          // Button 2: "My Personal Details"
+          _buildNavigationActionCard(
+            title: 'My Personal Details',
+            subtitle: 'Personal info, address, trade skills & bank payout details',
+            icon: Icons.badge_outlined,
+            iconColor: AppColors.deepEvergreen,
+            iconBgColor: const Color(0xFFDCFCE7),
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const MyPersonalDetailsPage(),
+                ),
+              );
+            },
+          ),
+          const SizedBox(height: 12),
+
+          // Button 3: "Change Password"
+          _buildNavigationActionCard(
+            title: 'Change Password',
+            subtitle: 'Update your login credentials and secure account',
+            icon: Icons.lock_reset_rounded,
+            iconColor: const Color(0xFFD97706),
+            iconBgColor: const Color(0xFFFEF3C7),
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const ChangePasswordPage(),
+                ),
+              );
+            },
+          ),
+          const SizedBox(height: 12),
+
+          // Button 4: "App Language / භාෂාව / மொழி"
+          _buildNavigationActionCard(
+            title: LanguageService.tr('select_language'),
+            subtitle: '${LanguageService.instance.currentLanguage.flag} ${LanguageService.instance.currentLanguage.label} • ${LanguageService.tr('language_desc')}',
+            icon: Icons.language_rounded,
+            iconColor: const Color(0xFF2563EB),
+            iconBgColor: const Color(0xFFDBEAFE),
+            onTap: () => LanguageSelectionModal.show(context),
+          ),
+          const SizedBox(height: 30),
+        ],
+      ),
+    );
+
+    if (!widget.showAppBar) {
+      return content;
+    }
+
+    return Scaffold(
+      backgroundColor: const Color(0xFFF6F9F7),
+      appBar: AppBar(
+        title: const Text('Provider Profile', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+        backgroundColor: Colors.white,
+        elevation: 0.5,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back, color: AppColors.darkForest),
+          onPressed: () => Navigator.pop(context),
+        ),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.tune_rounded, size: 18, color: Colors.grey),
+            tooltip: 'Dev Switcher',
+            onPressed: () => KycDevStatusSheet.show(context),
+          ),
+        ],
+      ),
+      body: SafeArea(child: content),
+    );
+  }
+
+  Widget _buildNavigationActionCard({
+    required String title,
+    required String subtitle,
+    required IconData icon,
+    required Color iconColor,
+    required Color iconBgColor,
+    String? badge,
+    Color? badgeColor,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(16),
+      elevation: 0,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: Colors.grey.shade200, width: 1.2),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.03),
+                blurRadius: 8,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: iconBgColor,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(icon, color: iconColor, size: 24),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Text(
+                          title,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.darkForest,
+                          ),
+                        ),
+                        if (badge != null) ...[
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: (badgeColor ?? iconColor).withValues(alpha: 0.15),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              badge,
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.bold,
+                                color: badgeColor ?? iconColor,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      subtitle,
+                      style: TextStyle(fontSize: 11, color: Colors.grey.shade600, height: 1.3),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF3F4F6),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: AppColors.darkForest),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
