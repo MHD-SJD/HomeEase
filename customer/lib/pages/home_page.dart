@@ -1,6 +1,6 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+
 import '../components/bottom_nav_bar.dart';
 import '../components/services_section.dart';
 import '../components/search_bar.dart';
@@ -23,13 +23,11 @@ import 'service_category_detail_page.dart';
 // ─────────────────────────────────────────────
 //  Design tokens (light theme)
 // ─────────────────────────────────────────────
-const _kBg          = Color(0xFFF4F7FB);
-const _kCard        = Colors.white;
-const _kText        = Color(0xFF1A3C5E);
-const _kSubtext     = Color(0xFF8FA3B1);
+const _kBg = Color(0xFFF4F7FB);
+const _kCard = Colors.white;
+const _kText = Color(0xFF1A3C5E);
+const _kSubtext = Color(0xFF8FA3B1);
 const _kHeaderGreen = Color(0xFF2D6A4F);
-
-
 
 // ─────────────────────────────────────────────
 //  HomePage Widget
@@ -51,10 +49,12 @@ class _HomePageState extends State<HomePage>
   @override
   void initState() {
     super.initState();
-    SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
-      statusBarColor: Colors.transparent,
-      statusBarIconBrightness: Brightness.light,
-    ));
+    SystemChrome.setSystemUIOverlayStyle(
+      const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.light,
+      ),
+    );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!UserService.instance.hasProfile && mounted) {
         Navigator.pushReplacementNamed(context, AppRoutes.veryFirst);
@@ -68,8 +68,10 @@ class _HomePageState extends State<HomePage>
       duration: const Duration(milliseconds: 700),
     )..forward();
     _fade = CurvedAnimation(parent: _ctrl, curve: Curves.easeOut);
-    _slide = Tween<Offset>(begin: const Offset(0, 0.06), end: Offset.zero)
-        .animate(CurvedAnimation(parent: _ctrl, curve: Curves.easeOut));
+    _slide = Tween<Offset>(
+      begin: const Offset(0, 0.06),
+      end: Offset.zero,
+    ).animate(CurvedAnimation(parent: _ctrl, curve: Curves.easeOut));
   }
 
   @override
@@ -160,11 +162,23 @@ class _HomePageState extends State<HomePage>
                   color: const Color(0xFF2D6A4F).withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Icon(Icons.post_add_rounded, color: Color(0xFF2D6A4F)),
+                child: const Icon(
+                  Icons.post_add_rounded,
+                  color: Color(0xFF2D6A4F),
+                ),
               ),
-              title: const Text('Add post', style: TextStyle(fontWeight: FontWeight.w600, color: _kText)),
-              subtitle: const Text('Create a new care request or update', style: TextStyle(fontSize: 12, color: _kSubtext)),
-              trailing: const Icon(Icons.chevron_right_rounded, color: _kSubtext),
+              title: const Text(
+                'Add post',
+                style: TextStyle(fontWeight: FontWeight.w600, color: _kText),
+              ),
+              subtitle: const Text(
+                'Create a new care request or update',
+                style: TextStyle(fontSize: 12, color: _kSubtext),
+              ),
+              trailing: const Icon(
+                Icons.chevron_right_rounded,
+                color: _kSubtext,
+              ),
               onTap: () {
                 Navigator.pop(ctx);
                 Navigator.pushNamed(context, AppRoutes.addPost);
@@ -178,11 +192,23 @@ class _HomePageState extends State<HomePage>
                   color: const Color(0xFF2BAAAA).withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Icon(Icons.flash_on_rounded, color: Color(0xFF2BAAAA)),
+                child: const Icon(
+                  Icons.flash_on_rounded,
+                  color: Color(0xFF2BAAAA),
+                ),
               ),
-              title: const Text('quick booking', style: TextStyle(fontWeight: FontWeight.w600, color: _kText)),
-              subtitle: const Text('Instantly schedule care assistance', style: TextStyle(fontSize: 12, color: _kSubtext)),
-              trailing: const Icon(Icons.chevron_right_rounded, color: _kSubtext),
+              title: const Text(
+                'quick booking',
+                style: TextStyle(fontWeight: FontWeight.w600, color: _kText),
+              ),
+              subtitle: const Text(
+                'Instantly schedule care assistance',
+                style: TextStyle(fontSize: 12, color: _kSubtext),
+              ),
+              trailing: const Icon(
+                Icons.chevron_right_rounded,
+                color: _kSubtext,
+              ),
               onTap: () {
                 Navigator.pop(ctx);
                 Navigator.pushNamed(context, AppRoutes.quickBooking);
@@ -196,11 +222,26 @@ class _HomePageState extends State<HomePage>
                   color: const Color(0xFFFF2B66).withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Icon(Icons.shield_outlined, color: Color(0xFFFF2B66)),
+                child: const Icon(
+                  Icons.shield_outlined,
+                  color: Color(0xFFFF2B66),
+                ),
               ),
-              title: const Text('In-App SOS Protection', style: TextStyle(fontWeight: FontWeight.w700, color: Color(0xFFD90429))),
-              subtitle: const Text('Broadcast live GPS location & alert 119/contacts', style: TextStyle(fontSize: 12, color: _kSubtext)),
-              trailing: const Icon(Icons.chevron_right_rounded, color: Color(0xFFFF2B66)),
+              title: const Text(
+                'In-App SOS Protection',
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFFD90429),
+                ),
+              ),
+              subtitle: const Text(
+                'Broadcast live GPS location & alert 119/contacts',
+                style: TextStyle(fontSize: 12, color: _kSubtext),
+              ),
+              trailing: const Icon(
+                Icons.chevron_right_rounded,
+                color: Color(0xFFFF2B66),
+              ),
               onTap: () {
                 Navigator.pop(ctx);
                 SosSafetySheet.show(context);
@@ -233,7 +274,8 @@ class _HomePageState extends State<HomePage>
                           Navigator.push(
                             context,
                             MaterialPageRoute(
-                              builder: (_) => ServiceCategoryDetailPage(service: s),
+                              builder: (_) =>
+                                  ServiceCategoryDetailPage(service: s),
                             ),
                           );
                         },
@@ -256,228 +298,268 @@ class _HomePageState extends State<HomePage>
   // ── Fixed hero header ─────────────────────────────
   Widget _buildHeader() {
     return Container(
-        decoration: const BoxDecoration(
-          color: _kHeaderGreen,
-          borderRadius: BorderRadius.only(
-            bottomLeft: Radius.circular(32),
-            bottomRight: Radius.circular(32),
-          ),
+      decoration: const BoxDecoration(
+        color: _kHeaderGreen,
+        borderRadius: BorderRadius.only(
+          bottomLeft: Radius.circular(32),
+          bottomRight: Radius.circular(32),
         ),
-        child: SafeArea(
-          bottom: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    GestureDetector(
-                      onTap: () => Navigator.pushNamed(context, AppRoutes.inbox),
-                      child: AnimatedBuilder(
-                        animation: InboxService.instance,
-                        builder: (context, _) {
-                          final unread = InboxService.instance.unreadCount;
-                          return Stack(
-                            clipBehavior: Clip.none,
-                            children: [
-                              Container(
-                                width: 40,
-                                height: 40,
-                                decoration: BoxDecoration(
-                                  color: Colors.white.withValues(alpha: 0.15),
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: const Icon(Icons.notifications_outlined, color: Colors.white, size: 20),
+      ),
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  GestureDetector(
+                    onTap: () => Navigator.pushNamed(context, AppRoutes.inbox),
+                    child: AnimatedBuilder(
+                      animation: InboxService.instance,
+                      builder: (context, _) {
+                        final unread = InboxService.instance.unreadCount;
+                        return Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            Container(
+                              width: 40,
+                              height: 40,
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.15),
+                                borderRadius: BorderRadius.circular(12),
                               ),
-                              if (unread > 0)
-                                Positioned(
-                                  top: -3,
-                                  right: -3,
-                                  child: Container(
-                                    padding: const EdgeInsets.all(4),
-                                    constraints: const BoxConstraints(
-                                      minWidth: 18,
-                                      minHeight: 18,
+                              child: const Icon(
+                                Icons.notifications_outlined,
+                                color: Colors.white,
+                                size: 20,
+                              ),
+                            ),
+                            if (unread > 0)
+                              Positioned(
+                                top: -3,
+                                right: -3,
+                                child: Container(
+                                  padding: const EdgeInsets.all(4),
+                                  constraints: const BoxConstraints(
+                                    minWidth: 18,
+                                    minHeight: 18,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFFF2B66),
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: _kHeaderGreen,
+                                      width: 2,
                                     ),
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFFFF2B66),
-                                      shape: BoxShape.circle,
-                                      border: Border.all(color: _kHeaderGreen, width: 2),
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: Colors.black.withValues(alpha: 0.25),
-                                          blurRadius: 4,
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: Colors.black.withValues(
+                                          alpha: 0.25,
                                         ),
-                                      ],
-                                    ),
-                                    child: Center(
-                                      child: Text(
-                                        unread > 99 ? '99+' : '$unread',
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 10,
-                                          fontWeight: FontWeight.w800,
-                                          height: 1.0,
-                                        ),
+                                        blurRadius: 4,
+                                      ),
+                                    ],
+                                  ),
+                                  child: Center(
+                                    child: Text(
+                                      unread > 99 ? '99+' : '$unread',
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w800,
+                                        height: 1.0,
                                       ),
                                     ),
                                   ),
                                 ),
-                            ],
-                          );
-                        },
-                      ),
-                    ),
-                    AnimatedBuilder(
-                      animation: BookingService.instance,
-                      builder: (context, _) {
-                        final activeBooking = SosService.instance.activeBookedProvider;
-                        if (activeBooking == null) {
-                          return const SizedBox.shrink();
-                        }
-                        return GestureDetector(
-                          onTap: () => SosSafetySheet.show(context, booking: activeBooking),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFD90429),
-                              borderRadius: BorderRadius.circular(20),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: const Color(0xFFFF2B66).withValues(alpha: 0.45),
-                                  blurRadius: 10,
-                                  offset: const Offset(0, 3),
-                                ),
-                              ],
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(Icons.shield_rounded, color: Colors.white, size: 15),
-                                const SizedBox(width: 4),
-                                Text(
-                                  'SOS • ${activeBooking.caregiverName.split(' ').first}',
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w900,
-                                    letterSpacing: 0.5,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
+                              ),
+                          ],
                         );
                       },
                     ),
-                    GestureDetector(
-                      onTap: () => LanguageSelectionModal.show(context),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.18),
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: Colors.white.withValues(alpha: 0.25)),
+                  ),
+                  AnimatedBuilder(
+                    animation: BookingService.instance,
+                    builder: (context, _) {
+                      final activeBooking =
+                          SosService.instance.activeBookedProvider;
+                      if (activeBooking == null) {
+                        return const SizedBox.shrink();
+                      }
+                      return GestureDetector(
+                        onTap: () => SosSafetySheet.show(
+                          context,
+                          booking: activeBooking,
                         ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(Icons.language_rounded, color: Colors.white, size: 16),
-                            const SizedBox(width: 5),
-                            Text(
-                              LanguageService.instance.currentLanguage.label,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    GestureDetector(
-                      onTap: () => setState(() => _navIndex = 3),
-                      child: Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.15),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: const Icon(Icons.person_rounded, color: Colors.white, size: 22),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 18),
-                AnimatedBuilder(
-                  animation: UserService.instance,
-                  builder: (context, _) {
-                    final user = UserService.instance.profile;
-                    final displayName = user.fullName.trim().isNotEmpty
-                        ? 'Hello, ${user.fullName.trim()}!'
-                        : 'Hello, Member!';
-                    final locationText = (user.city.trim().isNotEmpty || user.hometown.trim().isNotEmpty)
-                        ? '${user.city.trim().isNotEmpty ? user.city.trim() : user.hometown.trim()}, Sri Lanka'
-                        : 'Colombo, Sri Lanka';
-
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        Text(
-                          displayName,
-                          style: const TextStyle(
-                            color: Colors.white70,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w500,
-                            letterSpacing: 0.2,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 6,
                           ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        const SizedBox(height: 6),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Flexible(
-                              child: Text(
-                                locationText,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFD90429),
+                            borderRadius: BorderRadius.circular(20),
+                            boxShadow: [
+                              BoxShadow(
+                                color: const Color(0xFFFF2B66)
+                                    .withValues(alpha: 0.45),
+                                blurRadius: 10,
+                                offset: const Offset(0, 3),
+                              ),
+                            ],
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.shield_rounded,
+                                color: Colors.white,
+                                size: 15,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                'SOS • ${activeBooking.caregiverName.split(' ').first}',
                                 style: const TextStyle(
                                   color: Colors.white,
-                                  fontSize: 24,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: 0.3,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w900,
+                                  letterSpacing: 0.5,
                                 ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
                               ),
-                            ),
-                            const SizedBox(width: 6),
-                            Container(
-                              width: 28,
-                              height: 28,
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.2),
-                                shape: BoxShape.circle,
-                              ),
-                              child: const Icon(Icons.location_on_rounded, color: Colors.white, size: 16),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
-                      ],
-                    );
-                  },
-                ),
-                const SizedBox(height: 22),
-                const CareSearchBar(),
-              ],
-            ),
+                      );
+                    },
+                  ),
+                  GestureDetector(
+                    onTap: () => LanguageSelectionModal.show(context),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.18),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.25),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.language_rounded,
+                            color: Colors.white,
+                            size: 16,
+                          ),
+                          const SizedBox(width: 5),
+                          Text(
+                            LanguageService.instance.currentLanguage.label,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  GestureDetector(
+                    onTap: () => setState(() => _navIndex = 3),
+                    child: Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Icon(
+                        Icons.person_rounded,
+                        color: Colors.white,
+                        size: 22,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 18),
+              AnimatedBuilder(
+                animation: UserService.instance,
+                builder: (context, _) {
+                  final user = UserService.instance.profile;
+                  final displayName = user.fullName.trim().isNotEmpty
+                      ? 'Hello, ${user.fullName.trim()}!'
+                      : 'Hello, Member!';
+                  final locationText =
+                      (user.city.trim().isNotEmpty ||
+                          user.hometown.trim().isNotEmpty)
+                      ? '${user.city.trim().isNotEmpty ? user.city.trim() : user.hometown.trim()}, Sri Lanka'
+                      : 'Colombo, Sri Lanka';
+
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Text(
+                        displayName,
+                        style: const TextStyle(
+                          color: Colors.white70,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                          letterSpacing: 0.2,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 6),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Flexible(
+                            child: Text(
+                              locationText,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 24,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 0.3,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Container(
+                            width: 28,
+                            height: 28,
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.2),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.location_on_rounded,
+                              color: Colors.white,
+                              size: 16,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  );
+                },
+              ),
+              const SizedBox(height: 22),
+              const CareSearchBar(),
+            ],
           ),
         ),
-      );
+      ),
+    );
   }
 
   // ── In-App Safety & Active Booking Protection Banner ───────────────
@@ -518,7 +600,11 @@ class _HomePageState extends State<HomePage>
                   color: const Color(0xFFFFEBEE),
                   borderRadius: BorderRadius.circular(14),
                 ),
-                child: const Icon(Icons.shield_rounded, color: Color(0xFFD90429), size: 24),
+                child: const Icon(
+                  Icons.shield_rounded,
+                  color: Color(0xFFD90429),
+                  size: 24,
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -564,11 +650,19 @@ class _HomePageState extends State<HomePage>
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFFD90429),
                   foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 8,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                   elevation: 0,
                 ),
-                child: const Text('SOS', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12)),
+                child: const Text(
+                  'SOS',
+                  style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12),
+                ),
               ),
             ],
           ),
@@ -599,7 +693,8 @@ class _HomePageState extends State<HomePage>
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: GestureDetector(
-                    onTap: () => Navigator.pushNamed(context, AppRoutes.addPost),
+                    onTap: () =>
+                        Navigator.pushNamed(context, AppRoutes.addPost),
                     child: Container(
                       width: double.infinity,
                       padding: const EdgeInsets.all(18),
@@ -723,12 +818,17 @@ class _HomePageState extends State<HomePage>
                   onTap: () {
                     Navigator.push(
                       context,
-                      MaterialPageRoute(builder: (_) => const ActiveBookingsPage()),
+                      MaterialPageRoute(
+                        builder: (_) => const ActiveBookingsPage(),
+                      ),
                     );
                   },
                   child: Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.symmetric(vertical: 22, horizontal: 20),
+                    padding: const EdgeInsets.symmetric(
+                      vertical: 22,
+                      horizontal: 20,
+                    ),
                     decoration: BoxDecoration(
                       color: _kCard,
                       borderRadius: BorderRadius.circular(20),
@@ -742,7 +842,11 @@ class _HomePageState extends State<HomePage>
                     ),
                     child: Column(
                       children: [
-                        Icon(Icons.calendar_month_outlined, size: 38, color: _kSubtext.withValues(alpha: 0.7)),
+                        Icon(
+                          Icons.calendar_month_outlined,
+                          size: 38,
+                          color: _kSubtext.withValues(alpha: 0.7),
+                        ),
                         const SizedBox(height: 8),
                         const Text(
                           'No Active Bookings',
@@ -778,7 +882,9 @@ class _HomePageState extends State<HomePage>
                   onTap: () {
                     Navigator.push(
                       context,
-                      MaterialPageRoute(builder: (_) => const ActiveBookingsPage()),
+                      MaterialPageRoute(
+                        builder: (_) => const ActiveBookingsPage(),
+                      ),
                     );
                   },
                   child: _BookingTile(booking: bookings[i]),
@@ -790,7 +896,8 @@ class _HomePageState extends State<HomePage>
     );
   }
 
-  Widget _sectionHeader(String title, String action, {VoidCallback? onTap}) => Padding(
+  Widget _sectionHeader(String title, String action, {VoidCallback? onTap}) =>
+      Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -880,10 +987,7 @@ class _BookingTile extends StatelessWidget {
                 const SizedBox(height: 3),
                 Text(
                   '${booking.caregiverName} • ${booking.category}',
-                  style: const TextStyle(
-                    color: _kSubtext,
-                    fontSize: 12,
-                  ),
+                  style: const TextStyle(color: _kSubtext, fontSize: 12),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -946,7 +1050,9 @@ class _PostCard extends StatelessWidget {
           color: _kCard,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: isAccepted ? const Color(0xFF52B788) : const Color(0xFFEAEFF5),
+            color: isAccepted
+                ? const Color(0xFF52B788)
+                : const Color(0xFFEAEFF5),
             width: isAccepted ? 1.5 : 1.2,
           ),
           boxShadow: [
@@ -966,7 +1072,10 @@ class _PostCard extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
                   decoration: BoxDecoration(
                     color: post.categoryColor.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(10),
@@ -988,15 +1097,22 @@ class _PostCard extends StatelessWidget {
                   ),
                 ),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
                   decoration: BoxDecoration(
-                    color: isAccepted ? const Color(0xFFE9F5EC) : const Color(0xFFE8F5E9),
+                    color: isAccepted
+                        ? const Color(0xFFE9F5EC)
+                        : const Color(0xFFE8F5E9),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
                     isAccepted ? 'Booked' : 'Open',
                     style: TextStyle(
-                      color: isAccepted ? const Color(0xFF1B5E20) : const Color(0xFF2E7D45),
+                      color: isAccepted
+                          ? const Color(0xFF1B5E20)
+                          : const Color(0xFF2E7D45),
                       fontSize: 10,
                       fontWeight: FontWeight.w700,
                     ),
@@ -1021,7 +1137,11 @@ class _PostCard extends StatelessWidget {
             // Location
             Row(
               children: [
-                const Icon(Icons.location_on_outlined, size: 14, color: _kSubtext),
+                const Icon(
+                  Icons.location_on_outlined,
+                  size: 14,
+                  color: _kSubtext,
+                ),
                 const SizedBox(width: 4),
                 Expanded(
                   child: Text(
@@ -1042,7 +1162,10 @@ class _PostCard extends StatelessWidget {
             Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: _kBg,
                     borderRadius: BorderRadius.circular(8),
@@ -1050,7 +1173,11 @@ class _PostCard extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.calendar_month_outlined, size: 12, color: _kHeaderGreen),
+                      const Icon(
+                        Icons.calendar_month_outlined,
+                        size: 12,
+                        color: _kHeaderGreen,
+                      ),
                       const SizedBox(width: 4),
                       Text(
                         post.formattedDate,
@@ -1065,7 +1192,10 @@ class _PostCard extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: _kBg,
                     borderRadius: BorderRadius.circular(8),
@@ -1073,7 +1203,11 @@ class _PostCard extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.access_time_rounded, size: 12, color: _kHeaderGreen),
+                      const Icon(
+                        Icons.access_time_rounded,
+                        size: 12,
+                        color: _kHeaderGreen,
+                      ),
                       const SizedBox(width: 4),
                       Text(
                         post.time,
@@ -1101,14 +1235,18 @@ class _PostCard extends StatelessWidget {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(Icons.request_quote_rounded, size: 14, color: _kHeaderGreen),
+                  const Icon(
+                    Icons.request_quote_rounded,
+                    size: 14,
+                    color: _kHeaderGreen,
+                  ),
                   const SizedBox(width: 6),
                   Text(
                     isAccepted
                         ? 'Confirmed Booking'
                         : post.quotationsCount > 0
-                            ? 'Quotations (${post.quotationsCount})'
-                            : 'View Quotations',
+                        ? 'Quotations (${post.quotationsCount})'
+                        : 'View Quotations',
                     style: const TextStyle(
                       color: _kHeaderGreen,
                       fontWeight: FontWeight.bold,
@@ -1116,7 +1254,11 @@ class _PostCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 4),
-                  const Icon(Icons.arrow_forward_ios_rounded, size: 10, color: _kHeaderGreen),
+                  const Icon(
+                    Icons.arrow_forward_ios_rounded,
+                    size: 10,
+                    color: _kHeaderGreen,
+                  ),
                 ],
               ),
             ),
@@ -1126,4 +1268,3 @@ class _PostCard extends StatelessWidget {
     );
   }
 }
-
