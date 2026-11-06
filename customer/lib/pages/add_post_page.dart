@@ -16,7 +16,14 @@ const _kSubtext     = Color(0xFF8FA3B1);
 const _kBorder      = Color(0xFFE2E8F0);
 
 class AddPostPage extends StatefulWidget {
-  const AddPostPage({super.key});
+  final String? initialCategory;
+  final String? initialTitle;
+
+  const AddPostPage({
+    super.key,
+    this.initialCategory,
+    this.initialTitle,
+  });
 
   @override
   State<AddPostPage> createState() => _AddPostPageState();
@@ -51,7 +58,14 @@ class _AddPostPageState extends State<AddPostPage> {
   @override
   void initState() {
     super.initState();
-    _selectedWhoNeed = _caregiverOptions.first;
+    if (widget.initialCategory != null && _caregiverOptions.contains(widget.initialCategory)) {
+      _selectedWhoNeed = widget.initialCategory!;
+    } else {
+      _selectedWhoNeed = _caregiverOptions.first;
+    }
+    if (widget.initialTitle != null) {
+      _titleCtrl.text = widget.initialTitle!;
+    }
   }
 
   @override

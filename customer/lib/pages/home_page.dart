@@ -18,6 +18,7 @@ import 'peoples_page.dart';
 import 'schedule_page.dart';
 import 'profile_page.dart';
 import 'active_bookings_page.dart';
+import 'service_category_detail_page.dart';
 
 // ─────────────────────────────────────────────
 //  Design tokens (light theme)
@@ -228,7 +229,14 @@ class _HomePageState extends State<HomePage>
                       padding: const EdgeInsets.only(top: 24),
                       child: ServicesSection(
                         onActionTap: () => setState(() => _navIndex = 1),
-                        onServiceTap: (s) => setState(() => _navIndex = 1),
+                        onServiceTap: (s) {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => ServiceCategoryDetailPage(service: s),
+                            ),
+                          );
+                        },
                       ),
                     ),
                     _buildSafetyProtectionBanner(),

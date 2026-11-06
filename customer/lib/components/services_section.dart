@@ -1,107 +1,194 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
+import '../pages/service_category_detail_page.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
-//  Services Section Component — 10 Cleaning & Care Services
+//  Services Section Component — 10 Core Home & Care Services
 // ─────────────────────────────────────────────────────────────────────────────
+
+enum ServiceIconType {
+  faucet,
+  electrical,
+  carpentry,
+  painting,
+  cleaning,
+  gardening,
+  ac,
+  appliance,
+  masonry,
+  caregiving,
+}
 
 class CareService {
-  final IconData icon;
+  final String id;
   final String label;
+  final String displayLabel;
   final String description;
   final String priceEstimate;
   final Color bg;
   final Color fg;
+  final IconData icon;
+  final ServiceIconType iconType;
 
   const CareService({
-    required this.icon,
+    required this.id,
     required this.label,
+    required this.displayLabel,
     required this.description,
     required this.priceEstimate,
     required this.bg,
     required this.fg,
+    this.icon = Icons.handyman_rounded,
+    required this.iconType,
   });
+
+  Widget buildIcon(double size) {
+    switch (iconType) {
+      case ServiceIconType.faucet:
+        return CustomPaint(
+          size: Size(size, size),
+          painter: _FaucetIconPainter(fg),
+        );
+      case ServiceIconType.electrical:
+        return Icon(Icons.bolt_rounded, color: fg, size: size * 1.15);
+      case ServiceIconType.carpentry:
+        return CustomPaint(
+          size: Size(size, size),
+          painter: _HammerPainter(fg),
+        );
+      case ServiceIconType.painting:
+        return Icon(Icons.format_paint_rounded, color: fg, size: size * 1.02);
+      case ServiceIconType.cleaning:
+        return Icon(Icons.auto_awesome_rounded, color: fg, size: size * 1.02);
+      case ServiceIconType.gardening:
+        return Icon(Icons.eco_rounded, color: fg, size: size * 1.05);
+      case ServiceIconType.ac:
+        return CustomPaint(
+          size: Size(size, size),
+          painter: _AcUnitPainter(fg),
+        );
+      case ServiceIconType.appliance:
+        return Icon(Icons.local_laundry_service_rounded, color: fg, size: size * 1.02);
+      case ServiceIconType.masonry:
+        return CustomPaint(
+          size: Size(size, size),
+          painter: _BrickWallPainter(fg),
+        );
+      case ServiceIconType.caregiving:
+        return Icon(Icons.volunteer_activism_rounded, color: fg, size: size * 1.05);
+    }
+  }
 }
 
 const List<CareService> kDefaultServices = [
   CareService(
-    icon: Icons.cleaning_services_rounded,
-    label: 'Home Cleaning',
-    description: 'Standard dusting, sweeping & floor mopping',
+    id: 'plumbing',
+    label: 'Plumbing',
+    displayLabel: 'Plumbing',
+    description: 'Certified emergency leak repairs, pipe fitting & installations',
     priceEstimate: 'Rs. 3,500',
-    bg: Color(0xFFE8F8F8),
-    fg: Color(0xFF2BAAAA),
+    bg: Color(0xFFE2F7F6),
+    fg: Color(0xFF009EA0),
+    icon: Icons.plumbing_rounded,
+    iconType: ServiceIconType.faucet,
   ),
   CareService(
-    icon: Icons.sanitizer_rounded,
-    label: 'Deep Cleaning',
-    description: 'Comprehensive sanitization & heavy stain removal',
-    priceEstimate: 'Rs. 7,500',
-    bg: Color(0xFFEEECFF),
-    fg: Color(0xFF6C63FF),
-  ),
-  CareService(
-    icon: Icons.kitchen_rounded,
-    label: 'Kitchen Cleaning',
-    description: 'Degreasing stove, sink, counters & appliances',
-    priceEstimate: 'Rs. 4,200',
-    bg: Color(0xFFFFECEF),
-    fg: Color(0xFFE85D7A),
-  ),
-  CareService(
-    icon: Icons.bathtub_rounded,
-    label: 'Bathroom Cleaning',
-    description: 'Scrubbing tile, mirror, shower & disinfection',
+    id: 'electrical',
+    label: 'Electrical',
+    displayLabel: 'Electrical',
+    description: 'Wiring, switchboard repairs, breaker fixes & electrical safety',
     priceEstimate: 'Rs. 3,200',
-    bg: Color(0xFFFFF4E4),
-    fg: Color(0xFFE09000),
+    bg: Color(0xFFFEF5D8),
+    fg: Color(0xFFF59E0B),
+    icon: Icons.electrical_services_rounded,
+    iconType: ServiceIconType.electrical,
   ),
   CareService(
-    icon: Icons.chair_rounded,
-    label: 'Sofa Cleaning',
-    description: 'Fabric & leather upholstery steam cleaning',
-    priceEstimate: 'Rs. 4,800',
-    bg: Color(0xFFE9F5EC),
-    fg: Color(0xFF2E7D45),
+    id: 'carpentry',
+    label: 'Carpentry',
+    displayLabel: 'Carpentry',
+    description: 'Furniture woodwork, door locks, hinges & timber repairs',
+    priceEstimate: 'Rs. 3,000',
+    bg: Color(0xFFFDEAEF),
+    fg: Color(0xFFE84E67),
+    icon: Icons.carpenter_rounded,
+    iconType: ServiceIconType.carpentry,
   ),
   CareService(
-    icon: Icons.layers_rounded,
-    label: 'Carpet Cleaning',
-    description: 'Shampooing & deep vacuuming for rugs & carpets',
+    id: 'painting',
+    label: 'Painting',
+    displayLabel: 'Painting',
+    description: 'Interior & exterior wall painting, waterproof coats & touchups',
+    priceEstimate: 'Rs. 4,500',
+    bg: Color(0xFFFFF0DE),
+    fg: Color(0xFFF97316),
+    icon: Icons.format_paint_rounded,
+    iconType: ServiceIconType.painting,
+  ),
+  CareService(
+    id: 'cleaning',
+    label: 'Cleaning',
+    displayLabel: 'Cleaning',
+    description: 'Comprehensive house sanitization, dusting & deep cleaning',
     priceEstimate: 'Rs. 3,800',
-    bg: Color(0xFFF3E5F5),
-    fg: Color(0xFF8E24AA),
+    bg: Color(0xFFF0ECFD),
+    fg: Color(0xFF8B5CF6),
+    icon: Icons.cleaning_services_rounded,
+    iconType: ServiceIconType.cleaning,
   ),
   CareService(
-    icon: Icons.bed_rounded,
-    label: 'Mattress Cleaning',
-    description: 'Dust mite extraction & fabric sanitization',
-    priceEstimate: 'Rs. 4,000',
-    bg: Color(0xFFE0F7FA),
-    fg: Color(0xFF00838F),
-  ),
-  CareService(
-    icon: Icons.window_rounded,
-    label: 'Window Cleaning',
-    description: 'Glass polishing & frame wiping for interior & exterior',
+    id: 'gardening',
+    label: 'Gardening',
+    displayLabel: 'Gardening',
+    description: 'Lawn mowing, tree trimming, garden weed cleanup & landscaping',
     priceEstimate: 'Rs. 2,800',
-    bg: Color(0xFFFFF8E1),
-    fg: Color(0xFFF57F17),
+    bg: Color(0xFFEBF7ED),
+    fg: Color(0xFF2E7D32),
+    icon: Icons.yard_rounded,
+    iconType: ServiceIconType.gardening,
   ),
   CareService(
-    icon: Icons.corporate_fare_rounded,
-    label: 'Office Cleaning',
-    description: 'Commercial workstation, desk & area cleaning',
-    priceEstimate: 'Rs. 8,500',
-    bg: Color(0xFFE8EAF6),
-    fg: Color(0xFF3F51B5),
+    id: 'ac_services',
+    label: 'AC Services',
+    displayLabel: 'AC Services',
+    description: 'Air conditioner chemical wash, gas refill, filter clean & repairs',
+    priceEstimate: 'Rs. 4,200',
+    bg: Color(0xFFE0F2FE),
+    fg: Color(0xFF0288D1),
+    icon: Icons.ac_unit_rounded,
+    iconType: ServiceIconType.ac,
   ),
   CareService(
-    icon: Icons.local_shipping_rounded,
-    label: 'Move-in / Move-out',
-    description: 'Complete empty property deep clean before handover',
-    priceEstimate: 'Rs. 9,800',
-    bg: Color(0xFFEFEBE9),
-    fg: Color(0xFF6D4C41),
+    id: 'appliance_repair',
+    label: 'Appliance Repair',
+    displayLabel: 'Appliance\nRepair',
+    description: 'Washing machines, refrigerators, microwave & cooker servicing',
+    priceEstimate: 'Rs. 3,500',
+    bg: Color(0xFFEEF0FD),
+    fg: Color(0xFF6366F1),
+    icon: Icons.local_laundry_service_rounded,
+    iconType: ServiceIconType.appliance,
+  ),
+  CareService(
+    id: 'masonry_tiling',
+    label: 'Masonry & Tiling',
+    displayLabel: 'Masonry &\nTiling',
+    description: 'Tile floor replacement, bathroom grouting & brick masonry fixes',
+    priceEstimate: 'Rs. 4,000',
+    bg: Color(0xFFFFECEB),
+    fg: Color(0xFFDC2626),
+    icon: Icons.grid_view_rounded,
+    iconType: ServiceIconType.masonry,
+  ),
+  CareService(
+    id: 'caregiving',
+    label: 'Caregiving',
+    displayLabel: 'Caregiving',
+    description: 'Compassionate elderly companion assistance & daily living care',
+    priceEstimate: 'Rs. 3,600',
+    bg: Color(0xFFFDEBF2),
+    fg: Color(0xFFE11D48),
+    icon: Icons.volunteer_activism_rounded,
+    iconType: ServiceIconType.caregiving,
   ),
 ];
 
@@ -115,7 +202,7 @@ class ServicesSection extends StatelessWidget {
   const ServicesSection({
     super.key,
     this.title = 'Services',
-    this.actionLabel = 'See all',
+    this.actionLabel = 'See All (10)',
     this.services = kDefaultServices,
     this.onServiceTap,
     this.onActionTap,
@@ -154,18 +241,18 @@ class ServicesSection extends StatelessWidget {
               ),
               GestureDetector(
                 onTap: onActionTap ?? () => _showAllServicesModal(context),
-                child: const Row(
+                child: Row(
                   children: [
                     Text(
-                      'See all (10)',
-                      style: TextStyle(
+                      actionLabel,
+                      style: const TextStyle(
                         color: accentColor,
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                    SizedBox(width: 4),
-                    Icon(Icons.arrow_forward_ios_rounded, color: accentColor, size: 12),
+                    const SizedBox(width: 4),
+                    const Icon(Icons.arrow_forward_ios_rounded, color: accentColor, size: 12),
                   ],
                 ),
               ),
@@ -173,27 +260,54 @@ class ServicesSection extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 14),
-        SizedBox(
-          height: 104,
-          child: ListView.separated(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            scrollDirection: Axis.horizontal,
-            itemCount: services.length,
-            separatorBuilder: (_, s) => const SizedBox(width: 14),
-            itemBuilder: (_, i) => _ServiceChip(
-              service: services[i],
-              onTap: () {
-                if (onServiceTap != null) {
-                  onServiceTap!(services[i]);
-                } else {
-                  _showServiceDetailDialog(context, services[i]);
-                }
-              },
-            ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          child: Column(
+            children: [
+              // Row 1: First 5 services
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (int i = 0; i < 5 && i < services.length; i++)
+                    Expanded(
+                      child: _buildServiceItem(context, services[i]),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              // Row 2: Next 5 services
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (int i = 5; i < 10 && i < services.length; i++)
+                    Expanded(
+                      child: _buildServiceItem(context, services[i]),
+                    ),
+                ],
+              ),
+            ],
           ),
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 22),
       ],
+    );
+  }
+
+  Widget _buildServiceItem(BuildContext context, CareService service) {
+    return _ServiceItemWidget(
+      service: service,
+      onTap: () {
+        if (onServiceTap != null) {
+          onServiceTap!(service);
+        } else {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => ServiceCategoryDetailPage(service: service),
+            ),
+          );
+        }
+      },
     );
   }
 
@@ -210,7 +324,7 @@ class ServicesSection extends StatelessWidget {
                 color: service.bg,
                 borderRadius: BorderRadius.circular(14),
               ),
-              child: Icon(service.icon, color: service.fg, size: 24),
+              child: service.buildIcon(24),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -277,20 +391,20 @@ class ServicesSection extends StatelessWidget {
   }
 }
 
-class _ServiceChip extends StatefulWidget {
+class _ServiceItemWidget extends StatefulWidget {
   final CareService service;
-  final VoidCallback? onTap;
+  final VoidCallback onTap;
 
-  const _ServiceChip({
+  const _ServiceItemWidget({
     required this.service,
-    this.onTap,
+    required this.onTap,
   });
 
   @override
-  State<_ServiceChip> createState() => _ServiceChipState();
+  State<_ServiceItemWidget> createState() => _ServiceItemWidgetState();
 }
 
-class _ServiceChipState extends State<_ServiceChip>
+class _ServiceItemWidgetState extends State<_ServiceItemWidget>
     with SingleTickerProviderStateMixin {
   late AnimationController _ctrl;
 
@@ -300,7 +414,7 @@ class _ServiceChipState extends State<_ServiceChip>
     _ctrl = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 100),
-      lowerBound: 0.93,
+      lowerBound: 0.92,
       upperBound: 1.0,
       value: 1.0,
     );
@@ -322,44 +436,43 @@ class _ServiceChipState extends State<_ServiceChip>
       onTapUp: (_) => _ctrl.forward(),
       onTapCancel: () => _ctrl.forward(),
       onTap: widget.onTap,
+      behavior: HitTestBehavior.opaque,
       child: ScaleTransition(
         scale: _ctrl,
-        child: SizedBox(
-          width: 82,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                width: 58,
-                height: 58,
-                decoration: BoxDecoration(
-                  color: s.bg,
-                  borderRadius: BorderRadius.circular(18),
-                  boxShadow: [
-                    BoxShadow(
-                      color: s.fg.withValues(alpha: 0.15),
-                      blurRadius: 8,
-                      offset: const Offset(0, 3),
-                    ),
-                  ],
-                ),
-                child: Icon(s.icon, color: s.fg, size: 26),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Container(
+              width: 52,
+              height: 52,
+              decoration: BoxDecoration(
+                color: s.bg,
+                borderRadius: BorderRadius.circular(18),
               ),
-              const SizedBox(height: 7),
-              Text(
-                s.label,
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: textColor,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  height: 1.2,
+              alignment: Alignment.center,
+              child: s.buildIcon(26),
+            ),
+            const SizedBox(height: 6),
+            SizedBox(
+              height: 28,
+              child: Center(
+                child: Text(
+                  s.displayLabel,
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: textColor,
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.2,
+                    height: 1.15,
+                  ),
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -402,10 +515,10 @@ class _AllServicesSheet extends StatelessWidget {
             padding: EdgeInsets.symmetric(horizontal: 20),
             child: Row(
               children: [
-                Icon(Icons.cleaning_services_rounded, color: Color(0xFF2D6A4F), size: 24),
+                Icon(Icons.grid_view_rounded, color: Color(0xFF2D6A4F), size: 24),
                 SizedBox(width: 10),
                 Text(
-                  'All Cleaning Services (10)',
+                  'All Services (10)',
                   style: TextStyle(
                     color: Color(0xFF1A3C5E),
                     fontSize: 20,
@@ -434,7 +547,12 @@ class _AllServicesSheet extends StatelessWidget {
                     if (onSelect != null) {
                       onSelect!(s);
                     } else {
-                      ServicesSection._showServiceDetailDialog(context, s);
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => ServiceCategoryDetailPage(service: s),
+                        ),
+                      );
                     }
                   },
                   child: Container(
@@ -457,7 +575,7 @@ class _AllServicesSheet extends StatelessWidget {
                                 color: s.bg,
                                 borderRadius: BorderRadius.circular(14),
                               ),
-                              child: Icon(s.icon, color: s.fg, size: 22),
+                              child: s.buildIcon(22),
                             ),
                             Text(
                               s.priceEstimate,
@@ -505,4 +623,251 @@ class _AllServicesSheet extends StatelessWidget {
       ),
     );
   }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  Custom Icon Painters Matching Reference Design Pixel-by-Pixel
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// 1. Plumbing Faucet with Drop
+class _FaucetIconPainter extends CustomPainter {
+  final Color color;
+  const _FaucetIconPainter(this.color);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.fill;
+
+    final stroke = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = size.width * 0.15
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+
+    final w = size.width;
+    final h = size.height;
+
+    // Top valve handle bar
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromCenter(center: Offset(w * 0.58, h * 0.16), width: w * 0.32, height: h * 0.10),
+        Radius.circular(h * 0.05),
+      ),
+      paint,
+    );
+    // Valve stem
+    canvas.drawLine(
+      Offset(w * 0.58, h * 0.16),
+      Offset(w * 0.58, h * 0.35),
+      stroke..strokeWidth = w * 0.11,
+    );
+
+    // Main horizontal & down curving faucet pipe
+    final pipePath = Path();
+    pipePath.moveTo(w * 0.88, h * 0.37);
+    pipePath.lineTo(w * 0.56, h * 0.37);
+    pipePath.quadraticBezierTo(w * 0.38, h * 0.37, w * 0.38, h * 0.52);
+    pipePath.lineTo(w * 0.38, h * 0.58);
+    canvas.drawPath(pipePath, stroke..strokeWidth = w * 0.15);
+
+    // Spout lip ring
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromCenter(center: Offset(w * 0.38, h * 0.58), width: w * 0.22, height: h * 0.08),
+        Radius.circular(h * 0.04),
+      ),
+      paint,
+    );
+
+    // Teardrop falling right beneath spout
+    final dropPath = Path();
+    final dx = w * 0.38;
+    final dy = h * 0.77;
+    final r = w * 0.085;
+    dropPath.moveTo(dx, dy - r * 1.55);
+    dropPath.quadraticBezierTo(dx + r * 1.25, dy + r * 0.35, dx, dy + r * 1.2);
+    dropPath.quadraticBezierTo(dx - r * 1.25, dy + r * 0.35, dx, dy - r * 1.55);
+    dropPath.close();
+    canvas.drawPath(dropPath, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _FaucetIconPainter oldDelegate) => oldDelegate.color != color;
+}
+
+/// 2. Carpentry Claw Hammer Angled
+class _HammerPainter extends CustomPainter {
+  final Color color;
+  const _HammerPainter(this.color);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+
+    canvas.save();
+    canvas.translate(w * 0.5, h * 0.5);
+    canvas.rotate(-0.76); // ~43.5 degrees
+
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.fill;
+
+    // Handle extending down
+    final handleRect = RRect.fromRectAndRadius(
+      Rect.fromLTWH(-w * 0.065, -h * 0.06, w * 0.13, h * 0.52),
+      Radius.circular(w * 0.065),
+    );
+    canvas.drawRRect(handleRect, paint);
+
+    // Striking face (left)
+    final faceRect = RRect.fromRectAndRadius(
+      Rect.fromLTWH(-w * 0.33, -h * 0.27, w * 0.22, h * 0.20),
+      Radius.circular(w * 0.04),
+    );
+    canvas.drawRRect(faceRect, paint);
+
+    // Center hammer block
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(-w * 0.14, -h * 0.25, w * 0.28, h * 0.16),
+        Radius.circular(w * 0.03),
+      ),
+      paint,
+    );
+
+    // Curved claw (right)
+    final clawPath = Path();
+    clawPath.moveTo(w * 0.10, -h * 0.25);
+    clawPath.quadraticBezierTo(w * 0.34, -h * 0.25, w * 0.33, -h * 0.07);
+    clawPath.quadraticBezierTo(w * 0.22, -h * 0.14, w * 0.10, -h * 0.11);
+    clawPath.close();
+    canvas.drawPath(clawPath, paint);
+
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _HammerPainter oldDelegate) => oldDelegate.color != color;
+}
+
+/// 3. AC Unit with 3 Wavy Air Streams
+class _AcUnitPainter extends CustomPainter {
+  final Color color;
+  const _AcUnitPainter(this.color);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.fill;
+
+    // Outer AC body
+    final boxRect = RRect.fromRectAndRadius(
+      Rect.fromLTWH(w * 0.11, h * 0.18, w * 0.78, h * 0.32),
+      Radius.circular(w * 0.08),
+    );
+    canvas.drawRRect(boxRect, paint);
+
+    // Vent louvre line
+    final ventPaint = Paint()
+      ..color = Colors.white
+      ..strokeWidth = w * 0.04
+      ..strokeCap = StrokeCap.round;
+    canvas.drawLine(Offset(w * 0.20, h * 0.42), Offset(w * 0.80, h * 0.42), ventPaint);
+
+    // 3 Wavy air cooling streams below
+    final waveStroke = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = w * 0.07
+      ..strokeCap = StrokeCap.round;
+
+    final streamPositions = [w * 0.28, w * 0.50, w * 0.72];
+    for (final x in streamPositions) {
+      final p = Path();
+      p.moveTo(x, h * 0.58);
+      p.quadraticBezierTo(x - w * 0.045, h * 0.69, x, h * 0.78);
+      p.quadraticBezierTo(x + w * 0.045, h * 0.87, x, h * 0.95);
+      canvas.drawPath(p, waveStroke);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _AcUnitPainter oldDelegate) => oldDelegate.color != color;
+}
+
+/// 4. Masonry & Tiling Brick Wall Grid
+class _BrickWallPainter extends CustomPainter {
+  final Color color;
+  const _BrickWallPainter(this.color);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.fill;
+
+    final gap = w * 0.045;
+    final brickH = h * 0.18;
+    final radius = Radius.circular(w * 0.035);
+
+    // Row 1 (y = h * 0.18): 3 bricks
+    final r1Y = h * 0.18;
+    final r1W = (w * 0.86 - gap * 2) / 3;
+    var startX = w * 0.07;
+    for (int i = 0; i < 3; i++) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(Rect.fromLTWH(startX, r1Y, r1W, brickH), radius),
+        paint,
+      );
+      startX += r1W + gap;
+    }
+
+    // Row 2 (y = h * 0.41): half brick, 2 full bricks, half brick
+    final r2Y = h * 0.41;
+    final halfW = (r1W - gap) / 2;
+    // half brick left
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(Rect.fromLTWH(w * 0.07, r2Y, halfW, brickH), radius),
+      paint,
+    );
+    startX = w * 0.07 + halfW + gap;
+    // 2 full bricks
+    for (int i = 0; i < 2; i++) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(Rect.fromLTWH(startX, r2Y, r1W, brickH), radius),
+        paint,
+      );
+      startX += r1W + gap;
+    }
+    // half brick right
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(Rect.fromLTWH(startX, r2Y, halfW, brickH), radius),
+      paint,
+    );
+
+    // Row 3 (y = h * 0.64): 3 bricks
+    final r3Y = h * 0.64;
+    startX = w * 0.07;
+    for (int i = 0; i < 3; i++) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(Rect.fromLTWH(startX, r3Y, r1W, brickH), radius),
+        paint,
+      );
+      startX += r1W + gap;
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _BrickWallPainter oldDelegate) => oldDelegate.color != color;
 }
