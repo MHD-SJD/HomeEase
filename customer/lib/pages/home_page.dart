@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../components/bottom_nav_bar.dart';
@@ -27,95 +28,6 @@ const _kText        = Color(0xFF1A3C5E);
 const _kSubtext     = Color(0xFF8FA3B1);
 const _kHeaderGreen = Color(0xFF2D6A4F);
 
-// ─────────────────────────────────────────────
-//  Service Category Data for All 10 Services
-// ─────────────────────────────────────────────
-class _ServiceCountItem {
-  final String title, subtitle;
-  final IconData icon;
-  final Color bg, fg;
-
-  const _ServiceCountItem({
-    required this.title,
-    required this.subtitle,
-    required this.icon,
-    required this.bg,
-    required this.fg,
-  });
-}
-
-const List<_ServiceCountItem> _kServiceCountsList = [
-  _ServiceCountItem(
-    title: 'Home Cleaning',
-    subtitle: 'Dusting & Housekeeping',
-    icon: Icons.cleaning_services_rounded,
-    bg: Color(0xFFE8F8F8),
-    fg: Color(0xFF2BAAAA),
-  ),
-  _ServiceCountItem(
-    title: 'Deep Cleaning',
-    subtitle: 'Full House Sanitization',
-    icon: Icons.sanitizer_rounded,
-    bg: Color(0xFFEEECFF),
-    fg: Color(0xFF6C63FF),
-  ),
-  _ServiceCountItem(
-    title: 'Kitchen Cleaning',
-    subtitle: 'Stove & Sink Degrease',
-    icon: Icons.kitchen_rounded,
-    bg: Color(0xFFFFECEF),
-    fg: Color(0xFFE85D7A),
-  ),
-  _ServiceCountItem(
-    title: 'Bathroom Cleaning',
-    subtitle: 'Tile Scrubbing & Disinfect',
-    icon: Icons.bathtub_rounded,
-    bg: Color(0xFFFFF4E4),
-    fg: Color(0xFFE09000),
-  ),
-  _ServiceCountItem(
-    title: 'Sofa Cleaning',
-    subtitle: 'Steam Upholstery Care',
-    icon: Icons.chair_rounded,
-    bg: Color(0xFFE9F5EC),
-    fg: Color(0xFF2E7D45),
-  ),
-  _ServiceCountItem(
-    title: 'Carpet Cleaning',
-    subtitle: 'Rug Shampoo & Vacuum',
-    icon: Icons.layers_rounded,
-    bg: Color(0xFFF3E5F5),
-    fg: Color(0xFF8E24AA),
-  ),
-  _ServiceCountItem(
-    title: 'Mattress Cleaning',
-    subtitle: 'Dust Mite Extraction',
-    icon: Icons.bed_rounded,
-    bg: Color(0xFFE0F7FA),
-    fg: Color(0xFF00838F),
-  ),
-  _ServiceCountItem(
-    title: 'Window Cleaning',
-    subtitle: 'Glass & Frame Wiping',
-    icon: Icons.window_rounded,
-    bg: Color(0xFFFFF8E1),
-    fg: Color(0xFFF57F17),
-  ),
-  _ServiceCountItem(
-    title: 'Office Cleaning',
-    subtitle: 'Workstation & Desk Clean',
-    icon: Icons.corporate_fare_rounded,
-    bg: Color(0xFFE8EAF6),
-    fg: Color(0xFF3F51B5),
-  ),
-  _ServiceCountItem(
-    title: 'Move-in / Move-out',
-    subtitle: 'Empty Property Handover',
-    icon: Icons.local_shipping_rounded,
-    bg: Color(0xFFEFEBE9),
-    fg: Color(0xFF6D4C41),
-  ),
-];
 
 
 // ─────────────────────────────────────────────
@@ -320,7 +232,6 @@ class _HomePageState extends State<HomePage>
                       ),
                     ),
                     _buildSafetyProtectionBanner(),
-                    _buildCountsSection(),
                     _buildRecentPostsSection(),
                     _buildTasksSection(),
                     const SizedBox(height: 110),
@@ -658,70 +569,6 @@ class _HomePageState extends State<HomePage>
     );
   }
 
-  // ── Horizontally Swipable "Counts" Section ───────────────────────
-  Widget _buildCountsSection() {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(0, 0, 0, 24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text(
-                  'Counts',
-                  style: TextStyle(
-                    color: _kText,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 0.2,
-                  ),
-                ),
-                GestureDetector(
-                  onTap: () => setState(() => _navIndex = 1),
-                  child: const Row(
-                    children: [
-                      Text(
-                        'See all (10)',
-                        style: TextStyle(
-                          color: _kHeaderGreen,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      SizedBox(width: 4),
-                      Icon(Icons.arrow_forward_ios_rounded, color: _kHeaderGreen, size: 12),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
-          SizedBox(
-            height: 125,
-            child: ListView.separated(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              scrollDirection: Axis.horizontal,
-              physics: const BouncingScrollPhysics(),
-              itemCount: _kServiceCountsList.length,
-              separatorBuilder: (_, s) => const SizedBox(width: 14),
-              itemBuilder: (ctx, i) {
-                final item = _kServiceCountsList[i];
-                return _CountCard(
-                  item: item,
-                  onTap: () => setState(() => _navIndex = 1),
-                );
-              },
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   // ── Recent Care Posts Section ────────────────────────────
   Widget _buildRecentPostsSection() {
     return AnimatedBuilder(
@@ -962,86 +809,6 @@ class _HomePageState extends State<HomePage>
           ],
         ),
       );
-}
-
-// ─────────────────────────────────────────────
-//  Count Card Component (Swipable)
-// ─────────────────────────────────────────────
-class _CountCard extends StatelessWidget {
-  final _ServiceCountItem item;
-  final VoidCallback onTap;
-
-  const _CountCard({
-    required this.item,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: 165,
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: _kCard,
-          borderRadius: BorderRadius.circular(20),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.04),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: item.bg,
-                    borderRadius: BorderRadius.circular(13),
-                  ),
-                  child: Icon(item.icon, color: item.fg, size: 20),
-                ),
-                Icon(Icons.arrow_forward_ios_rounded, color: item.fg, size: 12),
-              ],
-            ),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  item.title,
-                  style: const TextStyle(
-                    color: _kText,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  item.subtitle,
-                  style: const TextStyle(
-                    color: _kSubtext,
-                    fontSize: 11,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 // ─────────────────────────────────────────────
