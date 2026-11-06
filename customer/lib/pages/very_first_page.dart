@@ -152,12 +152,25 @@ class _VeryFirstPageState extends State<VeryFirstPage>
                               width: 1,
                             ),
                           ),
-                          child: const Row(
+                          child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Icons.home_rounded, color: Color(0xFF3ECFCF), size: 16),
-                              SizedBox(width: 6),
-                              Text(
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(4),
+                                child: Image.asset(
+                                  'lib/images/logo.png',
+                                  width: 16,
+                                  height: 16,
+                                  fit: BoxFit.contain,
+                                  errorBuilder: (_, __, ___) => const Icon(
+                                    Icons.home_rounded,
+                                    color: Color(0xFF3ECFCF),
+                                    size: 16,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              const Text(
                                 'Home Ease',
                                 style: TextStyle(
                                   color: Colors.white,

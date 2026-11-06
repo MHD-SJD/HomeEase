@@ -125,12 +125,25 @@ class _WelcomePageState extends State<WelcomePage>
                               color: Colors.white.withValues(alpha: 0.15),
                               borderRadius: BorderRadius.circular(20),
                             ),
-                            child: const Row(
+                            child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(Icons.home_rounded, size: 16, color: Color(0xFF3ED8B4)),
-                                SizedBox(width: 6),
-                                Text(
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(4),
+                                  child: Image.asset(
+                                    'lib/images/logo.png',
+                                    width: 16,
+                                    height: 16,
+                                    fit: BoxFit.contain,
+                                    errorBuilder: (_, __, ___) => const Icon(
+                                      Icons.home_rounded,
+                                      size: 16,
+                                      color: Color(0xFF3ED8B4),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                const Text(
                                   'Home Ease',
                                   style: TextStyle(
                                     color: Colors.white,
@@ -147,29 +160,47 @@ class _WelcomePageState extends State<WelcomePage>
 
                       const Spacer(flex: 2),
 
-                      // Center Hero Emblem (Home Icon)
+                      // Center Hero Emblem (Home Ease Logo in Circle)
                       Container(
-                        width: 96,
-                        height: 96,
+                        width: 104,
+                        height: 104,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: Colors.white.withValues(alpha: 0.12),
+                          color: Colors.white.withValues(alpha: 0.14),
                           border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.25),
+                            color: Colors.white.withValues(alpha: 0.28),
                             width: 2,
                           ),
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.2),
+                              color: Colors.black.withValues(alpha: 0.18),
                               blurRadius: 20,
                               offset: const Offset(0, 8),
                             ),
                           ],
                         ),
-                        child: const Icon(
-                          Icons.home_rounded,
-                          size: 46,
-                          color: Colors.white,
+                        alignment: Alignment.center,
+                        child: Container(
+                          width: 88,
+                          height: 88,
+                          decoration: const BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: Colors.white,
+                          ),
+                          child: ClipOval(
+                            child: Padding(
+                              padding: const EdgeInsets.all(7),
+                              child: Image.asset(
+                                'lib/images/logo.png',
+                                fit: BoxFit.contain,
+                                errorBuilder: (_, __, ___) => const Icon(
+                                  Icons.home_rounded,
+                                  size: 42,
+                                  color: _kThemeGreen,
+                                ),
+                              ),
+                            ),
+                          ),
                         ),
                       ),
 
