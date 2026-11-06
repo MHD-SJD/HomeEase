@@ -34,6 +34,7 @@ class _AddPostPageState extends State<AddPostPage> {
 
   final _titleCtrl = TextEditingController();
   final _locationCtrl = TextEditingController();
+  final _otherServiceCtrl = TextEditingController();
 
   DateTime _selectedDate = DateTime.now();
   TimeOfDay _selectedTime = const TimeOfDay(hour: 10, minute: 0);
@@ -72,6 +73,7 @@ class _AddPostPageState extends State<AddPostPage> {
   void dispose() {
     _titleCtrl.dispose();
     _locationCtrl.dispose();
+    _otherServiceCtrl.dispose();
     super.dispose();
   }
 
@@ -144,13 +146,17 @@ class _AddPostPageState extends State<AddPostPage> {
 
     setState(() => _isSubmitting = true);
 
+    final whoNeedFinal = (_selectedWhoNeed == 'Other' && _otherServiceCtrl.text.trim().isNotEmpty)
+        ? _otherServiceCtrl.text.trim()
+        : _selectedWhoNeed;
+
     // Save post to PostService singleton and sync with backend
     await PostService.instance.addPost(
       title: _titleCtrl.text.trim(),
       location: _locationCtrl.text.trim(),
       date: _selectedDate,
       time: _formatTime(_selectedTime),
-      whoNeed: _selectedWhoNeed,
+      whoNeed: whoNeedFinal,
     );
 
     if (mounted) {
@@ -264,6 +270,21 @@ class _AddPostPageState extends State<AddPostPage> {
                     _buildLabel('Who Need', subtitle: 'Select caregiver / service professional'),
                     const SizedBox(height: 8),
                     _buildDropdownField(),
+
+                    // If 'Other' is selected, show custom service input above Location
+                    if (_selectedWhoNeed == 'Other') ...[
+                      const SizedBox(height: 20),
+                      _buildLabel('Service Needed', subtitle: 'What service do you need?'),
+                      const SizedBox(height: 8),
+                      _buildInputField(
+                        controller: _otherServiceCtrl,
+                        hint: 'e.g. Pest Control, Solar Repair, Appliance Fix...',
+                        icon: Icons.miscellaneous_services_rounded,
+                        validator: (val) => _selectedWhoNeed == 'Other'
+                            ? AppValidators.validateRequired(val, 'required service', minLength: 2)
+                            : null,
+                      ),
+                    ],
 
                     const SizedBox(height: 20),
 
