@@ -22,7 +22,7 @@ class CareSearchBar extends StatefulWidget {
 
   const CareSearchBar({
     super.key,
-    this.hintText = 'Search home cleaning & care services...',
+    this.hintText = 'Search for a service (e.g. Plumbing, Cleaning...)',
     this.onChanged,
     this.onMemberSelected,
     this.isExpandableModal = true,
@@ -60,29 +60,29 @@ class _CareSearchBarState extends State<CareSearchBar> {
     return GestureDetector(
       onTap: widget.isExpandableModal ? () => _openSearchModal(context) : null,
       child: Container(
-        height: 52,
+        height: 48,
         decoration: BoxDecoration(
           color: _kCard,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(30),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withValues(alpha: 0.12),
-              blurRadius: 12,
-              offset: const Offset(0, 4),
+              blurRadius: 10,
+              offset: const Offset(0, 3),
             ),
           ],
         ),
+        padding: const EdgeInsets.symmetric(horizontal: 16),
         child: Row(
           children: [
-            const SizedBox(width: 14),
-            const Icon(Icons.search_rounded, color: _kSubtext, size: 20),
+            const Icon(Icons.search_rounded, color: Color(0xFF64748B), size: 21),
             const SizedBox(width: 10),
             Expanded(
               child: widget.isExpandableModal
                   ? Text(
                       _searchCtrl.text.isNotEmpty ? _searchCtrl.text : widget.hintText,
                       style: TextStyle(
-                        color: _searchCtrl.text.isNotEmpty ? _kText : _kSubtext,
+                        color: _searchCtrl.text.isNotEmpty ? _kText : const Color(0xFF94A3B8),
                         fontSize: 13,
                         fontWeight: _searchCtrl.text.isNotEmpty ? FontWeight.w600 : FontWeight.w400,
                       ),
@@ -94,7 +94,7 @@ class _CareSearchBarState extends State<CareSearchBar> {
                       onChanged: widget.onChanged,
                       decoration: InputDecoration(
                         hintText: widget.hintText,
-                        hintStyle: const TextStyle(color: _kSubtext, fontSize: 13),
+                        hintStyle: const TextStyle(color: Color(0xFF94A3B8), fontSize: 13),
                         border: InputBorder.none,
                         isDense: true,
                         contentPadding: EdgeInsets.zero,
@@ -104,14 +104,14 @@ class _CareSearchBarState extends State<CareSearchBar> {
             ),
             if (_searchCtrl.text.isNotEmpty)
               IconButton(
-                icon: const Icon(Icons.close_rounded, size: 18, color: _kSubtext),
+                icon: const Icon(Icons.close_rounded, size: 18, color: Color(0xFF64748B)),
                 onPressed: () {
                   setState(() => _searchCtrl.clear());
                   if (widget.onChanged != null) widget.onChanged!('');
                 },
               )
             else
-              const SizedBox(width: 8),
+              const Icon(Icons.tune_rounded, color: Color(0xFF64748B), size: 20),
           ],
         ),
       ),

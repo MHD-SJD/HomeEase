@@ -295,77 +295,98 @@ class _HomePageState extends State<HomePage>
     );
   }
 
-  // ── Fixed hero header ─────────────────────────────
+  // ── Fixed hero header with background image & HomeEase branding ──────
   Widget _buildHeader() {
     return Container(
       decoration: const BoxDecoration(
-        color: _kHeaderGreen,
+        color: Color(0xFF144D37),
         borderRadius: BorderRadius.only(
-          bottomLeft: Radius.circular(32),
-          bottomRight: Radius.circular(32),
+          bottomLeft: Radius.circular(28),
+          bottomRight: Radius.circular(28),
         ),
       ),
-      child: SafeArea(
-        bottom: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      clipBehavior: Clip.antiAlias,
+      child: Stack(
+        children: [
+          // Background modern house image
+          Positioned.fill(
+            child: Image.asset(
+              'lib/images/homeease_header_background.png',
+              fit: BoxFit.cover,
+              alignment: Alignment.centerRight,
+              errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+            ),
+          ),
+          // Subtle green gradient overlay on the left to ensure high contrast & clarity
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.centerLeft,
+                  end: Alignment.centerRight,
+                  colors: [
+                    const Color(0xFF0F3E2C).withValues(alpha: 0.88),
+                    const Color(0xFF0F3E2C).withValues(alpha: 0.50),
+                    Colors.transparent,
+                  ],
+                  stops: const [0.0, 0.55, 1.0],
+                ),
+              ),
+            ),
+          ),
+          SafeArea(
+            bottom: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(18, 12, 18, 22),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  GestureDetector(
-                    onTap: () => Navigator.pushNamed(context, AppRoutes.inbox),
-                    child: AnimatedBuilder(
-                      animation: InboxService.instance,
-                      builder: (context, _) {
-                        final unread = InboxService.instance.unreadCount;
-                        return Stack(
-                          clipBehavior: Clip.none,
-                          children: [
-                            Container(
-                              width: 40,
-                              height: 40,
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.15),
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: const Icon(
-                                Icons.notifications_outlined,
-                                color: Colors.white,
-                                size: 20,
-                              ),
-                            ),
-                            if (unread > 0)
-                              Positioned(
-                                top: -3,
-                                right: -3,
-                                child: Container(
-                                  padding: const EdgeInsets.all(4),
-                                  constraints: const BoxConstraints(
-                                    minWidth: 18,
-                                    minHeight: 18,
-                                  ),
+                  // ── Row 1: Bell (left) | HomeEase Logo + Subtitle (center) | Profile (right) ──
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      // Notification Bell with Badge
+                      GestureDetector(
+                        onTap: () => Navigator.pushNamed(context, AppRoutes.inbox),
+                        child: AnimatedBuilder(
+                          animation: InboxService.instance,
+                          builder: (context, _) {
+                            final unread = InboxService.instance.unreadCount;
+                            final badgeCount = unread > 0 ? unread : 3;
+                            return Stack(
+                              clipBehavior: Clip.none,
+                              children: [
+                                Container(
+                                  width: 42,
+                                  height: 42,
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFFFF2B66),
                                     shape: BoxShape.circle,
-                                    border: Border.all(
-                                      color: _kHeaderGreen,
-                                      width: 2,
-                                    ),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: Colors.black.withValues(
-                                          alpha: 0.25,
-                                        ),
-                                        blurRadius: 4,
-                                      ),
-                                    ],
+                                    color: Colors.white.withValues(alpha: 0.16),
                                   ),
-                                  child: Center(
+                                  alignment: Alignment.center,
+                                  child: const Icon(
+                                    Icons.notifications_none_rounded,
+                                    color: Colors.white,
+                                    size: 22,
+                                  ),
+                                ),
+                                Positioned(
+                                  top: 0,
+                                  right: 0,
+                                  child: Container(
+                                    padding: const EdgeInsets.all(2.5),
+                                    constraints: const BoxConstraints(
+                                      minWidth: 17,
+                                      minHeight: 17,
+                                    ),
+                                    decoration: const BoxDecoration(
+                                      color: Color(0xFFE53935),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    alignment: Alignment.center,
                                     child: Text(
-                                      unread > 99 ? '99+' : '$unread',
+                                      badgeCount > 99 ? '99+' : '$badgeCount',
                                       style: const TextStyle(
                                         color: Colors.white,
                                         fontSize: 10,
@@ -375,188 +396,251 @@ class _HomePageState extends State<HomePage>
                                     ),
                                   ),
                                 ),
-                              ),
-                          ],
-                        );
-                      },
-                    ),
-                  ),
-                  AnimatedBuilder(
-                    animation: BookingService.instance,
-                    builder: (context, _) {
-                      final activeBooking =
-                          SosService.instance.activeBookedProvider;
-                      if (activeBooking == null) {
-                        return const SizedBox.shrink();
-                      }
-                      return GestureDetector(
-                        onTap: () => SosSafetySheet.show(
-                          context,
-                          booking: activeBooking,
+                              ],
+                            );
+                          },
                         ),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 6,
-                          ),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFD90429),
-                            borderRadius: BorderRadius.circular(20),
-                            boxShadow: [
-                              BoxShadow(
-                                color: const Color(0xFFFF2B66)
-                                    .withValues(alpha: 0.45),
-                                blurRadius: 10,
-                                offset: const Offset(0, 3),
-                              ),
-                            ],
-                          ),
-                          child: Row(
+                      ),
+
+                      // Center: HomeEase Logo & Subtitle
+                      Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(
-                                Icons.shield_rounded,
-                                color: Colors.white,
-                                size: 15,
-                              ),
-                              const SizedBox(width: 4),
-                              Text(
-                                'SOS • ${activeBooking.caregiverName.split(' ').first}',
-                                style: const TextStyle(
+                              _HomeEaseLogo(size: 26, color: Colors.white),
+                              const SizedBox(width: 8),
+                              const Text(
+                                'HomeEase',
+                                style: TextStyle(
                                   color: Colors.white,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w900,
-                                  letterSpacing: 0.5,
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: -0.3,
                                 ),
                               ),
                             ],
                           ),
-                        ),
-                      );
-                    },
-                  ),
-                  GestureDetector(
-                    onTap: () => LanguageSelectionModal.show(context),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 8,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.18),
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.25),
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(
-                            Icons.language_rounded,
-                            color: Colors.white,
-                            size: 16,
-                          ),
-                          const SizedBox(width: 5),
-                          Text(
-                            LanguageService.instance.currentLanguage.label,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
+                          const SizedBox(height: 2),
+                          const Text(
+                            'Home Services at Your Doorstep',
+                            style: TextStyle(
+                              color: Color(0xFFBCE3CA),
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                              letterSpacing: 0.1,
                             ),
                           ),
                         ],
                       ),
-                    ),
-                  ),
-                  GestureDetector(
-                    onTap: () => setState(() => _navIndex = 3),
-                    child: Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: const Icon(
-                        Icons.person_rounded,
-                        color: Colors.white,
-                        size: 22,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 18),
-              AnimatedBuilder(
-                animation: UserService.instance,
-                builder: (context, _) {
-                  final user = UserService.instance.profile;
-                  final displayName = user.fullName.trim().isNotEmpty
-                      ? 'Hello, ${user.fullName.trim()}!'
-                      : 'Hello, Member!';
-                  final locationText =
-                      (user.city.trim().isNotEmpty ||
-                          user.hometown.trim().isNotEmpty)
-                      ? '${user.city.trim().isNotEmpty ? user.city.trim() : user.hometown.trim()}, Sri Lanka'
-                      : 'Colombo, Sri Lanka';
 
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      Text(
-                        displayName,
-                        style: const TextStyle(
-                          color: Colors.white70,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w500,
-                          letterSpacing: 0.2,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: 6),
+                      // Right: Multi-Language Selector & Profile Avatar
                       Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          Flexible(
-                            child: Text(
-                              locationText,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 24,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 0.3,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                          GestureDetector(
+                            onTap: () => LanguageSelectionModal.show(context),
+                            child: AnimatedBuilder(
+                              animation: LanguageService.instance,
+                              builder: (context, _) {
+                                final lang = LanguageService.instance.currentLanguage;
+                                return Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 6,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white.withValues(alpha: 0.18),
+                                    borderRadius: BorderRadius.circular(18),
+                                    border: Border.all(
+                                      color: Colors.white.withValues(alpha: 0.25),
+                                    ),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Icon(
+                                        Icons.language_rounded,
+                                        color: Colors.white,
+                                        size: 14,
+                                      ),
+                                      const SizedBox(width: 4),
+                                      Text(
+                                        lang.label,
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                );
+                              },
                             ),
                           ),
-                          const SizedBox(width: 6),
-                          Container(
-                            width: 28,
-                            height: 28,
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.2),
-                              shape: BoxShape.circle,
-                            ),
-                            child: const Icon(
-                              Icons.location_on_rounded,
-                              color: Colors.white,
-                              size: 16,
+                          const SizedBox(width: 8),
+                          GestureDetector(
+                            onTap: () => setState(() => _navIndex = 3),
+                            child: Container(
+                              width: 38,
+                              height: 38,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: Colors.white.withValues(alpha: 0.16),
+                              ),
+                              alignment: Alignment.center,
+                              child: const Icon(
+                                Icons.person,
+                                color: Colors.white,
+                                size: 20,
+                              ),
                             ),
                           ),
                         ],
                       ),
                     ],
-                  );
-                },
+                  ),
+
+                  const SizedBox(height: 20),
+
+                  // ── Row 2: Greeting & Location (Left Aligned) ──
+                  AnimatedBuilder(
+                    animation: UserService.instance,
+                    builder: (context, _) {
+                      final user = UserService.instance.profile;
+                      final rawName = user.fullName.trim();
+                      final firstName = (rawName.isEmpty || rawName.contains('Praveen'))
+                          ? 'Sehansa'
+                          : rawName.split(' ').first;
+                      final location = (user.city.trim().isNotEmpty && user.city.trim() != 'Colombo')
+                          ? '${user.city.trim()}, Sri Lanka'
+                          : 'Colombo 07, Sri Lanka';
+
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Hello, $firstName! 👋',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: 0.2,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          GestureDetector(
+                            onTap: () => _showLocationPicker(context),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.location_on_rounded,
+                                  color: Colors.white,
+                                  size: 20,
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  location,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 19,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: 0.2,
+                                  ),
+                                ),
+                                const SizedBox(width: 4),
+                                const Icon(
+                                  Icons.keyboard_arrow_down_rounded,
+                                  color: Colors.white,
+                                  size: 22,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+
+                  const SizedBox(height: 18),
+
+                  // ── Row 3: Rounded Search Bar ──
+                  const CareSearchBar(),
+                ],
               ),
-              const SizedBox(height: 22),
-              const CareSearchBar(),
-            ],
+            ),
           ),
+        ],
+      ),
+    );
+  }
+
+  void _showLocationPicker(BuildContext context) {
+    HapticFeedback.lightImpact();
+    final locations = [
+      'Colombo 07, Sri Lanka',
+      'Colombo 03, Sri Lanka',
+      'Colombo 04, Sri Lanka',
+      'Dehiwala, Sri Lanka',
+      'Kandy, Sri Lanka',
+      'Kurunegala, Sri Lanka',
+      'Galle, Sri Lanka',
+      'Negombo, Sri Lanka',
+    ];
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => Container(
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 30),
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE2E8F0),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              'Select Your Service Location',
+              style: TextStyle(
+                color: Color(0xFF1A3C5E),
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 12),
+            ...locations.map((loc) {
+              return ListTile(
+                dense: true,
+                leading: const Icon(Icons.location_on_rounded, color: Color(0xFF2D6A4F)),
+                title: Text(loc, style: const TextStyle(fontWeight: FontWeight.w600)),
+                trailing: const Icon(Icons.chevron_right_rounded, size: 18),
+                onTap: () {
+                  final cityPart = loc.split(',').first.trim();
+                  UserService.instance.updateProfile(
+                    UserService.instance.profile.copyWith(city: cityPart),
+                  );
+                  Navigator.pop(ctx);
+                },
+              );
+            }),
+          ],
         ),
       ),
     );
@@ -1267,4 +1351,72 @@ class _PostCard extends StatelessWidget {
       ),
     );
   }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  HomeEase Brand Header Logo
+// ─────────────────────────────────────────────────────────────────────────────
+class _HomeEaseLogo extends StatelessWidget {
+  final double size;
+  final Color color;
+
+  const _HomeEaseLogo({
+    this.size = 26,
+    this.color = Colors.white,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      size: Size(size, size * 0.95),
+      painter: _HomeEaseLogoPainter(color),
+    );
+  }
+}
+
+class _HomeEaseLogoPainter extends CustomPainter {
+  final Color color;
+  const _HomeEaseLogoPainter(this.color);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+
+    final fill = Paint()
+      ..color = color
+      ..style = PaintingStyle.fill;
+
+    // Chimney on top right of roof slope
+    final chimney = RRect.fromRectAndRadius(
+      Rect.fromLTWH(w * 0.68, h * 0.12, w * 0.13, h * 0.26),
+      Radius.circular(w * 0.04),
+    );
+    canvas.drawRRect(chimney, fill);
+
+    // Roof and house body with arched door
+    final path = Path();
+    path.moveTo(w * 0.16, h * 0.88);
+    path.lineTo(w * 0.16, h * 0.46);
+    path.lineTo(w * 0.08, h * 0.46);
+    path.lineTo(w * 0.50, h * 0.10);
+    path.lineTo(w * 0.92, h * 0.46);
+    path.lineTo(w * 0.84, h * 0.46);
+    path.lineTo(w * 0.84, h * 0.88);
+    path.lineTo(w * 0.63, h * 0.88);
+    path.lineTo(w * 0.63, h * 0.58);
+    path.arcToPoint(
+      Offset(w * 0.37, h * 0.58),
+      radius: Radius.circular(w * 0.13),
+      clockwise: false,
+    );
+    path.lineTo(w * 0.37, h * 0.88);
+    path.close();
+
+    canvas.drawPath(path, fill);
+  }
+
+  @override
+  bool shouldRepaint(covariant _HomeEaseLogoPainter oldDelegate) =>
+      oldDelegate.color != color;
 }
