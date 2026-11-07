@@ -397,6 +397,78 @@ final Map<String, CategoryDetailData> kCategoryDetailsMap = {
       ),
     ],
   ),
+
+  // 11. Repairs & Maintenance
+  'repairs': const CategoryDetailData(
+    heroTitle: 'Repairs & Maintenance',
+    heroSubtitle: 'Expert home carpentry, woodwork, door/window & structural repairs.',
+    mappedCategory: 'Carpenter',
+    gradientColors: [Color(0xFFE8F5E9), Color(0xFFD4EDDA)],
+    borderColor: Color(0xFFC3E6CB),
+    subServices: [
+      SubServiceItem(
+        title: 'Furniture Repair',
+        description: 'Fix broken chairs, tables, beds & wardrobes',
+        icon: Icons.chair_rounded,
+      ),
+      SubServiceItem(
+        title: 'Door & Window Repair',
+        description: 'Fix jammed doors, locks, hinges & frames',
+        icon: Icons.door_front_door_rounded,
+      ),
+      SubServiceItem(
+        title: 'Cabinet Installation',
+        description: 'Kitchen pantry cupboards & wall cabinets',
+        icon: Icons.kitchen_rounded,
+      ),
+      SubServiceItem(
+        title: 'Furniture Assembly',
+        description: 'Flat-pack furniture, IKEA & modular sets',
+        icon: Icons.construction_rounded,
+      ),
+      SubServiceItem(
+        title: 'Woodwork & Handyman',
+        description: 'Custom timber shelves, polish & general fixes',
+        icon: Icons.handyman_rounded,
+      ),
+    ],
+  ),
+
+  // 12. AC & Appliance
+  'ac_appliance': const CategoryDetailData(
+    heroTitle: 'AC & Appliance Services',
+    heroSubtitle: 'Air conditioner servicing, refrigerator & washing machine repairs.',
+    mappedCategory: 'Other',
+    gradientColors: [Color(0xFFE8F5E9), Color(0xFFD4EDDA)],
+    borderColor: Color(0xFFC3E6CB),
+    subServices: [
+      SubServiceItem(
+        title: 'AC Installation & Repair',
+        description: 'New split & inverter AC unit setup and fixes',
+        icon: Icons.ac_unit_rounded,
+      ),
+      SubServiceItem(
+        title: 'AC Cleaning & Gas Refill',
+        description: 'Chemical wash, filter clean & refrigerant top-up',
+        icon: Icons.cleaning_services_rounded,
+      ),
+      SubServiceItem(
+        title: 'Refrigerator Repair',
+        description: 'Fix cooling issues, gas leaks & compressor checks',
+        icon: Icons.kitchen_rounded,
+      ),
+      SubServiceItem(
+        title: 'Washing Machine Repair',
+        description: 'Drainage faults, drum balance & motor repairs',
+        icon: Icons.local_laundry_service_rounded,
+      ),
+      SubServiceItem(
+        title: 'Oven & Small Appliances',
+        description: 'Microwaves, water pumps & cooker servicing',
+        icon: Icons.settings_suggest_rounded,
+      ),
+    ],
+  ),
 };
 
 class ServiceCategoryDetailPage extends StatelessWidget {
