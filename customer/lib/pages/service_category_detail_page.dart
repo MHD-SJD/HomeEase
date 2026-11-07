@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../components/services_section.dart';
+import '../services/language_service.dart';
 import 'quick_booking_page.dart';
 import 'add_post_page.dart';
 
@@ -535,7 +536,7 @@ class ServiceCategoryDetailPage extends StatelessWidget {
                   ),
                   Expanded(
                     child: Text(
-                      details.heroTitle,
+                      details.heroTitle.tr,
                       textAlign: TextAlign.center,
                       style: const TextStyle(
                         color: Colors.white,
@@ -585,7 +586,7 @@ class ServiceCategoryDetailPage extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          details.heroTitle,
+                          details.heroTitle.tr,
                           style: const TextStyle(
                             fontSize: 20,
                             fontWeight: FontWeight.w900,
@@ -595,7 +596,7 @@ class ServiceCategoryDetailPage extends StatelessWidget {
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          details.heroSubtitle,
+                          details.heroSubtitle.tr,
                           style: TextStyle(
                             fontSize: 13,
                             color: service.fg.withValues(alpha: 0.85),
@@ -630,11 +631,11 @@ class ServiceCategoryDetailPage extends StatelessWidget {
             ),
 
             // ── Section Title ──────────────────────────────
-            const Padding(
-              padding: EdgeInsets.fromLTRB(4, 24, 4, 14),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 24, 4, 14),
               child: Text(
-                'Available Services',
-                style: TextStyle(
+                'Available Services'.tr,
+                style: const TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w800,
                   color: kText,
@@ -683,14 +684,14 @@ class ServiceCategoryDetailPage extends StatelessWidget {
                   elevation: 0,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
                 ),
-                child: const Row(
+                child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(Icons.add_circle_rounded, color: Colors.white, size: 22),
-                    SizedBox(width: 8),
+                    const Icon(Icons.add_circle_rounded, color: Colors.white, size: 22),
+                    const SizedBox(width: 8),
                     Text(
-                      'Request This Service',
-                      style: TextStyle(
+                      'Request This Service'.tr,
+                      style: const TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w800,
                         letterSpacing: 0.2,
@@ -722,14 +723,14 @@ class ServiceCategoryDetailPage extends StatelessWidget {
                   side: const BorderSide(color: kDarkGreen, width: 1.5),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
                 ),
-                child: const Row(
+                child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(Icons.edit_note_rounded, color: kDarkGreen, size: 24),
-                    SizedBox(width: 8),
+                    const Icon(Icons.edit_note_rounded, color: kDarkGreen, size: 24),
+                    const SizedBox(width: 8),
                     Text(
-                      'Post a Service Request',
-                      style: TextStyle(
+                      'Post a Service Request'.tr,
+                      style: const TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w800,
                         letterSpacing: 0.2,
@@ -795,7 +796,7 @@ class ServiceCategoryDetailPage extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        sub.title,
+                        sub.title.tr,
                         style: const TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
@@ -804,7 +805,7 @@ class ServiceCategoryDetailPage extends StatelessWidget {
                       ),
                       const SizedBox(height: 3),
                       Text(
-                        sub.description,
+                        sub.description.tr,
                         style: const TextStyle(
                           fontSize: 12,
                           color: kSubtext,

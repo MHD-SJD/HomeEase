@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -145,9 +146,9 @@ class _HomePageState extends State<HomePage>
               ),
             ),
             const SizedBox(height: 18),
-            const Text(
-              'Quick Actions',
-              style: TextStyle(
+            Text(
+              'Quick Actions'.tr,
+              style: const TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
                 color: _kText,
@@ -167,13 +168,13 @@ class _HomePageState extends State<HomePage>
                   color: Color(0xFF2D6A4F),
                 ),
               ),
-              title: const Text(
-                'Add post',
-                style: TextStyle(fontWeight: FontWeight.w600, color: _kText),
+              title: Text(
+                'Add post'.tr,
+                style: const TextStyle(fontWeight: FontWeight.w600, color: _kText),
               ),
-              subtitle: const Text(
-                'Create a new care request or update',
-                style: TextStyle(fontSize: 12, color: _kSubtext),
+              subtitle: Text(
+                'Create a new care request or update'.tr,
+                style: const TextStyle(fontSize: 12, color: _kSubtext),
               ),
               trailing: const Icon(
                 Icons.chevron_right_rounded,
@@ -197,13 +198,13 @@ class _HomePageState extends State<HomePage>
                   color: Color(0xFF2BAAAA),
                 ),
               ),
-              title: const Text(
-                'quick booking',
-                style: TextStyle(fontWeight: FontWeight.w600, color: _kText),
+              title: Text(
+                'quick booking'.tr,
+                style: const TextStyle(fontWeight: FontWeight.w600, color: _kText),
               ),
-              subtitle: const Text(
-                'Instantly schedule care assistance',
-                style: TextStyle(fontSize: 12, color: _kSubtext),
+              subtitle: Text(
+                'Instantly schedule care assistance'.tr,
+                style: const TextStyle(fontSize: 12, color: _kSubtext),
               ),
               trailing: const Icon(
                 Icons.chevron_right_rounded,
@@ -227,16 +228,16 @@ class _HomePageState extends State<HomePage>
                   color: Color(0xFFFF2B66),
                 ),
               ),
-              title: const Text(
-                'In-App SOS Protection',
-                style: TextStyle(
+              title: Text(
+                'In-App SOS Protection'.tr,
+                style: const TextStyle(
                   fontWeight: FontWeight.w700,
                   color: Color(0xFFD90429),
                 ),
               ),
-              subtitle: const Text(
-                'Broadcast live GPS location & alert 119/contacts',
-                style: TextStyle(fontSize: 12, color: _kSubtext),
+              subtitle: Text(
+                'Broadcast live GPS location & alert 119/contacts'.tr,
+                style: const TextStyle(fontSize: 12, color: _kSubtext),
               ),
               trailing: const Icon(
                 Icons.chevron_right_rounded,
@@ -424,9 +425,9 @@ class _HomePageState extends State<HomePage>
                             ],
                           ),
                           const SizedBox(height: 2),
-                          const Text(
-                            'Home Services at Your Doorstep',
-                            style: TextStyle(
+                          Text(
+                            'Home Services at Your Doorstep'.tr,
+                            style: const TextStyle(
                               color: Color(0xFFBCE3CA),
                               fontSize: 12,
                               fontWeight: FontWeight.w500,
@@ -523,7 +524,7 @@ class _HomePageState extends State<HomePage>
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Hello, $firstName! 👋',
+                            '${'Hello'.tr}, $firstName! 👋',
                             style: const TextStyle(
                               color: Colors.white,
                               fontSize: 16,
@@ -616,9 +617,9 @@ class _HomePageState extends State<HomePage>
               ),
             ),
             const SizedBox(height: 16),
-            const Text(
-              'Select Your Service Location',
-              style: TextStyle(
+            Text(
+              'Select Your Service Location'.tr,
+              style: const TextStyle(
                 color: Color(0xFF1A3C5E),
                 fontSize: 18,
                 fontWeight: FontWeight.w800,
@@ -721,9 +722,9 @@ class _HomePageState extends State<HomePage>
                       ],
                     ),
                     const SizedBox(height: 3),
-                    const Text(
-                      'Live HomeEase SOS Protection Active',
-                      style: TextStyle(fontSize: 11, color: _kSubtext),
+                    Text(
+                      'Live HomeEase SOS Protection Active'.tr,
+                      style: const TextStyle(fontSize: 11, color: _kSubtext),
                     ),
                   ],
                 ),
@@ -768,8 +769,8 @@ class _HomePageState extends State<HomePage>
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _sectionHeader(
-                'Care Requests & Posts',
-                posts.isEmpty ? 'Add Post' : 'Add Post (${posts.length})',
+                'Care Requests & Posts'.tr,
+                posts.isEmpty ? 'Add Post'.tr : '${'Add Post'.tr} (${posts.length})',
                 onTap: () => Navigator.pushNamed(context, AppRoutes.addPost),
               ),
               const SizedBox(height: 14),
@@ -815,19 +816,19 @@ class _HomePageState extends State<HomePage>
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
-                              children: const [
+                              children: [
                                 Text(
-                                  'Post a Care Need',
-                                  style: TextStyle(
+                                  'Post a Care Need'.tr,
+                                  style: const TextStyle(
                                     color: _kText,
                                     fontSize: 15,
                                     fontWeight: FontWeight.w700,
                                   ),
                                 ),
-                                SizedBox(height: 3),
+                                const SizedBox(height: 3),
                                 Text(
-                                  'Need a plumber, nurse, or carpenter? Tap to add.',
-                                  style: TextStyle(
+                                  'Need a plumber, nurse, or carpenter? Tap to add.'.tr,
+                                  style: const TextStyle(
                                     color: _kSubtext,
                                     fontSize: 12,
                                   ),
@@ -885,8 +886,8 @@ class _HomePageState extends State<HomePage>
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _sectionHeader(
-              'Active & Scheduled Bookings',
-              'See all (${bookings.length})',
+              'Active & Scheduled Bookings'.tr,
+              '${'See all'.tr} (${bookings.length})',
               onTap: () {
                 Navigator.push(
                   context,
@@ -932,19 +933,19 @@ class _HomePageState extends State<HomePage>
                           color: _kSubtext.withValues(alpha: 0.7),
                         ),
                         const SizedBox(height: 8),
-                        const Text(
-                          'No Active Bookings',
-                          style: TextStyle(
+                        Text(
+                          'No Active Bookings'.tr,
+                          style: const TextStyle(
                             color: _kText,
                             fontSize: 15,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
                         const SizedBox(height: 4),
-                        const Text(
-                          'Select a caregiver from Caregivers Team and tap "Book Care Now" to create your booking request.',
+                        Text(
+                          'Select a caregiver from Caregivers Team and tap "Book Care Now" to create your booking request.'.tr,
                           textAlign: TextAlign.center,
-                          style: TextStyle(
+                          style: const TextStyle(
                             color: _kSubtext,
                             fontSize: 12,
                             height: 1.3,

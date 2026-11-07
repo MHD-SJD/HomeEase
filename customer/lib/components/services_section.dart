@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../pages/service_category_detail_page.dart';
+import '../services/language_service.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  Services Section Component — 10 Core Home & Care Services
@@ -231,7 +232,7 @@ class ServicesSection extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                title,
+                title.tr,
                 style: const TextStyle(
                   color: textColor,
                   fontSize: 18,
@@ -244,7 +245,7 @@ class ServicesSection extends StatelessWidget {
                 child: Row(
                   children: [
                     Text(
-                      actionLabel,
+                      actionLabel.tr,
                       style: const TextStyle(
                         color: accentColor,
                         fontSize: 13,
@@ -458,7 +459,7 @@ class _ServiceItemWidgetState extends State<_ServiceItemWidget>
               height: 28,
               child: Center(
                 child: Text(
-                  s.displayLabel,
+                  s.displayLabel.tr,
                   textAlign: TextAlign.center,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
@@ -511,15 +512,15 @@ class _AllServicesSheet extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 20),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
             child: Row(
               children: [
-                Icon(Icons.grid_view_rounded, color: Color(0xFF2D6A4F), size: 24),
-                SizedBox(width: 10),
+                const Icon(Icons.grid_view_rounded, color: Color(0xFF2D6A4F), size: 24),
+                const SizedBox(width: 10),
                 Text(
-                  'All Services (10)',
-                  style: TextStyle(
+                  'All Services (10)'.tr,
+                  style: const TextStyle(
                     color: Color(0xFF1A3C5E),
                     fontSize: 20,
                     fontWeight: FontWeight.w800,
@@ -591,7 +592,7 @@ class _AllServicesSheet extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              s.label,
+                              s.label.tr,
                               style: const TextStyle(
                                 color: Color(0xFF1A3C5E),
                                 fontSize: 14,
@@ -602,7 +603,7 @@ class _AllServicesSheet extends StatelessWidget {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              s.description,
+                              s.description.tr,
                               style: const TextStyle(
                                 color: Color(0xFF8FA3B1),
                                 fontSize: 10,

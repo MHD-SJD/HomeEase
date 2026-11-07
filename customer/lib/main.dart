@@ -7,6 +7,7 @@ import 'services/language_service.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await ApiClient.instance.init();
+  await LanguageService.instance.init();
   runApp(const CareConnectApp());
 }
 
