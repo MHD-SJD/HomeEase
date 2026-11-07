@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../routes/app_routes.dart';
 import '../components/auth_page_indicator.dart';
@@ -84,11 +84,12 @@ class _AuthFlowPageState extends State<AuthFlowPage> {
             ],
           ),
 
-          // ── 2. Persistent Floating Page Indicator (2 Steps) ──
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 16,
+          // ── 2. Persistent Floating Page Indicator (Step 0 only) ──
+          if (!isDarkBottom)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 16,
             child: SafeArea(
               top: false,
               child: Center(
