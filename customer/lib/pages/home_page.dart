@@ -267,8 +267,9 @@ class _HomePageState extends State<HomePage>
                 physics: const BouncingScrollPhysics(),
                 child: Column(
                   children: [
+                    _buildPromoBanner(),
                     Padding(
-                      padding: const EdgeInsets.only(top: 24),
+                      padding: const EdgeInsets.only(top: 8),
                       child: ServicesSection(
                         onActionTap: () => setState(() => _navIndex = 1),
                         onServiceTap: (s) {
@@ -642,6 +643,121 @@ class _HomePageState extends State<HomePage>
               );
             }),
           ],
+        ),
+      ),
+    );
+  }
+
+  // ── Promo Banner ───────────────────────────────────────────────
+  Widget _buildPromoBanner() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 8),
+      child: GestureDetector(
+        onTap: () => setState(() => _navIndex = 1),
+        child: Container(
+          height: 155,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.06),
+                blurRadius: 14,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              // Background image: customer/lib/images/homeease_promo_banner.png
+              Image.asset(
+                'lib/images/homeease_promo_banner.png',
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => Container(
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [
+                        Color(0xFFD6F5EC),
+                        Color(0xFFE8F8F5),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              // Text & Button overlay on the left
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    RichText(
+                      text: const TextSpan(
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 17,
+                          height: 1.2,
+                          color: Color(0xFF0F2D1F),
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: -0.3,
+                        ),
+                        children: [
+                          TextSpan(
+                            text: 'Reliable\nHome Services\n',
+                            style: TextStyle(color: Color(0xFF0F2D1F)),
+                          ),
+                          TextSpan(
+                            text: 'for a Better Home',
+                            style: TextStyle(
+                              color: Color(0xFF1B6B4A),
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    // "Book a Service ->" Pill Button
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF144D37),
+                        borderRadius: BorderRadius.circular(24),
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0xFF144D37).withValues(alpha: 0.35),
+                            blurRadius: 8,
+                            offset: const Offset(0, 3),
+                          ),
+                        ],
+                      ),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            'Book a Service',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.1,
+                            ),
+                          ),
+                          SizedBox(width: 5),
+                          Icon(
+                            Icons.arrow_forward_rounded,
+                            color: Colors.white,
+                            size: 14,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

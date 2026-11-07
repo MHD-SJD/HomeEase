@@ -61,7 +61,7 @@ const kCaregiversList = [
   CaregiverPerson(
     name: 'Kasun Bandara',
     role: 'Licensed Master Plumber & Pipeline Specialist',
-    category: 'Plumber',
+    category: 'Plumbing',
     rating: 4.9,
     reviewsCount: 142,
     experience: '8+ yrs exp',
@@ -73,23 +73,9 @@ const kCaregiversList = [
     avatarGradient: [Color(0xFF00838F), Color(0xFF004D40)],
   ),
   CaregiverPerson(
-    name: 'Dinesh Perera',
-    role: 'Master Woodworker & Furniture Restoration',
-    category: 'Carpenter',
-    rating: 4.8,
-    reviewsCount: 54,
-    experience: '4+ yrs exp',
-    location: 'Kandy',
-    rate: 'LKR 3,000/session',
-    isAvailable: true,
-    tags: ['Verified', 'Pantry Cupboards', 'Door Locks'],
-    avatarIcon: Icons.carpenter_rounded,
-    avatarGradient: [Color(0xFFE09000), Color(0xFFB26B00)],
-  ),
-  CaregiverPerson(
     name: 'Ruwan Kumara',
     role: 'Certified Industrial & Domestic Electrician',
-    category: 'Electrician',
+    category: 'Electrical',
     rating: 4.85,
     reviewsCount: 98,
     experience: '6+ yrs exp',
@@ -101,65 +87,23 @@ const kCaregiversList = [
     avatarGradient: [Color(0xFFE53935), Color(0xFFB71C1C)],
   ),
   CaregiverPerson(
-    name: 'Nimali Jayasinghe',
-    role: 'Registered Home Nurse & Healthcare Aide',
-    category: 'Home Nurse',
-    rating: 4.95,
-    reviewsCount: 210,
-    experience: '10+ yrs exp',
-    location: 'Colombo 07',
-    rate: 'LKR 4,800/session',
+    name: 'Dinesh Perera',
+    role: 'Master Woodworker & Furniture Restoration',
+    category: 'Carpentry',
+    rating: 4.8,
+    reviewsCount: 54,
+    experience: '4+ yrs exp',
+    location: 'Kandy',
+    rate: 'LKR 3,000/session',
     isAvailable: true,
-    tags: ['Verified', 'RN Licensed', 'Post-Op Care'],
-    avatarIcon: Icons.medical_services_rounded,
-    avatarGradient: [Color(0xFF2E7D45), Color(0xFF1B4D27)],
-  ),
-  CaregiverPerson(
-    name: 'Sarah Jenkins',
-    role: 'Senior Caregiver & Companion Aide',
-    category: 'Elderly Care',
-    rating: 4.9,
-    reviewsCount: 128,
-    experience: '7+ yrs exp',
-    location: 'Colombo',
-    rate: 'LKR 3,500/session',
-    isAvailable: true,
-    tags: ['Verified', 'Top Rated', 'Medication Aid'],
-    avatarIcon: Icons.elderly_rounded,
-    avatarGradient: [Color(0xFF6C63FF), Color(0xFF3D35CC)],
-  ),
-  CaregiverPerson(
-    name: 'Michael Chang',
-    role: 'Pediatric & Child Care Specialist',
-    category: 'Baby Care',
-    rating: 4.92,
-    reviewsCount: 82,
-    experience: '6+ yrs exp',
-    location: 'Negombo',
-    rate: 'LKR 4,500/session',
-    isAvailable: true,
-    tags: ['Verified', 'First Aid', 'Child Safety'],
-    avatarIcon: Icons.child_care_rounded,
-    avatarGradient: [Color(0xFFE85D7A), Color(0xFFCC2B50)],
-  ),
-  CaregiverPerson(
-    name: 'Sanduni Fernando',
-    role: 'Professional Home & House Cleaner',
-    category: 'House Cleaner',
-    rating: 4.9,
-    reviewsCount: 142,
-    experience: '7+ yrs exp',
-    location: 'Colombo 03',
-    rate: 'LKR 3,500/session',
-    isAvailable: true,
-    tags: ['Verified', 'Sanitization', 'Housekeeping'],
-    avatarIcon: Icons.cleaning_services_rounded,
-    avatarGradient: [Color(0xFF2BAAAA), Color(0xFF1A3C5E)],
+    tags: ['Verified', 'Pantry Cupboards', 'Door Locks'],
+    avatarIcon: Icons.carpenter_rounded,
+    avatarGradient: [Color(0xFFE09000), Color(0xFFB26B00)],
   ),
   CaregiverPerson(
     name: 'Sunil Weerakkody',
     role: 'Interior & Exterior Wall Painter',
-    category: 'Painter',
+    category: 'Painting',
     rating: 4.88,
     reviewsCount: 115,
     experience: '9+ yrs exp',
@@ -171,9 +115,23 @@ const kCaregiversList = [
     avatarGradient: [Color(0xFF8E24AA), Color(0xFF4A148C)],
   ),
   CaregiverPerson(
+    name: 'Sanduni Fernando',
+    role: 'Professional Home & House Cleaner',
+    category: 'Cleaning',
+    rating: 4.9,
+    reviewsCount: 142,
+    experience: '7+ yrs exp',
+    location: 'Colombo 03',
+    rate: 'LKR 3,500/session',
+    isAvailable: true,
+    tags: ['Verified', 'Sanitization', 'Housekeeping'],
+    avatarIcon: Icons.cleaning_services_rounded,
+    avatarGradient: [Color(0xFF2BAAAA), Color(0xFF1A3C5E)],
+  ),
+  CaregiverPerson(
     name: 'Kavinda Gamage',
     role: 'Landscaping & Garden Maintenance',
-    category: 'Gardener',
+    category: 'Gardening',
     rating: 4.82,
     reviewsCount: 65,
     experience: '5+ yrs exp',
@@ -185,18 +143,60 @@ const kCaregiversList = [
     avatarGradient: [Color(0xFF2D6A4F), Color(0xFF1B4332)],
   ),
   CaregiverPerson(
-    name: 'Samantha Alwis',
-    role: 'All-Round Home Repair & Handyman',
-    category: 'General Handyman',
-    rating: 4.9,
-    reviewsCount: 78,
-    experience: '8+ yrs exp',
-    location: 'Nugegoda',
-    rate: 'LKR 3,000/session',
+    name: 'Charith Wickrama',
+    role: 'AC Repair, Gas Refill & Servicing Specialist',
+    category: 'AC Services',
+    rating: 4.91,
+    reviewsCount: 95,
+    experience: '7+ yrs exp',
+    location: 'Colombo 05',
+    rate: 'LKR 4,200/session',
     isAvailable: true,
-    tags: ['Fast Response', 'Appliances', 'Drilling'],
-    avatarIcon: Icons.handyman_rounded,
-    avatarGradient: [Color(0xFF3F51B5), Color(0xFF1A237E)],
+    tags: ['Chemical Wash', 'Gas Refill', 'Certified'],
+    avatarIcon: Icons.ac_unit_rounded,
+    avatarGradient: [Color(0xFF0288D1), Color(0xFF01579B)],
+  ),
+  CaregiverPerson(
+    name: 'Sanjeewa Silva',
+    role: 'Home Appliance & Washing Machine Technician',
+    category: 'Appliance Repair',
+    rating: 4.87,
+    reviewsCount: 88,
+    experience: '8+ yrs exp',
+    location: 'Dehiwala',
+    rate: 'LKR 3,500/session',
+    isAvailable: true,
+    tags: ['Appliances', 'Fast Fix', 'Spare Parts'],
+    avatarIcon: Icons.local_laundry_service_rounded,
+    avatarGradient: [Color(0xFF6366F1), Color(0xFF3730A3)],
+  ),
+  CaregiverPerson(
+    name: 'Anura Bandara',
+    role: 'Expert Masonry, Brick & Tile Specialist',
+    category: 'Masonry & Tiling',
+    rating: 4.84,
+    reviewsCount: 72,
+    experience: '11+ yrs exp',
+    location: 'Malabe',
+    rate: 'LKR 4,000/session',
+    isAvailable: true,
+    tags: ['Floor Tiling', 'Waterproofing', 'Masonry'],
+    avatarIcon: Icons.grid_view_rounded,
+    avatarGradient: [Color(0xFFDC2626), Color(0xFF991B1B)],
+  ),
+  CaregiverPerson(
+    name: 'Nimali Jayasinghe',
+    role: 'Registered Home Nurse & Healthcare Aide',
+    category: 'Caregiving',
+    rating: 4.95,
+    reviewsCount: 210,
+    experience: '10+ yrs exp',
+    location: 'Colombo 07',
+    rate: 'LKR 4,800/session',
+    isAvailable: true,
+    tags: ['Verified', 'RN Licensed', 'Post-Op Care'],
+    avatarIcon: Icons.volunteer_activism_rounded,
+    avatarGradient: [Color(0xFF2E7D45), Color(0xFF1B4D27)],
   ),
   CaregiverPerson(
     name: 'Pradeep Silva',
@@ -209,7 +209,7 @@ const kCaregiversList = [
     rate: 'LKR 3,500/session',
     isAvailable: true,
     tags: ['Custom Tasks', 'Multi-skilled', 'Verified'],
-    avatarIcon: Icons.build_rounded,
+    avatarIcon: Icons.category_rounded,
     avatarGradient: [Color(0xFF6D4C41), Color(0xFF3E2723)],
   ),
 ];
@@ -246,18 +246,18 @@ class _PeoplesPageState extends State<PeoplesPage>
 
   final TextEditingController _searchCtrl = TextEditingController();
 
-    final List<String> _categories = [
+  final List<String> _categories = [
     'All',
-    'Plumber',
-    'Carpenter',
-    'Electrician',
-    'Home Nurse',
-    'Elderly Care',
-    'Baby Care',
-    'House Cleaner',
-    'Painter',
-    'Gardener',
-    'General Handyman',
+    'Plumbing',
+    'Electrical',
+    'Carpentry',
+    'Painting',
+    'Cleaning',
+    'Gardening',
+    'AC Services',
+    'Appliance Repair',
+    'Masonry & Tiling',
+    'Caregiving',
     'Other',
   ];
 
@@ -422,8 +422,9 @@ class _PeoplesPageState extends State<PeoplesPage>
   List<CaregiverPerson> get _filteredCaregivers {
     final base = _liveCaregivers.isNotEmpty ? _liveCaregivers : _kCaregivers;
     return base.where((c) {
-      final matchesCategory =
-          _selectedCategory == 'All' || c.category == _selectedCategory;
+      final matchesCategory = _selectedCategory == 'All' ||
+          c.category.toLowerCase().trim() == _selectedCategory.toLowerCase().trim() ||
+          c.role.toLowerCase().contains(_selectedCategory.toLowerCase().trim());
       final matchesSearch = _searchQuery.isEmpty ||
           c.name.toLowerCase().contains(_searchQuery.toLowerCase()) ||
           c.role.toLowerCase().contains(_searchQuery.toLowerCase()) ||
@@ -450,33 +451,46 @@ class _PeoplesPageState extends State<PeoplesPage>
                 child: CustomScrollView(
                   physics: const BouncingScrollPhysics(),
                   slivers: [
+                    SliverToBoxAdapter(child: _buildHeroBanner()),
+                    SliverToBoxAdapter(child: _buildSearchBar()),
                     SliverToBoxAdapter(child: _buildCategoryFilter()),
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'Available Caregivers (${list.length})',
-                        style: const TextStyle(
-                          color: _kText,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              'Available Service Providers (${list.length})',
+                              style: const TextStyle(
+                                color: _kText,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: const [
+                                Text(
+                                  'Sort: Rating',
+                                  style: TextStyle(
+                                    color: _kSubtext,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                                SizedBox(width: 4),
+                                Icon(
+                                  Icons.keyboard_arrow_down_rounded,
+                                  size: 16,
+                                  color: _kSubtext,
+                                ),
+                              ],
+                            ),
+                          ],
                         ),
                       ),
-                      const Text(
-                        'Sort: Rating',
-                        style: TextStyle(
-                          color: _kSubtext,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+                    ),
               if (list.isEmpty)
                 SliverFillRemaining(
                   hasScrollBody: false,
@@ -487,7 +501,7 @@ class _PeoplesPageState extends State<PeoplesPage>
                         Icon(Icons.search_off_rounded, size: 54, color: _kSubtext),
                         SizedBox(height: 12),
                         Text(
-                          'No caregivers found',
+                          'No service providers found',
                           style: TextStyle(color: _kText, fontSize: 16, fontWeight: FontWeight.w700),
                         ),
                         SizedBox(height: 4),
@@ -558,162 +572,288 @@ class _PeoplesPageState extends State<PeoplesPage>
       decoration: const BoxDecoration(
         color: _kHeaderGreen,
         borderRadius: BorderRadius.only(
-          bottomLeft: Radius.circular(32),
-          bottomRight: Radius.circular(32),
+          bottomLeft: Radius.circular(26),
+          bottomRight: Radius.circular(26),
         ),
       ),
       child: SafeArea(
-          bottom: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-            child: Column(
-              children: [
-                // Top row
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    GestureDetector(
-                      onTap: () {
-                        if (widget.onNavigateTab != null) {
-                          widget.onNavigateTab!(0);
-                        } else {
-                          Navigator.pushReplacementNamed(context, AppRoutes.home);
-                        }
-                      },
-                      child: Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.15),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: const Icon(
-                          Icons.arrow_back_ios_new_rounded,
-                          color: Colors.white,
-                          size: 18,
-                        ),
-                      ),
-                    ),
-                    const Text(
-                      'Service Provider Team',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    GestureDetector(
-                      onTap: () => Navigator.pushNamed(context, AppRoutes.profile),
-                      child: Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.15),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: const Icon(
-                          Icons.person_rounded,
-                          color: Colors.white,
-                          size: 20,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 20),
-
-                // Search Bar
-                Container(
-                  height: 50,
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              GestureDetector(
+                onTap: () {
+                  if (widget.onNavigateTab != null) {
+                    widget.onNavigateTab!(0);
+                  } else {
+                    Navigator.pushReplacementNamed(context, AppRoutes.home);
+                  }
+                },
+                child: Container(
+                  width: 38,
+                  height: 38,
                   decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(14),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.12),
-                        blurRadius: 10,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
+                    color: Colors.white.withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Row(
-                    children: [
-                      const SizedBox(width: 14),
-                      const Icon(Icons.search_rounded, color: _kSubtext, size: 20),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: TextField(
-                          controller: _searchCtrl,
-                          onChanged: (val) => setState(() => _searchQuery = val),
-                          decoration: const InputDecoration(
-                            hintText: 'Search caregiver by name or role...',
-                            hintStyle: TextStyle(color: _kSubtext, fontSize: 13),
-                            border: InputBorder.none,
-                            isDense: true,
-                            contentPadding: EdgeInsets.zero,
-                          ),
-                          style: const TextStyle(color: _kText, fontSize: 13),
-                        ),
-                      ),
-                      if (_searchQuery.isNotEmpty)
-                        GestureDetector(
-                          onTap: () {
-                            _searchCtrl.clear();
-                            setState(() => _searchQuery = '');
-                          },
-                          child: const Padding(
-                            padding: EdgeInsets.symmetric(horizontal: 10),
-                            child: Icon(Icons.close_rounded, size: 18, color: _kSubtext),
-                          ),
-                        ),
-                    ],
+                  child: const Icon(
+                    Icons.arrow_back_ios_new_rounded,
+                    color: Colors.white,
+                    size: 18,
+                  ),
+                ),
+              ),
+              const Text(
+                'Service Provider Team',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              GestureDetector(
+                onTap: () => Navigator.pushNamed(context, AppRoutes.profile),
+                child: Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(
+                    Icons.person_rounded,
+                    color: Colors.white,
+                    size: 20,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ── Hero Banner with image.png ─────────────────────────────
+  Widget _buildHeroBanner() {
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+      height: 140,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.05),
+            blurRadius: 14,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Image.asset(
+            'lib/images/image.png',
+            fit: BoxFit.cover,
+            errorBuilder: (_, __, ___) => Container(
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [Color(0xFFE8F7F2), Color(0xFFCDEFE3)],
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 18, 160, 18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: const [
+                Text(
+                  'Connect with Professional\nService Providers',
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 16.5,
+                    fontWeight: FontWeight.w800,
+                    height: 1.25,
+                    color: Color(0xFF143D2B),
+                    letterSpacing: -0.2,
+                  ),
+                ),
+                SizedBox(height: 6),
+                Text(
+                  'Find, compare and book trusted experts for your home needs.',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w500,
+                    height: 1.3,
+                    color: Color(0xFF2E6B4F),
                   ),
                 ),
               ],
             ),
           ),
-        ),
-      );
+        ],
+      ),
+    );
+  }
+
+  // ── Search Bar Section ─────────────────────────────────────
+  Widget _buildSearchBar() {
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 8, 16, 6),
+      height: 52,
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.03),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.search_rounded, color: _kSubtext, size: 22),
+          const SizedBox(width: 10),
+          Expanded(
+            child: TextField(
+              controller: _searchCtrl,
+              onChanged: (val) => setState(() => _searchQuery = val),
+              decoration: const InputDecoration(
+                hintText: 'Search service provider by name or role...',
+                hintStyle: TextStyle(color: _kSubtext, fontSize: 13),
+                border: InputBorder.none,
+                isDense: true,
+                contentPadding: EdgeInsets.zero,
+              ),
+              style: const TextStyle(color: _kText, fontSize: 13),
+            ),
+          ),
+          if (_searchQuery.isNotEmpty)
+            GestureDetector(
+              onTap: () {
+                _searchCtrl.clear();
+                setState(() => _searchQuery = '');
+              },
+              child: const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 6),
+                child: Icon(Icons.close_rounded, size: 18, color: _kSubtext),
+              ),
+            ),
+          const SizedBox(width: 4),
+          const Icon(Icons.tune_rounded, color: _kSubtext, size: 20),
+        ],
+      ),
+    );
+  }
+
+  IconData _getCategoryIcon(String cat) {
+    switch (cat.toLowerCase()) {
+      case 'plumbing':
+      case 'plumber':
+        return Icons.plumbing_rounded;
+      case 'electrical':
+      case 'electrician':
+        return Icons.bolt_rounded;
+      case 'carpentry':
+      case 'carpenter':
+        return Icons.carpenter_rounded;
+      case 'painting':
+      case 'painter':
+        return Icons.format_paint_rounded;
+      case 'cleaning':
+      case 'cleaner':
+      case 'house cleaner':
+        return Icons.auto_awesome_rounded;
+      case 'gardening':
+      case 'gardener':
+        return Icons.eco_rounded;
+      case 'ac services':
+      case 'ac':
+        return Icons.ac_unit_rounded;
+      case 'appliance repair':
+      case 'appliance':
+        return Icons.local_laundry_service_rounded;
+      case 'masonry & tiling':
+      case 'masonry':
+      case 'tiling':
+        return Icons.grid_view_rounded;
+      case 'caregiving':
+      case 'home nurse':
+      case 'elderly care':
+      case 'baby care':
+        return Icons.volunteer_activism_rounded;
+      case 'other':
+        return Icons.category_rounded;
+      default:
+        return Icons.handyman_rounded;
+    }
   }
 
   // ── Category filter chips ─────────────────────────────────
   Widget _buildCategoryFilter() {
     return Container(
       height: 44,
-      margin: const EdgeInsets.only(top: 18),
+      margin: const EdgeInsets.only(top: 8, bottom: 4),
       child: ListView.separated(
-        padding: const EdgeInsets.symmetric(horizontal: 20),
+        padding: const EdgeInsets.symmetric(horizontal: 16),
         scrollDirection: Axis.horizontal,
         itemCount: _categories.length,
         separatorBuilder: (_, s) => const SizedBox(width: 8),
         itemBuilder: (_, i) {
           final cat = _categories[i];
           final selected = cat == _selectedCategory;
+          final isAll = cat == 'All';
           return GestureDetector(
             onTap: () => setState(() => _selectedCategory = cat),
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 200),
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               decoration: BoxDecoration(
-                color: selected ? _kHeaderGreen : _kCard,
-                borderRadius: BorderRadius.circular(20),
+                color: selected ? _kHeaderGreen : Colors.white,
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(
+                  color: selected ? _kHeaderGreen : const Color(0xFFE2E8F0),
+                  width: 1.2,
+                ),
                 boxShadow: [
                   BoxShadow(
                     color: selected
-                        ? _kHeaderGreen.withValues(alpha: 0.3)
-                        : _kPrimary.withValues(alpha: 0.05),
-                    blurRadius: 8,
-                    offset: const Offset(0, 3),
+                        ? _kHeaderGreen.withValues(alpha: 0.25)
+                        : Colors.black.withValues(alpha: 0.02),
+                    blurRadius: 6,
+                    offset: const Offset(0, 2),
                   ),
                 ],
               ),
-              child: Text(
-                cat,
-                style: TextStyle(
-                  color: selected ? Colors.white : _kText,
-                  fontSize: 12,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-                ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (!isAll) ...[
+                    Icon(
+                      _getCategoryIcon(cat),
+                      size: 16,
+                      color: selected ? Colors.white : _kHeaderGreen,
+                    ),
+                    const SizedBox(width: 6),
+                  ],
+                  Text(
+                    cat,
+                    style: TextStyle(
+                      color: selected ? Colors.white : _kText,
+                      fontSize: 12.5,
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                    ),
+                  ),
+                ],
               ),
             ),
           );

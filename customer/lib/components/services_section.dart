@@ -17,6 +17,7 @@ enum ServiceIconType {
   appliance,
   masonry,
   caregiving,
+  other,
 }
 
 class CareService {
@@ -76,6 +77,8 @@ class CareService {
         );
       case ServiceIconType.caregiving:
         return Icon(Icons.volunteer_activism_rounded, color: fg, size: size * 1.05);
+      case ServiceIconType.other:
+        return Icon(Icons.category_rounded, color: fg, size: size * 1.05);
     }
   }
 }
@@ -191,6 +194,17 @@ const List<CareService> kDefaultServices = [
     icon: Icons.volunteer_activism_rounded,
     iconType: ServiceIconType.caregiving,
   ),
+  CareService(
+    id: 'other',
+    label: 'Other',
+    displayLabel: 'Other',
+    description: 'Custom home tasks, miscellaneous fixes & specialized service requests',
+    priceEstimate: 'Custom',
+    bg: Color(0xFFF1F5F9),
+    fg: Color(0xFF475569),
+    icon: Icons.category_rounded,
+    iconType: ServiceIconType.other,
+  ),
 ];
 
 class ServicesSection extends StatelessWidget {
@@ -203,7 +217,7 @@ class ServicesSection extends StatelessWidget {
   const ServicesSection({
     super.key,
     this.title = 'Services',
-    this.actionLabel = 'See All (10)',
+    this.actionLabel = 'See All (11)',
     this.services = kDefaultServices,
     this.onServiceTap,
     this.onActionTap,
@@ -276,14 +290,16 @@ class ServicesSection extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 14),
-              // Row 2: Next 5 services
+              // Row 2: Next 6 services (or wrapping/flexible row)
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  for (int i = 5; i < 10 && i < services.length; i++)
+                  for (int i = 5; i < 11 && i < services.length; i++)
                     Expanded(
                       child: _buildServiceItem(context, services[i]),
                     ),
+                  if (services.length < 11)
+                    const Spacer(),
                 ],
               ),
             ],
@@ -519,7 +535,7 @@ class _AllServicesSheet extends StatelessWidget {
                 const Icon(Icons.grid_view_rounded, color: Color(0xFF2D6A4F), size: 24),
                 const SizedBox(width: 10),
                 Text(
-                  'All Services (10)'.tr,
+                  'All Services (11)'.tr,
                   style: const TextStyle(
                     color: Color(0xFF1A3C5E),
                     fontSize: 20,
