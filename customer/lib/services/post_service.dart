@@ -8,6 +8,9 @@ import 'booking_service.dart';
 class CarePost {
   final String id;
   final String title;       // What do you need?
+  final String? description;
+  final String? contactNumber;
+  final List<String> images;
   final String location;
   final DateTime date;
   final String time;
@@ -19,6 +22,9 @@ class CarePost {
   CarePost({
     required this.id,
     required this.title,
+    this.description,
+    this.contactNumber,
+    this.images = const [],
     required this.location,
     required this.date,
     required this.time,
@@ -197,6 +203,9 @@ class PostService extends ChangeNotifier {
 
   Future<void> addPost({
     required String title,
+    String? description,
+    String? contactNumber,
+    List<String> images = const [],
     required String location,
     required DateTime date,
     required String time,
@@ -233,8 +242,11 @@ class PostService extends ChangeNotifier {
             body: {
               'category_id': categoryId,
               'title': title.trim(),
-              'description': '$whoNeed requested: ${title.trim()}',
+              'description': (description != null && description.trim().isNotEmpty)
+                  ? description.trim()
+                  : '$whoNeed requested: ${title.trim()}',
               'who_need': whoNeed.trim(),
+              'contact_number': contactNumber?.trim(),
               'preferred_date': dateIso,
               'preferred_start_time': time.trim(),
               'address_line': location.trim().isNotEmpty ? location.trim() : 'Colombo',
@@ -258,6 +270,9 @@ class PostService extends ChangeNotifier {
     final newPost = CarePost(
       id: newId,
       title: title.trim(),
+      description: description?.trim(),
+      contactNumber: contactNumber?.trim(),
+      images: images,
       location: location.trim(),
       date: date,
       time: time.trim(),

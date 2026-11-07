@@ -1,5 +1,7 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
 import '../services/post_service.dart';
 import '../validation/validators.dart';
 
@@ -33,11 +35,16 @@ class _AddPostPageState extends State<AddPostPage> {
   final _formKey = GlobalKey<FormState>();
 
   final _titleCtrl = TextEditingController();
-  final _locationCtrl = TextEditingController();
+  final _descriptionCtrl = TextEditingController();
+  final _contactCtrl = TextEditingController();
+  final _addressCtrl = TextEditingController();
   final _otherServiceCtrl = TextEditingController();
 
   DateTime _selectedDate = DateTime.now();
   TimeOfDay _selectedTime = const TimeOfDay(hour: 10, minute: 0);
+
+  final List<XFile> _selectedImages = [];
+  final ImagePicker _picker = ImagePicker();
 
   final List<String> _caregiverOptions = [
     'Plumber',
@@ -72,9 +79,47 @@ class _AddPostPageState extends State<AddPostPage> {
   @override
   void dispose() {
     _titleCtrl.dispose();
-    _locationCtrl.dispose();
+    _descriptionCtrl.dispose();
+    _contactCtrl.dispose();
+    _addressCtrl.dispose();
     _otherServiceCtrl.dispose();
     super.dispose();
+  }
+
+  Future<void> _pickImages() async {
+    HapticFeedback.lightImpact();
+    if (_selectedImages.length >= 5) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text('You can only upload up to 5 images.'),
+          backgroundColor: const Color(0xFFE53935),
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        ),
+      );
+      return;
+    }
+
+    try {
+      final pickedFiles = await _picker.pickMultiImage(
+        imageQuality: 80,
+      );
+      if (pickedFiles.isNotEmpty) {
+        setState(() {
+          final remainingSlots = 5 - _selectedImages.length;
+          _selectedImages.addAll(pickedFiles.take(remainingSlots));
+        });
+      }
+    } catch (e) {
+      debugPrint('[AddPostPage] Error picking images: $e');
+    }
+  }
+
+  void _removeImage(int index) {
+    HapticFeedback.lightImpact();
+    setState(() {
+      _selectedImages.removeAt(index);
+    });
   }
 
   Future<void> _pickDate() async {
@@ -153,7 +198,10 @@ class _AddPostPageState extends State<AddPostPage> {
     // Save post to PostService singleton and sync with backend
     await PostService.instance.addPost(
       title: _titleCtrl.text.trim(),
-      location: _locationCtrl.text.trim(),
+      description: _descriptionCtrl.text.trim(),
+      contactNumber: _contactCtrl.text.trim(),
+      images: _selectedImages.map((f) => f.path).toList(),
+      location: _addressCtrl.text.trim(),
       date: _selectedDate,
       time: _formatTime(_selectedTime),
       whoNeed: whoNeedFinal,
@@ -163,8 +211,8 @@ class _AddPostPageState extends State<AddPostPage> {
       setState(() => _isSubmitting = false);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Row(
-            children: const [
+          content: const Row(
+            children: [
               Icon(Icons.check_circle_rounded, color: Colors.white),
               SizedBox(width: 10),
               Text('Post added successfully!'),
@@ -218,9 +266,9 @@ class _AddPostPageState extends State<AddPostPage> {
                     onPressed: () => Navigator.pop(context),
                   ),
                   const SizedBox(width: 8),
-                  Column(
+                  const Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    children: const [
+                    children: [
                       Text(
                         'Add New Post',
                         style: TextStyle(
@@ -266,12 +314,80 @@ class _AddPostPageState extends State<AddPostPage> {
 
                     const SizedBox(height: 20),
 
-                    // 2. Who Need (Caregivers / Trades dropdown)
-                    _buildLabel('Who Need', subtitle: 'Select caregiver / service professional'),
+                    // 2. Description (Provide more details about the issue or service)
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
+                      children: [
+                        _buildLabel('Description', subtitle: 'Provide more details about the issue or service'),
+                        ValueListenableBuilder<TextEditingValue>(
+                          valueListenable: _descriptionCtrl,
+                          builder: (context, value, child) {
+                            return Text(
+                              '${value.text.length} / 500',
+                              style: const TextStyle(
+                                color: _kSubtext,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            );
+                          },
+                        ),
+                      ],
+                    ),
                     const SizedBox(height: 8),
-                    _buildDropdownField(),
+                    _buildDescriptionField(),
 
-                    // If 'Other' is selected, show custom service input above Location
+                    const SizedBox(height: 20),
+
+                    // 3. Who Need & Contact Number Row
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Left: Who Need
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _buildLabel('Who Need', subtitle: 'Select caregiver / service professional'),
+                              const SizedBox(height: 8),
+                              _buildDropdownField(),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 14),
+
+                        // Right: Contact Number
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _buildLabel('Contact Number'),
+                              const SizedBox(height: 8),
+                              _buildInputField(
+                                controller: _contactCtrl,
+                                hint: 'e.g. 077 123 4567',
+                                icon: Icons.phone_outlined,
+                                keyboardType: TextInputType.phone,
+                                inputFormatters: [
+                                  FilteringTextInputFormatter.digitsOnly,
+                                  LengthLimitingTextInputFormatter(10),
+                                ],
+                                validator: (val) {
+                                  if (val == null || val.trim().isEmpty) {
+                                    return 'Please enter contact number';
+                                  }
+                                  return AppValidators.validatePhone(val);
+                                },
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+
+                    // If 'Other' is selected, show custom service input
                     if (_selectedWhoNeed == 'Other') ...[
                       const SizedBox(height: 20),
                       _buildLabel('Service Needed', subtitle: 'What service do you need?'),
@@ -288,19 +404,19 @@ class _AddPostPageState extends State<AddPostPage> {
 
                     const SizedBox(height: 20),
 
-                    // 3. Location
-                    _buildLabel('Location', subtitle: 'Where is service required?'),
+                    // 4. Address (Where is service required?)
+                    _buildLabel('Address', subtitle: 'Where is service required?'),
                     const SizedBox(height: 8),
                     _buildInputField(
-                      controller: _locationCtrl,
+                      controller: _addressCtrl,
                       hint: 'e.g. Colombo 07, Havelock City',
                       icon: Icons.location_on_outlined,
-                      validator: (val) => AppValidators.validateRequired(val, 'service location', minLength: 2),
+                      validator: (val) => AppValidators.validateRequired(val, 'service address', minLength: 2),
                     ),
 
                     const SizedBox(height: 20),
 
-                    // 4. Date & Time Row
+                    // 5. Date & Time Row
                     Row(
                       children: [
                         // Date Picker
@@ -338,9 +454,16 @@ class _AddPostPageState extends State<AddPostPage> {
                       ],
                     ),
 
+                    const SizedBox(height: 24),
+
+                    // 6. Add Images (Optional)
+                    _buildLabel('Add Images', subtitle: 'Optional', icon: Icons.image_outlined),
+                    const SizedBox(height: 10),
+                    _buildImagesSection(),
+
                     const SizedBox(height: 36),
 
-                    // 5. Add Post Button
+                    // 7. Add Post Button
                     SizedBox(
                       width: double.infinity,
                       height: 54,
@@ -364,9 +487,9 @@ class _AddPostPageState extends State<AddPostPage> {
                                   strokeWidth: 2.2,
                                 ),
                               )
-                            : Row(
+                            : const Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
-                                children: const [
+                                children: [
                                   Icon(Icons.add_circle_outline_rounded, size: 22),
                                   SizedBox(width: 8),
                                   Text(
@@ -393,9 +516,14 @@ class _AddPostPageState extends State<AddPostPage> {
 
   // ── Helper Widgets ──────────────────────────────────────────
 
-  Widget _buildLabel(String label, {String? subtitle}) {
+  Widget _buildLabel(String label, {String? subtitle, IconData? icon}) {
     return Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
+        if (icon != null) ...[
+          Icon(icon, size: 18, color: _kHeaderGreen),
+          const SizedBox(width: 6),
+        ],
         Text(
           label,
           style: const TextStyle(
@@ -406,12 +534,15 @@ class _AddPostPageState extends State<AddPostPage> {
         ),
         if (subtitle != null) ...[
           const SizedBox(width: 6),
-          Text(
-            '($subtitle)',
-            style: const TextStyle(
-              color: _kSubtext,
-              fontSize: 12,
-              fontWeight: FontWeight.w500,
+          Flexible(
+            child: Text(
+              '($subtitle)',
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: _kSubtext,
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+              ),
             ),
           ),
         ],
@@ -423,6 +554,8 @@ class _AddPostPageState extends State<AddPostPage> {
     required TextEditingController controller,
     required String hint,
     required IconData icon,
+    TextInputType? keyboardType,
+    List<TextInputFormatter>? inputFormatters,
     String? Function(String?)? validator,
   }) {
     return Container(
@@ -439,6 +572,8 @@ class _AddPostPageState extends State<AddPostPage> {
       ),
       child: TextFormField(
         controller: controller,
+        keyboardType: keyboardType,
+        inputFormatters: inputFormatters,
         validator: validator,
         style: const TextStyle(color: _kText, fontSize: 14),
         decoration: InputDecoration(
@@ -465,9 +600,56 @@ class _AddPostPageState extends State<AddPostPage> {
     );
   }
 
+  Widget _buildDescriptionField() {
+    return Container(
+      decoration: BoxDecoration(
+        color: _kCard,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.03),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: TextFormField(
+        controller: _descriptionCtrl,
+        maxLines: 4,
+        maxLength: 500,
+        buildCounter: (context, {required currentLength, required isFocused, maxLength}) => null,
+        style: const TextStyle(color: _kText, fontSize: 14),
+        decoration: InputDecoration(
+          hintText: 'e.g. The bathroom pipe is leaking and water is not stopping. Need a plumber to fix it as soon as possible.',
+          hintStyle: const TextStyle(color: _kSubtext, fontSize: 13),
+          prefixIcon: const Padding(
+            padding: EdgeInsets.only(bottom: 56),
+            child: Icon(Icons.assignment_outlined, color: _kHeaderGreen, size: 22),
+          ),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(16),
+            borderSide: const BorderSide(color: _kBorder),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(16),
+            borderSide: const BorderSide(color: _kBorder),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(16),
+            borderSide: const BorderSide(color: _kHeaderGreen, width: 1.8),
+          ),
+          filled: true,
+          fillColor: _kCard,
+          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        ),
+      ),
+    );
+  }
+
   Widget _buildDropdownField() {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      height: 54,
+      padding: const EdgeInsets.symmetric(horizontal: 14),
       decoration: BoxDecoration(
         color: _kCard,
         borderRadius: BorderRadius.circular(16),
@@ -503,13 +685,16 @@ class _AddPostPageState extends State<AddPostPage> {
                       size: 18,
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  Text(
-                    opt,
-                    style: const TextStyle(
-                      color: _kText,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      opt,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: _kText,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 ],
@@ -567,6 +752,134 @@ class _AddPostPageState extends State<AddPostPage> {
     );
   }
 
+  Widget _buildImagesSection() {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      clipBehavior: Clip.none,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Dotted / dashed upload box
+          GestureDetector(
+            onTap: _pickImages,
+            child: CustomPaint(
+              painter: _DottedBorderPainter(
+                color: const Color(0xFF2D6A4F).withValues(alpha: 0.5),
+                strokeWidth: 1.5,
+                dashPattern: const [6, 4],
+                radius: 16,
+              ),
+              child: Container(
+                width: 220,
+                height: 100,
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF1F8F5),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: const [
+                    Icon(Icons.cloud_upload_outlined, color: _kHeaderGreen, size: 28),
+                    SizedBox(height: 6),
+                    Text(
+                      'Tap to add images',
+                      style: TextStyle(
+                        color: _kText,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    SizedBox(height: 2),
+                    Text(
+                      'Add photos of the issue or area\n(Max 5 images, JPG/PNG, up to 5 MB each)',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: _kSubtext,
+                        fontSize: 9.5,
+                        height: 1.2,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 14),
+
+          // Display selected image previews
+          ...List.generate(_selectedImages.length > 2 ? 2 : _selectedImages.length, (index) {
+            final file = _selectedImages[index];
+            return Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(14),
+                    child: Image.file(
+                      File(file.path),
+                      width: 100,
+                      height: 100,
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                  Positioned(
+                    top: 6,
+                    right: 6,
+                    child: GestureDetector(
+                      onTap: () => _removeImage(index),
+                      child: Container(
+                        padding: const EdgeInsets.all(4),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.9),
+                          shape: BoxShape.circle,
+                          boxShadow: const [
+                            BoxShadow(
+                              color: Colors.black26,
+                              blurRadius: 4,
+                            ),
+                          ],
+                        ),
+                        child: const Icon(
+                          Icons.close_rounded,
+                          size: 14,
+                          color: Colors.black87,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }),
+
+          // Remaining images counter badge (e.g. +3)
+          if (_selectedImages.length > 2)
+            Container(
+              width: 100,
+              height: 100,
+              decoration: BoxDecoration(
+                color: const Color(0xFFE8F1EC),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Center(
+                child: Text(
+                  '+${_selectedImages.length - 2}',
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w700,
+                    color: _kHeaderGreen,
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
   IconData _getCategoryIcon(String cat) {
     switch (cat.toLowerCase()) {
       case 'plumber':
@@ -592,5 +905,67 @@ class _AddPostPageState extends State<AddPostPage> {
       default:
         return Icons.handyman_rounded;
     }
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  DottedBorderPainter for Upload Box
+// ─────────────────────────────────────────────────────────────────────────────
+class _DottedBorderPainter extends CustomPainter {
+  final Color color;
+  final double strokeWidth;
+  final List<double> dashPattern;
+  final double radius;
+
+  _DottedBorderPainter({
+    required this.color,
+    required this.strokeWidth,
+    required this.dashPattern,
+    required this.radius,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = strokeWidth
+      ..style = PaintingStyle.stroke;
+
+    final rrect = RRect.fromRectAndRadius(
+      Rect.fromLTWH(0, 0, size.width, size.height),
+      Radius.circular(radius),
+    );
+
+    final path = Path()..addRRect(rrect);
+    final dashedPath = _createDashedPath(path, dashPattern);
+    canvas.drawPath(dashedPath, paint);
+  }
+
+  Path _createDashedPath(Path source, List<double> pattern) {
+    final dest = Path();
+    for (final metric in source.computeMetrics()) {
+      double distance = 0.0;
+      int patternIndex = 0;
+      while (distance < metric.length) {
+        final len = pattern[patternIndex % pattern.length];
+        final next = distance + len;
+        if (patternIndex % 2 == 0) {
+          dest.addPath(
+            metric.extractPath(distance, next.clamp(0.0, metric.length)),
+            Offset.zero,
+          );
+        }
+        distance = next;
+        patternIndex++;
+      }
+    }
+    return dest;
+  }
+
+  @override
+  bool shouldRepaint(covariant _DottedBorderPainter oldDelegate) {
+    return oldDelegate.color != color ||
+        oldDelegate.strokeWidth != strokeWidth ||
+        oldDelegate.radius != radius;
   }
 }
