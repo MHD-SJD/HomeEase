@@ -806,6 +806,12 @@ class _PeoplesPageState extends State<PeoplesPage>
 
   // ── Category filter chips ─────────────────────────────────
   Widget _buildCategoryFilter() {
+    final isDark = ThemeService.instance.isDarkMode;
+    final unselectedBg = isDark ? const Color(0xFF132F27) : Colors.white;
+    final unselectedBorder = isDark ? const Color(0xFF1C4438) : const Color(0xFFE2E8F0);
+    final unselectedIconColor = isDark ? const Color(0xFF52B788) : _kHeaderGreen;
+    final unselectedTextColor = isDark ? Colors.white : _kText;
+
     return Container(
       height: 44,
       margin: const EdgeInsets.only(top: 8, bottom: 4),
@@ -824,17 +830,17 @@ class _PeoplesPageState extends State<PeoplesPage>
               duration: const Duration(milliseconds: 200),
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               decoration: BoxDecoration(
-                color: selected ? _kHeaderGreen : Colors.white,
+                color: selected ? _kHeaderGreen : unselectedBg,
                 borderRadius: BorderRadius.circular(22),
                 border: Border.all(
-                  color: selected ? _kHeaderGreen : const Color(0xFFE2E8F0),
+                  color: selected ? _kHeaderGreen : unselectedBorder,
                   width: 1.2,
                 ),
                 boxShadow: [
                   BoxShadow(
                     color: selected
                         ? _kHeaderGreen.withValues(alpha: 0.25)
-                        : Colors.black.withValues(alpha: 0.02),
+                        : Colors.black.withValues(alpha: isDark ? 0.2 : 0.02),
                     blurRadius: 6,
                     offset: const Offset(0, 2),
                   ),
@@ -847,14 +853,14 @@ class _PeoplesPageState extends State<PeoplesPage>
                     Icon(
                       _getCategoryIcon(cat),
                       size: 16,
-                      color: selected ? Colors.white : _kHeaderGreen,
+                      color: selected ? Colors.white : unselectedIconColor,
                     ),
                     const SizedBox(width: 6),
                   ],
                   Text(
                     cat,
                     style: TextStyle(
-                      color: selected ? Colors.white : _kText,
+                      color: selected ? Colors.white : unselectedTextColor,
                       fontSize: 12.5,
                       fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
                     ),
