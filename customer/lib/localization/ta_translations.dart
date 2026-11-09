@@ -65,6 +65,8 @@ const Map<String, String> taTranslations = {
   'Live HomeEase SOS Protection Active': 'நேரலை HomeEase SOS பாதுகாப்பு செயலில் உள்ளது',
 
   // Peoples Page (Service Providers)
+  'Service Provider Profile': 'சேவை வழங்குநர் சுயவிவரம்',
+  'Caregiver Profile': 'சேவை வழங்குநர் சுயவிவரம்',
   'Service Provider Team': 'சேவை வழங்குநர் குழு',
   'Connect with Professional\nService Providers': 'தொழில்முறை சேவை வழங்குநர்களுடன்\nஇணையுங்கள்',
   'Find, compare and book trusted experts\nfor your home needs.': 'உங்கள் தேவைகளுக்கு நம்பகமான நிபுணர்களைக்\nகண்டுபிடித்து முன்பதிவு செய்யுங்கள்.',

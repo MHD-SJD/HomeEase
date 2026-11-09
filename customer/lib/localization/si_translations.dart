@@ -65,6 +65,8 @@ const Map<String, String> siTranslations = {
   'Live HomeEase SOS Protection Active': 'HomeEase සජීවී SOS ආරක්ෂණය සක්‍රියයි',
 
   // Peoples Page (Service Providers)
+  'Service Provider Profile': 'සේවා සපයන්නාගේ විස්තර',
+  'Caregiver Profile': 'සේවා සපයන්නාගේ විස්තර',
   'Service Provider Team': 'සේවා සපයන්නන්ගේ කණ්ඩායම',
   'Connect with Professional\nService Providers': 'ප්‍රවීණ සේවා සපයන්නන් සමඟ\nසම්බන්ධ වන්න',
   'Find, compare and book trusted experts\nfor your home needs.': 'ඔබේ නිවසේ අවශ්‍යතා සඳහා විශ්වාසදායී\nප්‍රවීණයන් තෝරාගෙන වෙන්කරවා ගන්න.',

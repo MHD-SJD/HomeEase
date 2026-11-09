@@ -65,6 +65,8 @@ const Map<String, String> enTranslations = {
   'Live HomeEase SOS Protection Active': 'Live HomeEase SOS Protection Active',
 
   // Peoples Page (Service Providers)
+  'Service Provider Profile': 'Service Provider Profile',
+  'Caregiver Profile': 'Service Provider Profile',
   'Service Provider Team': 'Service Provider Team',
   'Connect with Professional\nService Providers': 'Connect with Professional\nService Providers',
   'Find, compare and book trusted experts\nfor your home needs.': 'Find, compare and book trusted experts\nfor your home needs.',

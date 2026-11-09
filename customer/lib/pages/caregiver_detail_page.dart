@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'peoples_page.dart';
 import '../services/booking_service.dart';
 import '../services/theme_service.dart';
+import '../services/language_service.dart';
 
 // ─────────────────────────────────────────────
 //  Dynamic Design tokens
@@ -1211,9 +1212,9 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                       ),
                     ),
                   ),
-                  const Text(
-                    'Caregiver Profile',
-                    style: TextStyle(
+                  Text(
+                    'Service Provider Profile'.tr,
+                    style: const TextStyle(
                       color: Colors.white,
                       fontSize: 18,
                       fontWeight: FontWeight.w700,
