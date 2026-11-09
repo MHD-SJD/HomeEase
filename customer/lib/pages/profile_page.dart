@@ -8,16 +8,18 @@ import '../services/booking_service.dart';
 import '../services/user_service.dart';
 import '../services/app_lock_service.dart';
 import '../services/language_service.dart';
+import '../services/theme_service.dart';
 import '../components/language_selection_dialog.dart';
+import '../components/appearance_selection.dart';
 
 // ─────────────────────────────────────────────
-//  Design tokens
+//  Dynamic Design tokens
 // ─────────────────────────────────────────────
-const _kBg          = Color(0xFFF4F7FB);
-const _kCard        = Colors.white;
-const _kPrimary     = Color(0xFF1A3C5E);
-const _kText        = Color(0xFF1A3C5E);
-const _kSubtext     = Color(0xFF8FA3B1);
+Color get _kBg      => ThemeService.instance.bg;
+Color get _kCard    => ThemeService.instance.card;
+Color get _kPrimary => ThemeService.instance.text;
+Color get _kText    => ThemeService.instance.text;
+Color get _kSubtext => ThemeService.instance.subtext;
 const _kHeaderGreen = Color(0xFF2D6A4F);
 const _kRed         = Color(0xFFE53935);
 
@@ -119,18 +121,18 @@ class _ProfilePageState extends State<ProfilePage>
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text(
+        title: Text(
           'Log Out',
           style: TextStyle(fontWeight: FontWeight.w700, color: _kText),
         ),
-        content: const Text(
+        content: Text(
           'Are you sure you want to log out of your account?',
           style: TextStyle(color: _kSubtext, fontSize: 14),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel', style: TextStyle(color: _kSubtext)),
+            child: Text('Cancel', style: TextStyle(color: _kSubtext)),
           ),
           ElevatedButton(
             onPressed: () {
@@ -155,49 +157,54 @@ class _ProfilePageState extends State<ProfilePage>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: _kBg,
-      extendBody: true,
-      body: FadeTransition(
-        opacity: _fade,
-        child: SlideTransition(
-          position: _slide,
-          child: Column(
-            children: [
-              _buildHeader(),
-              Expanded(
-                child: SingleChildScrollView(
-                  physics: const BouncingScrollPhysics(),
-                  child: Column(
-                    children: [
-                      const SizedBox(height: 20),
-                      AnimatedBuilder(
-                        animation: BookingService.instance,
-                        builder: (context, _) => _buildStatsGrid(),
+    return AnimatedBuilder(
+      animation: ThemeService.instance,
+      builder: (context, _) {
+        return Scaffold(
+          backgroundColor: _kBg,
+          extendBody: true,
+          body: FadeTransition(
+            opacity: _fade,
+            child: SlideTransition(
+              position: _slide,
+              child: Column(
+                children: [
+                  _buildHeader(),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      physics: const BouncingScrollPhysics(),
+                      child: Column(
+                        children: [
+                          const SizedBox(height: 20),
+                          AnimatedBuilder(
+                            animation: BookingService.instance,
+                            builder: (context, _) => _buildStatsGrid(),
+                          ),
+                          const SizedBox(height: 24),
+                          _buildAccountSection(),
+                          const SizedBox(height: 20),
+                          _buildPreferencesSection(),
+                          const SizedBox(height: 20),
+                          _buildSupportSection(),
+                          const SizedBox(height: 24),
+                          _buildLogoutButton(),
+                          const SizedBox(height: 120), // Bottom padding for floating nav
+                        ],
                       ),
-                      const SizedBox(height: 24),
-                      _buildAccountSection(),
-                      const SizedBox(height: 20),
-                      _buildPreferencesSection(),
-                      const SizedBox(height: 20),
-                      _buildSupportSection(),
-                      const SizedBox(height: 24),
-                      _buildLogoutButton(),
-                      const SizedBox(height: 120), // Bottom padding for floating nav
-                    ],
+                    ),
                   ),
-                ),
+                ],
               ),
-            ],
+            ),
           ),
-        ),
-      ),
-      bottomNavigationBar: widget.showBottomNav
-          ? WaterDropNavBar(
-              currentIndex: _navIndex,
-              onTap: _onNavTap,
-            )
-          : null,
+          bottomNavigationBar: widget.showBottomNav
+              ? WaterDropNavBar(
+                  currentIndex: _navIndex,
+                  onTap: _onNavTap,
+                )
+              : null,
+        );
+      },
     );
   }
 
@@ -450,7 +457,11 @@ class _ProfilePageState extends State<ProfilePage>
   // ── Preferences Section ───────────────────────────────
   Widget _buildPreferencesSection() {
     return AnimatedBuilder(
-      animation: AppLockService.instance,
+      animation: Listenable.merge([
+        AppLockService.instance,
+        LanguageService.instance,
+        ThemeService.instance,
+      ]),
       builder: (context, _) {
         final isAppLockOn = AppLockService.instance.isLockEnabled;
         return _buildSection(
@@ -463,6 +474,14 @@ class _ProfilePageState extends State<ProfilePage>
               title: 'App Language / භාෂාව / மொழி',
               subtitle: '${LanguageService.instance.currentLanguage.flag} ${LanguageService.instance.currentLanguage.label}',
               onTap: () => LanguageSelectionModal.show(context),
+            ),
+            _MenuItem(
+              icon: Icons.palette_outlined,
+              iconColor: const Color(0xFF2D6A4F),
+              iconBg: const Color(0xFFE8F5E9),
+              title: 'Appearance',
+              subtitle: ThemeService.instance.currentTheme.label,
+              onTap: () => AppearanceSelectionModal.show(context),
             ),
             _SwitchMenuItem(
               icon: Icons.lock_outline_rounded,
@@ -518,7 +537,7 @@ class _ProfilePageState extends State<ProfilePage>
                   child: const Icon(Icons.lock_rounded, color: _kHeaderGreen, size: 24),
                 ),
                 const SizedBox(width: 12),
-                const Expanded(
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -530,7 +549,7 @@ class _ProfilePageState extends State<ProfilePage>
                           color: _kText,
                         ),
                       ),
-                      SizedBox(height: 2),
+                      const SizedBox(height: 2),
                       Text(
                         'Enter a 6-digit numeric PIN',
                         style: TextStyle(fontSize: 12, color: _kSubtext, fontWeight: FontWeight.w500),
@@ -551,7 +570,7 @@ class _ProfilePageState extends State<ProfilePage>
                   maxLength: 6,
                   obscureText: true,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 24,
                     letterSpacing: 14,
                     fontWeight: FontWeight.w800,
@@ -593,7 +612,7 @@ class _ProfilePageState extends State<ProfilePage>
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(ctx),
-                child: const Text('Cancel', style: TextStyle(color: _kSubtext, fontWeight: FontWeight.w600)),
+                child: Text('Cancel', style: TextStyle(color: _kSubtext, fontWeight: FontWeight.w600)),
               ),
               ElevatedButton(
                 onPressed: () {
@@ -645,18 +664,18 @@ class _ProfilePageState extends State<ProfilePage>
       builder: (ctx) => AlertDialog(
         backgroundColor: _kCard,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text(
+        title: Text(
           'Turn Off App Lock',
           style: TextStyle(fontWeight: FontWeight.w700, color: _kText),
         ),
-        content: const Text(
+        content: Text(
           'Are you sure you want to disable the 6-digit PIN App Lock?',
           style: TextStyle(color: _kSubtext, fontSize: 14),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel', style: TextStyle(color: _kSubtext)),
+            child: Text('Cancel', style: TextStyle(color: _kSubtext)),
           ),
           ElevatedButton(
             onPressed: () {
@@ -756,7 +775,7 @@ class _ProfilePageState extends State<ProfilePage>
         children: [
           Text(
             title,
-            style: const TextStyle(
+            style: TextStyle(
               color: _kText,
               fontSize: 16,
               fontWeight: FontWeight.w700,
@@ -838,7 +857,7 @@ class _ProfileStatCard extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             value,
-            style: const TextStyle(
+            style: TextStyle(
               color: _kText,
               fontSize: 18,
               fontWeight: FontWeight.w800,
@@ -850,7 +869,7 @@ class _ProfileStatCard extends StatelessWidget {
             textAlign: TextAlign.center,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+            style: TextStyle(
               color: _kSubtext,
               fontSize: 10,
               fontWeight: FontWeight.w500,
@@ -899,7 +918,7 @@ class _MenuItem extends StatelessWidget {
       ),
       title: Text(
         title,
-        style: const TextStyle(
+        style: TextStyle(
           color: _kText,
           fontSize: 14,
           fontWeight: FontWeight.w700,
@@ -907,12 +926,12 @@ class _MenuItem extends StatelessWidget {
       ),
       subtitle: Text(
         subtitle,
-        style: const TextStyle(
+        style: TextStyle(
           color: _kSubtext,
           fontSize: 11,
         ),
       ),
-      trailing: const Icon(
+      trailing: Icon(
         Icons.chevron_right_rounded,
         color: _kSubtext,
         size: 22,
@@ -958,7 +977,7 @@ class _SwitchMenuItem extends StatelessWidget {
       ),
       title: Text(
         title,
-        style: const TextStyle(
+        style: TextStyle(
           color: _kText,
           fontSize: 14,
           fontWeight: FontWeight.w700,
@@ -966,7 +985,7 @@ class _SwitchMenuItem extends StatelessWidget {
       ),
       subtitle: Text(
         subtitle,
-        style: const TextStyle(
+        style: TextStyle(
           color: _kSubtext,
           fontSize: 11,
         ),

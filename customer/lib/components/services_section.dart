@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../pages/service_category_detail_page.dart';
 import '../services/language_service.dart';
+import '../services/theme_service.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  Services Section Component — 10 Core Home & Care Services
@@ -234,8 +235,9 @@ class ServicesSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const textColor = Color(0xFF1A3C5E);
-    const accentColor = Color(0xFF2D6A4F);
+    final isDark = ThemeService.instance.isDarkMode;
+    final textColor = ThemeService.instance.text;
+    final accentColor = isDark ? const Color(0xFF52B788) : const Color(0xFF2D6A4F);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -247,7 +249,7 @@ class ServicesSection extends StatelessWidget {
             children: [
               Text(
                 title.tr,
-                style: const TextStyle(
+                style: TextStyle(
                   color: textColor,
                   fontSize: 18,
                   fontWeight: FontWeight.w800,
@@ -260,14 +262,14 @@ class ServicesSection extends StatelessWidget {
                   children: [
                     Text(
                       actionLabel.tr,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: accentColor,
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
                     const SizedBox(width: 4),
-                    const Icon(Icons.arrow_forward_ios_rounded, color: accentColor, size: 12),
+                    Icon(Icons.arrow_forward_ios_rounded, color: accentColor, size: 12),
                   ],
                 ),
               ),
@@ -446,7 +448,9 @@ class _ServiceItemWidgetState extends State<_ServiceItemWidget>
   @override
   Widget build(BuildContext context) {
     final s = widget.service;
-    const textColor = Color(0xFF1A3C5E);
+    final isDark = ThemeService.instance.isDarkMode;
+    final textColor = isDark ? Colors.white : const Color(0xFF1A3C5E);
+    final cardBg = isDark ? const Color(0xFF132F27) : s.bg;
 
     return GestureDetector(
       onTapDown: (_) => _ctrl.reverse(),
@@ -464,8 +468,17 @@ class _ServiceItemWidgetState extends State<_ServiceItemWidget>
               width: 52,
               height: 52,
               decoration: BoxDecoration(
-                color: s.bg,
+                color: cardBg,
                 borderRadius: BorderRadius.circular(18),
+                boxShadow: isDark
+                    ? [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.25),
+                          blurRadius: 6,
+                          offset: const Offset(0, 2),
+                        )
+                      ]
+                    : null,
               ),
               alignment: Alignment.center,
               child: s.buildIcon(26),
@@ -479,7 +492,7 @@ class _ServiceItemWidgetState extends State<_ServiceItemWidget>
                   textAlign: TextAlign.center,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: textColor,
                     fontSize: 10.5,
                     fontWeight: FontWeight.w700,
@@ -510,11 +523,17 @@ class _AllServicesSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = ThemeService.instance.isDarkMode;
+    final sheetBg = isDark ? const Color(0xFF0A1F1B) : Colors.white;
+    final itemBg = isDark ? const Color(0xFF132F27) : const Color(0xFFF4F7FB);
+    final titleColor = isDark ? Colors.white : const Color(0xFF1A3C5E);
+    final descColor = isDark ? const Color(0xFF9ECEBE) : const Color(0xFF8FA3B1);
+
     return Container(
       height: MediaQuery.of(context).size.height * 0.82,
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      decoration: BoxDecoration(
+        color: sheetBg,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
       ),
       child: Column(
         children: [
@@ -523,7 +542,7 @@ class _AllServicesSheet extends StatelessWidget {
             width: 48,
             height: 5,
             decoration: BoxDecoration(
-              color: const Color(0xFFE2E8F0),
+              color: isDark ? const Color(0xFF1C4438) : const Color(0xFFE2E8F0),
               borderRadius: BorderRadius.circular(3),
             ),
           ),
@@ -536,8 +555,8 @@ class _AllServicesSheet extends StatelessWidget {
                 const SizedBox(width: 10),
                 Text(
                   'All Services (11)'.tr,
-                  style: const TextStyle(
-                    color: Color(0xFF1A3C5E),
+                  style: TextStyle(
+                    color: titleColor,
                     fontSize: 20,
                     fontWeight: FontWeight.w800,
                   ),
@@ -575,9 +594,9 @@ class _AllServicesSheet extends StatelessWidget {
                   child: Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF4F7FB),
+                      color: itemBg,
                       borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: s.fg.withValues(alpha: 0.15), width: 1.2),
+                      border: Border.all(color: s.fg.withValues(alpha: isDark ? 0.35 : 0.15), width: 1.2),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -589,7 +608,7 @@ class _AllServicesSheet extends StatelessWidget {
                             Container(
                               padding: const EdgeInsets.all(10),
                               decoration: BoxDecoration(
-                                color: s.bg,
+                                color: isDark ? const Color(0xFF1C4438) : s.bg,
                                 borderRadius: BorderRadius.circular(14),
                               ),
                               child: s.buildIcon(22),
@@ -609,8 +628,8 @@ class _AllServicesSheet extends StatelessWidget {
                           children: [
                             Text(
                               s.label.tr,
-                              style: const TextStyle(
-                                color: Color(0xFF1A3C5E),
+                              style: TextStyle(
+                                color: titleColor,
                                 fontSize: 14,
                                 fontWeight: FontWeight.w700,
                               ),
@@ -620,8 +639,8 @@ class _AllServicesSheet extends StatelessWidget {
                             const SizedBox(height: 2),
                             Text(
                               s.description.tr,
-                              style: const TextStyle(
-                                color: Color(0xFF8FA3B1),
+                              style: TextStyle(
+                                color: descColor,
                                 fontSize: 10,
                               ),
                               maxLines: 2,

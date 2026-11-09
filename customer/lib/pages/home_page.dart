@@ -12,6 +12,8 @@ import '../services/user_service.dart';
 import '../services/inbox_service.dart';
 import '../services/sos_service.dart';
 import '../services/language_service.dart';
+import '../services/theme_service.dart';
+import '../components/appearance_selection.dart';
 import '../components/sos_safety_sheet.dart';
 import '../components/language_selection_dialog.dart';
 import '../components/quotations_modal.dart';
@@ -22,12 +24,12 @@ import 'active_bookings_page.dart';
 import 'service_category_detail_page.dart';
 
 // ─────────────────────────────────────────────
-//  Design tokens (light theme)
+//  Dynamic Design tokens via ThemeService
 // ─────────────────────────────────────────────
-const _kBg = Color(0xFFF4F7FB);
-const _kCard = Colors.white;
-const _kText = Color(0xFF1A3C5E);
-const _kSubtext = Color(0xFF8FA3B1);
+Color get _kBg => ThemeService.instance.bg;
+Color get _kCard => ThemeService.instance.card;
+Color get _kText => ThemeService.instance.text;
+Color get _kSubtext => ThemeService.instance.subtext;
 const _kHeaderGreen = Color(0xFF2D6A4F);
 
 // ─────────────────────────────────────────────
@@ -83,51 +85,58 @@ class _HomePageState extends State<HomePage>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: _kBg,
-      extendBody: true,
-      body: IndexedStack(
-        index: _navIndex,
-        children: [
-          _buildHomeBody(),
-          PeoplesPage(
-            showBottomNav: false,
-            onNavigateTab: (i) => setState(() => _navIndex = i),
+    return AnimatedBuilder(
+      animation: ThemeService.instance,
+      builder: (context, _) {
+        final theme = ThemeService.instance;
+        return Scaffold(
+          backgroundColor: theme.bg,
+          extendBody: true,
+          body: IndexedStack(
+            index: _navIndex,
+            children: [
+              _buildHomeBody(),
+              PeoplesPage(
+                showBottomNav: false,
+                onNavigateTab: (i) => setState(() => _navIndex = i),
+              ),
+              SchedulePage(
+                showBottomNav: false,
+                onNavigateTab: (i) => setState(() => _navIndex = i),
+              ),
+              ProfilePage(
+                showBottomNav: false,
+                onNavigateTab: (i) => setState(() => _navIndex = i),
+              ),
+            ],
           ),
-          SchedulePage(
-            showBottomNav: false,
-            onNavigateTab: (i) => setState(() => _navIndex = i),
+          bottomNavigationBar: WaterDropNavBar(
+            currentIndex: _navIndex,
+            onTap: (i) => setState(() => _navIndex = i),
+            onPlusTap: _onPlusAction,
           ),
-          ProfilePage(
-            showBottomNav: false,
-            onNavigateTab: (i) => setState(() => _navIndex = i),
-          ),
-        ],
-      ),
-      bottomNavigationBar: WaterDropNavBar(
-        currentIndex: _navIndex,
-        onTap: (i) => setState(() => _navIndex = i),
-        onPlusTap: _onPlusAction,
-      ),
+        );
+      },
     );
   }
 
   void _onPlusAction() {
     HapticFeedback.lightImpact();
+    final isDark = ThemeService.instance.isDarkMode;
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
       builder: (ctx) => Container(
         padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        decoration: BoxDecoration(
+          color: _kCard,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
           boxShadow: [
             BoxShadow(
-              color: Colors.black12,
+              color: Colors.black.withValues(alpha: isDark ? 0.45 : 0.12),
               blurRadius: 20,
-              offset: Offset(0, -4),
+              offset: const Offset(0, -4),
             ),
           ],
         ),
@@ -140,7 +149,7 @@ class _HomePageState extends State<HomePage>
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFE2E8F0),
+                  color: isDark ? const Color(0xFF1C4438) : const Color(0xFFE2E8F0),
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -148,7 +157,7 @@ class _HomePageState extends State<HomePage>
             const SizedBox(height: 18),
             Text(
               'Quick Actions'.tr,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
                 color: _kText,
@@ -170,13 +179,13 @@ class _HomePageState extends State<HomePage>
               ),
               title: Text(
                 'Add post'.tr,
-                style: const TextStyle(fontWeight: FontWeight.w600, color: _kText),
+                style: TextStyle(fontWeight: FontWeight.w600, color: _kText),
               ),
               subtitle: Text(
                 'Create a new care request or update'.tr,
-                style: const TextStyle(fontSize: 12, color: _kSubtext),
+                style: TextStyle(fontSize: 12, color: _kSubtext),
               ),
-              trailing: const Icon(
+              trailing: Icon(
                 Icons.chevron_right_rounded,
                 color: _kSubtext,
               ),
@@ -200,13 +209,13 @@ class _HomePageState extends State<HomePage>
               ),
               title: Text(
                 'quick booking'.tr,
-                style: const TextStyle(fontWeight: FontWeight.w600, color: _kText),
+                style: TextStyle(fontWeight: FontWeight.w600, color: _kText),
               ),
               subtitle: Text(
                 'Instantly schedule care assistance'.tr,
-                style: const TextStyle(fontSize: 12, color: _kSubtext),
+                style: TextStyle(fontSize: 12, color: _kSubtext),
               ),
-              trailing: const Icon(
+              trailing: Icon(
                 Icons.chevron_right_rounded,
                 color: _kSubtext,
               ),
@@ -237,7 +246,7 @@ class _HomePageState extends State<HomePage>
               ),
               subtitle: Text(
                 'Broadcast live GPS location & alert 119/contacts'.tr,
-                style: const TextStyle(fontSize: 12, color: _kSubtext),
+                style: TextStyle(fontSize: 12, color: _kSubtext),
               ),
               trailing: const Icon(
                 Icons.chevron_right_rounded,
@@ -483,6 +492,41 @@ class _HomePageState extends State<HomePage>
                               },
                             ),
                           ),
+                          const SizedBox(width: 8),
+
+                          // Theme Toggle Button (Moon / Sun)
+                          AnimatedBuilder(
+                            animation: ThemeService.instance,
+                            builder: (context, _) {
+                              final isDark = ThemeService.instance.isDarkMode;
+                              return GestureDetector(
+                                onTap: () {
+                                  HapticFeedback.lightImpact();
+                                  ThemeService.instance.toggleTheme();
+                                },
+                                onLongPress: () => AppearanceSelectionModal.show(context),
+                                child: Container(
+                                  width: 38,
+                                  height: 38,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: Colors.black.withValues(alpha: 0.25),
+                                    border: Border.all(
+                                      color: isDark ? const Color(0xFFFACC15) : const Color(0xFF86EFAC),
+                                      width: 1.6,
+                                    ),
+                                  ),
+                                  alignment: Alignment.center,
+                                  child: Icon(
+                                    isDark ? Icons.light_mode_rounded : Icons.nightlight_round,
+                                    color: isDark ? const Color(0xFFFDE047) : const Color(0xFFFDE047),
+                                    size: 19,
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+
                           const SizedBox(width: 8),
                           GestureDetector(
                             onTap: () => setState(() => _navIndex = 3),
@@ -826,7 +870,7 @@ class _HomePageState extends State<HomePage>
                         Expanded(
                           child: Text(
                             'Active Pro: ${current.caregiverName}',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.bold,
                               color: _kText,
@@ -840,7 +884,7 @@ class _HomePageState extends State<HomePage>
                     const SizedBox(height: 3),
                     Text(
                       'Live HomeEase SOS Protection Active'.tr,
-                      style: const TextStyle(fontSize: 11, color: _kSubtext),
+                      style: TextStyle(fontSize: 11, color: _kSubtext),
                     ),
                   ],
                 ),
@@ -935,7 +979,7 @@ class _HomePageState extends State<HomePage>
                               children: [
                                 Text(
                                   'Post a Care Need'.tr,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     color: _kText,
                                     fontSize: 15,
                                     fontWeight: FontWeight.w700,
@@ -944,7 +988,7 @@ class _HomePageState extends State<HomePage>
                                 const SizedBox(height: 3),
                                 Text(
                                   'Need a plumber, nurse, or carpenter? Tap to add.'.tr,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     color: _kSubtext,
                                     fontSize: 12,
                                   ),
@@ -1051,7 +1095,7 @@ class _HomePageState extends State<HomePage>
                         const SizedBox(height: 8),
                         Text(
                           'No Active Bookings'.tr,
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: _kText,
                             fontSize: 15,
                             fontWeight: FontWeight.w700,
@@ -1061,7 +1105,7 @@ class _HomePageState extends State<HomePage>
                         Text(
                           'Select a caregiver from Caregivers Team and tap "Book Care Now" to create your booking request.'.tr,
                           textAlign: TextAlign.center,
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: _kSubtext,
                             fontSize: 12,
                             height: 1.3,
@@ -1105,7 +1149,7 @@ class _HomePageState extends State<HomePage>
           children: [
             Text(
               title,
-              style: const TextStyle(
+              style: TextStyle(
                 color: _kText,
                 fontSize: 17,
                 fontWeight: FontWeight.w700,
@@ -1177,7 +1221,7 @@ class _BookingTile extends StatelessWidget {
               children: [
                 Text(
                   booking.serviceTitle,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: _kText,
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
@@ -1188,7 +1232,7 @@ class _BookingTile extends StatelessWidget {
                 const SizedBox(height: 3),
                 Text(
                   '${booking.caregiverName} • ${booking.category}',
-                  style: const TextStyle(color: _kSubtext, fontSize: 12),
+                  style: TextStyle(color: _kSubtext, fontSize: 12),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -1200,7 +1244,7 @@ class _BookingTile extends StatelessWidget {
             children: [
               Text(
                 booking.dateTime.split('•').first.trim(),
-                style: const TextStyle(
+                style: TextStyle(
                   color: _kText,
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
@@ -1325,7 +1369,7 @@ class _PostCard extends StatelessWidget {
             // Title
             Text(
               post.title,
-              style: const TextStyle(
+              style: TextStyle(
                 color: _kText,
                 fontSize: 14.5,
                 fontWeight: FontWeight.w700,
@@ -1338,7 +1382,7 @@ class _PostCard extends StatelessWidget {
             // Location
             Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.location_on_outlined,
                   size: 14,
                   color: _kSubtext,
@@ -1347,7 +1391,7 @@ class _PostCard extends StatelessWidget {
                 Expanded(
                   child: Text(
                     post.location,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: _kSubtext,
                       fontSize: 12,
                       fontWeight: FontWeight.w500,
@@ -1382,7 +1426,7 @@ class _PostCard extends StatelessWidget {
                       const SizedBox(width: 4),
                       Text(
                         post.formattedDate,
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: _kText,
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
@@ -1412,7 +1456,7 @@ class _PostCard extends StatelessWidget {
                       const SizedBox(width: 4),
                       Text(
                         post.time,
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: _kText,
                           fontSize: 11,
                           fontWeight: FontWeight.w600,

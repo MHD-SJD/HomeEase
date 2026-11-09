@@ -3,16 +3,17 @@ import 'package:flutter/services.dart';
 import '../routes/app_routes.dart';
 import '../components/bottom_nav_bar.dart';
 import '../services/api_client.dart';
+import '../services/theme_service.dart';
 import 'caregiver_detail_page.dart';
 
 // ─────────────────────────────────────────────
-//  Design tokens
+//  Dynamic Design tokens
 // ─────────────────────────────────────────────
-const _kBg          = Color(0xFFF4F7FB);
-const _kCard        = Colors.white;
-const _kPrimary     = Color(0xFF1A3C5E);
-const _kText        = Color(0xFF1A3C5E);
-const _kSubtext     = Color(0xFF8FA3B1);
+Color get _kBg      => ThemeService.instance.bg;
+Color get _kCard    => ThemeService.instance.card;
+Color get _kPrimary => ThemeService.instance.text;
+Color get _kText    => ThemeService.instance.text;
+Color get _kSubtext => ThemeService.instance.subtext;
 const _kHeaderGreen = Color(0xFF2D6A4F);
 const _kGold        = Color(0xFFE09000);
 const _kGreenActive = Color(0xFF2E7D45);
@@ -435,23 +436,26 @@ class _PeoplesPageState extends State<PeoplesPage>
 
   @override
   Widget build(BuildContext context) {
-    final list = _filteredCaregivers;
+    return AnimatedBuilder(
+      animation: ThemeService.instance,
+      builder: (context, _) {
+        final list = _filteredCaregivers;
 
-    return Scaffold(
-      backgroundColor: _kBg,
-      extendBody: true,
-      body: FadeTransition(
-        opacity: _fade,
-        child: SlideTransition(
-          position: _slide,
-          child: Column(
-            children: [
-              _buildHeader(),
-              Expanded(
-                child: CustomScrollView(
-                  physics: const BouncingScrollPhysics(),
-                  slivers: [
-                    SliverToBoxAdapter(child: _buildHeroBanner()),
+        return Scaffold(
+          backgroundColor: _kBg,
+          extendBody: true,
+          body: FadeTransition(
+            opacity: _fade,
+            child: SlideTransition(
+              position: _slide,
+              child: Column(
+                children: [
+                  _buildHeader(),
+                  Expanded(
+                    child: CustomScrollView(
+                      physics: const BouncingScrollPhysics(),
+                      slivers: [
+                        SliverToBoxAdapter(child: _buildHeroBanner()),
                     SliverToBoxAdapter(child: _buildSearchBar()),
                     SliverToBoxAdapter(child: _buildCategoryFilter()),
                     SliverToBoxAdapter(
@@ -462,7 +466,7 @@ class _PeoplesPageState extends State<PeoplesPage>
                           children: [
                             Text(
                               'Available Service Providers (${list.length})',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 color: _kText,
                                 fontSize: 16,
                                 fontWeight: FontWeight.w700,
@@ -470,7 +474,7 @@ class _PeoplesPageState extends State<PeoplesPage>
                             ),
                             Row(
                               mainAxisSize: MainAxisSize.min,
-                              children: const [
+                              children: [
                                 Text(
                                   'Sort: Rating',
                                   style: TextStyle(
@@ -479,7 +483,7 @@ class _PeoplesPageState extends State<PeoplesPage>
                                     fontWeight: FontWeight.w500,
                                   ),
                                 ),
-                                SizedBox(width: 4),
+                                const SizedBox(width: 4),
                                 Icon(
                                   Icons.keyboard_arrow_down_rounded,
                                   size: 16,
@@ -497,14 +501,14 @@ class _PeoplesPageState extends State<PeoplesPage>
                   child: Center(
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
-                      children: const [
+                      children: [
                         Icon(Icons.search_off_rounded, size: 54, color: _kSubtext),
-                        SizedBox(height: 12),
+                        const SizedBox(height: 12),
                         Text(
                           'No service providers found',
                           style: TextStyle(color: _kText, fontSize: 16, fontWeight: FontWeight.w700),
                         ),
-                        SizedBox(height: 4),
+                        const SizedBox(height: 4),
                         Text(
                           'Try searching for another specialty or name',
                           style: TextStyle(color: _kSubtext, fontSize: 13),
@@ -562,6 +566,8 @@ class _PeoplesPageState extends State<PeoplesPage>
               onTap: _onNavTap,
             )
           : null,
+    );
+      },
     );
   }
 
@@ -721,20 +727,20 @@ class _PeoplesPageState extends State<PeoplesPage>
       ),
       child: Row(
         children: [
-          const Icon(Icons.search_rounded, color: _kSubtext, size: 22),
+          Icon(Icons.search_rounded, color: _kSubtext, size: 22),
           const SizedBox(width: 10),
           Expanded(
             child: TextField(
               controller: _searchCtrl,
               onChanged: (val) => setState(() => _searchQuery = val),
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 hintText: 'Search service provider by name or role...',
                 hintStyle: TextStyle(color: _kSubtext, fontSize: 13),
                 border: InputBorder.none,
                 isDense: true,
                 contentPadding: EdgeInsets.zero,
               ),
-              style: const TextStyle(color: _kText, fontSize: 13),
+              style: TextStyle(color: _kText, fontSize: 13),
             ),
           ),
           if (_searchQuery.isNotEmpty)
@@ -743,13 +749,13 @@ class _PeoplesPageState extends State<PeoplesPage>
                 _searchCtrl.clear();
                 setState(() => _searchQuery = '');
               },
-              child: const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 6),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6),
                 child: Icon(Icons.close_rounded, size: 18, color: _kSubtext),
               ),
             ),
           const SizedBox(width: 4),
-          const Icon(Icons.tune_rounded, color: _kSubtext, size: 20),
+          Icon(Icons.tune_rounded, color: _kSubtext, size: 20),
         ],
       ),
     );
@@ -943,7 +949,7 @@ class _CaregiverCard extends StatelessWidget {
                           Flexible(
                             child: Text(
                               c.name,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 color: _kText,
                                 fontSize: 15,
                                 fontWeight: FontWeight.w700,
@@ -957,7 +963,7 @@ class _CaregiverCard extends StatelessWidget {
                       const SizedBox(height: 3),
                       Text(
                         c.role,
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: _kSubtext,
                           fontSize: 12,
                           fontWeight: FontWeight.w500,
@@ -970,7 +976,7 @@ class _CaregiverCard extends StatelessWidget {
                           const SizedBox(width: 3),
                           Text(
                             '${c.rating} (${c.reviewsCount})',
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: _kText,
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
@@ -979,7 +985,7 @@ class _CaregiverCard extends StatelessWidget {
                           const SizedBox(width: 8),
                           Text(
                             '• ${c.experience}',
-                            style: const TextStyle(color: _kSubtext, fontSize: 11),
+                            style: TextStyle(color: _kSubtext, fontSize: 11),
                           ),
                         ],
                       ),
@@ -1024,11 +1030,11 @@ class _CaregiverCard extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    const Icon(Icons.location_on_outlined, size: 14, color: _kSubtext),
+                    Icon(Icons.location_on_outlined, size: 14, color: _kSubtext),
                     const SizedBox(width: 4),
                     Text(
                       c.location,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: _kSubtext,
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
