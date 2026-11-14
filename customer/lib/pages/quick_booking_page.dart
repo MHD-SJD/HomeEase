@@ -21,7 +21,8 @@ const _kBorder      = Color(0xFFE2E8F0);
 const _kGold        = Color(0xFFE09000);
 
 class QuickBookingPage extends StatefulWidget {
-  const QuickBookingPage({super.key});
+  final String? initialCategory;
+  const QuickBookingPage({super.key, this.initialCategory});
 
   @override
   State<QuickBookingPage> createState() => _QuickBookingPageState();
@@ -69,6 +70,9 @@ class _QuickBookingPageState extends State<QuickBookingPage> {
   @override
   void initState() {
     super.initState();
+    if (widget.initialCategory != null && _categories.contains(widget.initialCategory)) {
+      _selectedCategory = widget.initialCategory!;
+    }
     _fetchProviders();
   }
 

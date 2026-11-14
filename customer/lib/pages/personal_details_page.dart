@@ -223,48 +223,16 @@ class _PersonalDetailsPageState extends State<PersonalDetailsPage>
                       child: Padding(
                         padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
                         child: _buildCardContainer(
-                          title: 'Address & Location',
+                          title: 'Address Details',
                           icon: Icons.location_on_outlined,
                           iconColor: const Color(0xFFE09000),
                           iconBg: const Color(0xFFFFF4E4),
                           children: [
-                            _buildInputLabel('Street / House No.'),
+                            _buildInputLabel('Hometown'),
                             _buildInputField(
-                              controller: _streetCtrl,
-                              hint: 'e.g. No. 42/B',
-                              icon: Icons.home_outlined,
-                            ),
-                            const SizedBox(height: 14),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      _buildInputLabel('City'),
-                                      _buildInputField(
-                                        controller: _cityCtrl,
-                                        hint: 'e.g. Colombo 07',
-                                        icon: Icons.location_city_outlined,
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      _buildInputLabel('Hometown'),
-                                      _buildInputField(
-                                        controller: _hometownCtrl,
-                                        hint: 'e.g. Kandy',
-                                        icon: Icons.map_outlined,
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
+                              controller: _hometownCtrl,
+                              hint: 'e.g. Kandy',
+                              icon: Icons.map_outlined,
                             ),
                             const SizedBox(height: 14),
                             _buildInputLabel('Full Address'),

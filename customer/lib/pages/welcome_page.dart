@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../routes/app_routes.dart';
-import '../components/auth_page_indicator.dart';
 
 // ─────────────────────────────────────────────
 //  Design tokens
 // ─────────────────────────────────────────────
-const _kThemeGreen  = Color(0xFF1B4D3E);
-const _kHeaderGreen = Color(0xFF2D6A4F);
+const _kThemeGreen  = Color(0xFF0E382A);
+const _kHeaderGreen = Color(0xFF1B4D3E);
+const _kAccentGreen = Color(0xFF78E08F); // Bright mint/lime green for Ease & icons
 const _kLightGreen  = Color(0xFF40916C);
 
 class WelcomePage extends StatefulWidget {
@@ -49,7 +49,7 @@ class _WelcomePageState extends State<WelcomePage>
       parent: _ctrl,
       curve: const Interval(0.0, 0.85, curve: Curves.easeOut),
     );
-    _slide = Tween<Offset>(begin: const Offset(0, 0.35), end: Offset.zero)
+    _slide = Tween<Offset>(begin: const Offset(0, 0.25), end: Offset.zero)
         .animate(CurvedAnimation(parent: _ctrl, curve: Curves.easeOutQuart));
   }
 
@@ -70,9 +70,9 @@ class _WelcomePageState extends State<WelcomePage>
             child: Container(
               decoration: const BoxDecoration(
                 gradient: LinearGradient(
-                  colors: [_kThemeGreen, _kHeaderGreen, Color(0xFF173D2F)],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
+                  colors: [_kThemeGreen, _kHeaderGreen, Color(0xFF0C2B20)],
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
                 ),
               ),
               child: CustomPaint(
@@ -128,10 +128,10 @@ class _WelcomePageState extends State<WelcomePage>
                             child: const Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(Icons.home_rounded, size: 16, color: Color(0xFF3ED8B4)),
+                                Icon(Icons.home_rounded, size: 16, color: _kAccentGreen),
                                 SizedBox(width: 6),
                                 Text(
-                                  'Home Ease',
+                                  'HomeEase',
                                   style: TextStyle(
                                     color: Colors.white,
                                     fontSize: 13,
@@ -145,56 +145,123 @@ class _WelcomePageState extends State<WelcomePage>
                         ],
                       ),
 
-                      const Spacer(flex: 2),
+                      const Spacer(flex: 3),
 
-                      // Center Hero Emblem (Home Icon)
+                      // Center Hero Logo Squircle Card
                       Container(
-                        width: 96,
-                        height: 96,
+                        width: 106,
+                        height: 106,
                         decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: Colors.white.withValues(alpha: 0.12),
-                          border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.25),
-                            width: 2,
-                          ),
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(26),
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.2),
-                              blurRadius: 20,
-                              offset: const Offset(0, 8),
+                              color: Colors.black.withValues(alpha: 0.22),
+                              blurRadius: 26,
+                              offset: const Offset(0, 10),
                             ),
                           ],
                         ),
-                        child: const Icon(
-                          Icons.home_rounded,
-                          size: 46,
-                          color: Colors.white,
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(26),
+                          child: Padding(
+                            padding: const EdgeInsets.all(8),
+                            child: Image.asset(
+                              'lib/images/logo.png',
+                              fit: BoxFit.contain,
+                              errorBuilder: (_, __, ___) => const Icon(
+                                Icons.home_rounded,
+                                size: 48,
+                                color: _kHeaderGreen,
+                              ),
+                            ),
+                          ),
                         ),
                       ),
 
-                      const SizedBox(height: 24),
+                      const SizedBox(height: 20),
 
-                      // Center Branding Text
-                      const Text(
-                        'Home Ease',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 32,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 0.4,
+                      // Center Branding Text: "Home" (White) + "Ease" (Lime Green)
+                      RichText(
+                        textAlign: TextAlign.center,
+                        text: const TextSpan(
+                          children: [
+                            TextSpan(
+                              text: 'Home',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 34,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: 0.2,
+                              ),
+                            ),
+                            TextSpan(
+                              text: 'Ease',
+                              style: TextStyle(
+                                color: _kAccentGreen,
+                                fontSize: 34,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: 0.2,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                      const SizedBox(height: 10),
+
+                      const SizedBox(height: 8),
+
                       Text(
                         'Your Trusted Home Service Partner',
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.8),
-                          fontSize: 15,
+                          color: Colors.white.withValues(alpha: 0.9),
+                          fontSize: 14.5,
                           fontWeight: FontWeight.w500,
                           letterSpacing: 0.2,
                         ),
+                      ),
+
+                      const SizedBox(height: 12),
+
+                      // Green Accent Pill Underline
+                      Container(
+                        width: 44,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: _kAccentGreen,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+
+                      const Spacer(flex: 3),
+
+                      // ── 3 Feature Badges Row ──
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                        children: [
+                          _buildFeatureItem(
+                            icon: Icons.verified_user_rounded,
+                            title: 'Trusted\nProviders',
+                          ),
+                          Container(
+                            width: 1,
+                            height: 36,
+                            color: Colors.white.withValues(alpha: 0.18),
+                          ),
+                          _buildFeatureItem(
+                            icon: Icons.bolt_rounded,
+                            title: 'Quick\nBooking',
+                          ),
+                          Container(
+                            width: 1,
+                            height: 36,
+                            color: Colors.white.withValues(alpha: 0.18),
+                          ),
+                          _buildFeatureItem(
+                            icon: Icons.headset_mic_rounded,
+                            title: 'Reliable\nSupport',
+                          ),
+                        ],
                       ),
 
                       const Spacer(flex: 3),
@@ -225,7 +292,7 @@ class _WelcomePageState extends State<WelcomePage>
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Icon(Icons.person_add_alt_1_rounded, size: 20, color: _kThemeGreen),
-                              SizedBox(width: 10),
+                              SizedBox(width: 8),
                               Text(
                                 'Join',
                                 style: TextStyle(
@@ -242,7 +309,7 @@ class _WelcomePageState extends State<WelcomePage>
 
                       const SizedBox(height: 14),
 
-                      // 2. Log In with Account Button (Frosted Pill with White Border)
+                      // 2. Log In with Account Button (Outlined Pill)
                       SizedBox(
                         width: double.infinity,
                         height: 56,
@@ -255,8 +322,8 @@ class _WelcomePageState extends State<WelcomePage>
                             }
                           },
                           style: OutlinedButton.styleFrom(
-                            backgroundColor: Colors.white.withValues(alpha: 0.12),
-                            side: const BorderSide(color: Colors.white, width: 1.8),
+                            backgroundColor: Colors.transparent,
+                            side: const BorderSide(color: Colors.white, width: 1.6),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(30),
                             ),
@@ -265,7 +332,7 @@ class _WelcomePageState extends State<WelcomePage>
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Icon(Icons.login_rounded, size: 20, color: Colors.white),
-                              SizedBox(width: 10),
+                              SizedBox(width: 8),
                               Text(
                                 'Log In with Account',
                                 style: TextStyle(
@@ -280,21 +347,7 @@ class _WelcomePageState extends State<WelcomePage>
                         ),
                       ),
 
-                      // Spacing for persistent indicator or standalone indicator
-                      if (!widget.isEmbedded) ...[
-                        const SizedBox(height: 20),
-                        AuthPageIndicator(
-                          activeIndex: 1,
-                          itemCount: 2,
-                          activeColor: Colors.white,
-                          inactiveColor: Colors.white.withValues(alpha: 0.4),
-                          onTap: (i) {
-                            if (i == 0) Navigator.pushNamed(context, AppRoutes.veryFirst);
-                          },
-                        ),
-                        const SizedBox(height: 10),
-                      ] else
-                        const SizedBox(height: 48),
+                      const SizedBox(height: 20),
                     ],
                   ),
                 ),
@@ -303,6 +356,29 @@ class _WelcomePageState extends State<WelcomePage>
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildFeatureItem({
+    required IconData icon,
+    required String title,
+  }) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, color: _kAccentGreen, size: 28),
+        const SizedBox(height: 8),
+        Text(
+          title,
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 11.5,
+            fontWeight: FontWeight.w700,
+            height: 1.25,
+          ),
+        ),
+      ],
     );
   }
 }

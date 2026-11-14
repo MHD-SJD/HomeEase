@@ -2,14 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'peoples_page.dart';
 import '../services/booking_service.dart';
+import '../services/theme_service.dart';
+import '../services/language_service.dart';
 
 // ─────────────────────────────────────────────
-//  Design tokens
+//  Dynamic Design tokens
 // ─────────────────────────────────────────────
-const _kBg          = Color(0xFFF4F7FB);
-const _kCard        = Colors.white;
-const _kText        = Color(0xFF1A3C5E);
-const _kSubtext     = Color(0xFF8FA3B1);
+Color get _kBg          => ThemeService.instance.bg;
+Color get _kCard        => ThemeService.instance.card;
+Color get _kText        => ThemeService.instance.text;
+Color get _kSubtext     => ThemeService.instance.subtext;
 const _kHeaderGreen = Color(0xFF2D6A4F);
 const _kGreenActive = Color(0xFF2E7D45);
 
@@ -123,7 +125,7 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
         confirmText: 'SET TIME',
         builder: (ctx, child) => Theme(
           data: Theme.of(ctx).copyWith(
-            colorScheme: const ColorScheme.light(
+            colorScheme: ColorScheme.light(
               primary: _kHeaderGreen,
               onPrimary: Colors.white,
               onSurface: _kText,
@@ -146,6 +148,7 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
       });
     }
 
+    final isDark = ThemeService.instance.isDarkMode;
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -156,9 +159,9 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
           minChildSize: 0.6,
           maxChildSize: 0.96,
           builder: (_, scrollCtrl) => Container(
-            decoration: const BoxDecoration(
-              color: Color(0xFFF4F7FB),
-              borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+            decoration: BoxDecoration(
+              color: _kBg,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
             ),
             child: Column(
               children: [
@@ -167,7 +170,7 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                 Container(
                   width: 40, height: 4,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFD0D9E2),
+                    color: isDark ? const Color(0xFF1C4438) : const Color(0xFFD0D9E2),
                     borderRadius: BorderRadius.circular(10),
                   ),
                 ),
@@ -189,13 +192,13 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
+                            Text(
                               'Book Care Session',
                               style: TextStyle(color: _kText, fontSize: 16, fontWeight: FontWeight.w800),
                             ),
                             Text(
                               '${widget.caregiver.name.split(' ').first} • ${monthNames[currentMonth.month - 1]} ${currentMonth.year}',
-                              style: const TextStyle(color: _kSubtext, fontSize: 12),
+                              style: TextStyle(color: _kSubtext, fontSize: 12),
                             ),
                           ],
                         ),
@@ -205,17 +208,17 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                         child: Container(
                           padding: const EdgeInsets.all(8),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFE8EEF3),
+                            color: isDark ? const Color(0xFF132F27) : const Color(0xFFE8EEF3),
                             borderRadius: BorderRadius.circular(10),
                           ),
-                          child: const Icon(Icons.close_rounded, size: 18, color: _kText),
+                          child: Icon(Icons.close_rounded, size: 18, color: _kText),
                         ),
                       ),
                     ],
                   ),
                 ),
                 const SizedBox(height: 14),
-                const Divider(height: 1, color: Color(0xFFE2E8F0)),
+                Divider(height: 1, color: isDark ? const Color(0xFF1C4438) : const Color(0xFFE2E8F0)),
 
                 // ── Scrollable body ──
                 Expanded(
@@ -242,9 +245,10 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                             return Container(
                               padding: const EdgeInsets.all(16),
                               decoration: BoxDecoration(
-                                color: Colors.white,
+                                color: _kCard,
                                 borderRadius: BorderRadius.circular(20),
-                                boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 10, offset: const Offset(0, 3))],
+                                border: Border.all(color: isDark ? const Color(0xFF1C4438) : Colors.transparent),
+                                boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.04), blurRadius: 10, offset: const Offset(0, 3))],
                               ),
                               child: Column(
                                 children: [
@@ -254,7 +258,7 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                                     children: [
                                       Text(
                                         '${monthNames[currentMonth.month - 1]} ${currentMonth.year}',
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           color: _kText,
                                           fontSize: 15,
                                           fontWeight: FontWeight.w800,
@@ -296,7 +300,7 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                                                 color: const Color(0xFFE8EEF3),
                                                 borderRadius: BorderRadius.circular(10),
                                               ),
-                                              child: const Icon(
+                                              child: Icon(
                                                 Icons.chevron_right_rounded,
                                                 size: 20,
                                                 color: _kText,
@@ -316,7 +320,7 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                                       width: 38,
                                       child: Text(w,
                                         textAlign: TextAlign.center,
-                                        style: const TextStyle(color: _kSubtext, fontSize: 11, fontWeight: FontWeight.w700),
+                                        style: TextStyle(color: _kSubtext, fontSize: 11, fontWeight: FontWeight.w700),
                                       ),
                                     )).toList(),
                                   ),
@@ -355,15 +359,15 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                                                 : isToday
                                                     ? _kHeaderGreen.withValues(alpha: 0.15)
                                                     : isFree
-                                                        ? const Color(0xFFE9F5EC)
-                                                        : const Color(0xFFF4F7FB),
+                                                        ? (isDark ? const Color(0xFF163E32) : const Color(0xFFE9F5EC))
+                                                        : (isDark ? const Color(0xFF0F261F) : const Color(0xFFF4F7FB)),
                                             borderRadius: BorderRadius.circular(12),
                                             border: Border.all(
                                               color: isSelected
                                                   ? _kHeaderGreen
                                                   : isFree
-                                                      ? _kGreenActive.withValues(alpha: 0.3)
-                                                      : Colors.transparent,
+                                                      ? (isDark ? const Color(0xFF52B788) : _kGreenActive.withValues(alpha: 0.3))
+                                                      : (isDark ? const Color(0xFF1C4438).withValues(alpha: 0.5) : Colors.transparent),
                                               width: 1.5,
                                             ),
                                           ),
@@ -374,10 +378,10 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                                                 color: isSelected
                                                     ? Colors.white
                                                     : isToday
-                                                        ? _kHeaderGreen
+                                                        ? (isDark ? const Color(0xFF52B788) : _kHeaderGreen)
                                                         : isFree
-                                                            ? _kGreenActive
-                                                            : _kSubtext,
+                                                            ? (isDark ? const Color(0xFF52B788) : _kGreenActive)
+                                                            : (isDark ? const Color(0xFF4A685D) : _kSubtext),
                                                 fontSize: 12,
                                                 fontWeight: isSelected || isFree ? FontWeight.w800 : FontWeight.w400,
                                               ),
@@ -392,9 +396,9 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                                   Row(
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
-                                      _legendDot(const Color(0xFFE9F5EC), _kGreenActive, 'Free'),
+                                      _legendDot(isDark ? const Color(0xFF163E32) : const Color(0xFFE9F5EC), isDark ? const Color(0xFF52B788) : _kGreenActive, 'Free'),
                                       const SizedBox(width: 16),
-                                      _legendDot(const Color(0xFFF4F7FB), _kSubtext, 'Busy / Past'),
+                                      _legendDot(isDark ? const Color(0xFF0F261F) : const Color(0xFFF4F7FB), isDark ? const Color(0xFF4A685D) : _kSubtext, 'Busy / Past'),
                                       const SizedBox(width: 16),
                                       _legendDot(_kHeaderGreen, Colors.white, 'Selected'),
                                     ],
@@ -449,15 +453,15 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                                     duration: const Duration(milliseconds: 160),
                                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
                                     decoration: BoxDecoration(
-                                      color: isPeriodSel ? _kHeaderGreen : Colors.white,
+                                      color: isPeriodSel ? _kHeaderGreen : (isDark ? const Color(0xFF132F27) : Colors.white),
                                       borderRadius: BorderRadius.circular(20),
                                       border: Border.all(
-                                        color: isPeriodSel ? _kHeaderGreen : const Color(0xFFD8E3EC),
+                                        color: isPeriodSel ? _kHeaderGreen : (isDark ? const Color(0xFF1C4438) : const Color(0xFFD8E3EC)),
                                         width: 1.2,
                                       ),
                                       boxShadow: [
                                         BoxShadow(
-                                          color: Colors.black.withValues(alpha: 0.02),
+                                          color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.02),
                                           blurRadius: 4,
                                           offset: const Offset(0, 1),
                                         ),
@@ -500,15 +504,15 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                                       duration: const Duration(milliseconds: 180),
                                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                                       decoration: BoxDecoration(
-                                        color: isSel ? _kHeaderGreen : Colors.white,
+                                        color: isSel ? _kHeaderGreen : (isDark ? const Color(0xFF132F27) : Colors.white),
                                         borderRadius: BorderRadius.circular(12),
                                         border: Border.all(
-                                          color: isSel ? _kHeaderGreen : const Color(0xFFD8E3EC),
+                                          color: isSel ? _kHeaderGreen : (isDark ? const Color(0xFF1C4438) : const Color(0xFFD8E3EC)),
                                           width: 1.5,
                                         ),
                                         boxShadow: [
                                           BoxShadow(
-                                            color: Colors.black.withValues(alpha: 0.03),
+                                            color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.03),
                                             blurRadius: 6,
                                             offset: const Offset(0, 2),
                                           ),
@@ -624,17 +628,17 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                         const SizedBox(height: 12),
                         Container(
                           decoration: BoxDecoration(
-                            color: Colors.white,
+                            color: _kCard,
                             borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: const Color(0xFFD8E3EC), width: 1.5),
-                            boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 8, offset: const Offset(0, 2))],
+                            border: Border.all(color: isDark ? const Color(0xFF1C4438) : const Color(0xFFD8E3EC), width: 1.5),
+                            boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.03), blurRadius: 8, offset: const Offset(0, 2))],
                           ),
                           child: TextField(
                             controller: msgController,
                             minLines: 3,
                             maxLines: 5,
-                            style: const TextStyle(color: _kText, fontSize: 13),
-                            decoration: const InputDecoration(
+                            style: TextStyle(color: _kText, fontSize: 13),
+                            decoration: InputDecoration(
                               hintText: 'Describe your care needs, any special requirements, or questions for the provider...',
                               hintStyle: TextStyle(color: _kSubtext, fontSize: 12, height: 1.4),
                               border: InputBorder.none,
@@ -706,7 +710,7 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                         ),
 
                         const SizedBox(height: 8),
-                        const Center(
+                        Center(
                           child: Text(
                             'The service provider will confirm your booking shortly.',
                             style: TextStyle(color: _kSubtext, fontSize: 11),
@@ -736,7 +740,7 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
         const SizedBox(width: 10),
         Icon(icon, color: _kHeaderGreen, size: 17),
         const SizedBox(width: 6),
-        Text(label, style: const TextStyle(color: _kText, fontSize: 14, fontWeight: FontWeight.w800)),
+        Text(label, style: TextStyle(color: _kText, fontSize: 14, fontWeight: FontWeight.w800)),
       ],
     );
   }
@@ -1208,9 +1212,9 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                       ),
                     ),
                   ),
-                  const Text(
-                    'Caregiver Profile',
-                    style: TextStyle(
+                  Text(
+                    'Service Provider Profile'.tr,
+                    style: const TextStyle(
                       color: Colors.white,
                       fontSize: 18,
                       fontWeight: FontWeight.w700,
@@ -1386,7 +1390,7 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
         children: [
           Text(
             label,
-            style: const TextStyle(color: _kSubtext, fontSize: 11, fontWeight: FontWeight.w500),
+            style: TextStyle(color: _kSubtext, fontSize: 11, fontWeight: FontWeight.w500),
           ),
           const SizedBox(height: 4),
           Text(
@@ -1396,7 +1400,7 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
           const SizedBox(height: 2),
           Text(
             sub,
-            style: const TextStyle(color: _kText, fontSize: 10, fontWeight: FontWeight.w600),
+            style: TextStyle(color: _kText, fontSize: 10, fontWeight: FontWeight.w600),
           ),
         ],
       ),
@@ -1463,7 +1467,7 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                       const SizedBox(width: 12),
                       Text(
                         title,
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: _kText,
                           fontSize: 15,
                           fontWeight: FontWeight.w800,
@@ -1539,7 +1543,7 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
               const SizedBox(width: 6),
               Text(
                 q,
-                style: const TextStyle(
+                style: TextStyle(
                   color: _kText,
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
@@ -1572,7 +1576,7 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
         children: [
           Text(
             '${c.name} is a highly dedicated ${c.role} with ${c.experience} of hands-on experience in ${c.location} and surrounding regions. Known for exceptional attention to detail, reliability, and warm professional service.',
-            style: const TextStyle(
+            style: TextStyle(
               color: _kText,
               fontSize: 13,
               height: 1.5,
@@ -1638,7 +1642,7 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                 Expanded(
                   child: Text(
                     s,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: _kText,
                       fontSize: 13,
                       fontWeight: FontWeight.w600,

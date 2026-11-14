@@ -2,14 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../pages/peoples_page.dart';
 import '../pages/caregiver_detail_page.dart';
+import '../services/theme_service.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
-//  Design Tokens
+//  Dynamic Design Tokens
 // ─────────────────────────────────────────────────────────────────────────────
-const _kBg          = Color(0xFFF4F7FB);
-const _kCard        = Colors.white;
-const _kText        = Color(0xFF1A3C5E);
-const _kSubtext     = Color(0xFF8FA3B1);
+Color get _kBg => ThemeService.instance.bg;
+Color get _kCard => ThemeService.instance.card;
+Color get _kText => ThemeService.instance.text;
+Color get _kSubtext => ThemeService.instance.subtext;
 const _kHeaderGreen = Color(0xFF2D6A4F);
 
 /// Reusable SearchBar Component that allows users to search services and displays
@@ -22,7 +23,7 @@ class CareSearchBar extends StatefulWidget {
 
   const CareSearchBar({
     super.key,
-    this.hintText = 'Search home cleaning & care services...',
+    this.hintText = 'Search for a service (e.g. Plumbing, Cleaning...)',
     this.onChanged,
     this.onMemberSelected,
     this.isExpandableModal = true,
@@ -60,29 +61,29 @@ class _CareSearchBarState extends State<CareSearchBar> {
     return GestureDetector(
       onTap: widget.isExpandableModal ? () => _openSearchModal(context) : null,
       child: Container(
-        height: 52,
+        height: 48,
         decoration: BoxDecoration(
           color: _kCard,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(30),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withValues(alpha: 0.12),
-              blurRadius: 12,
-              offset: const Offset(0, 4),
+              blurRadius: 10,
+              offset: const Offset(0, 3),
             ),
           ],
         ),
+        padding: const EdgeInsets.symmetric(horizontal: 16),
         child: Row(
           children: [
-            const SizedBox(width: 14),
-            const Icon(Icons.search_rounded, color: _kSubtext, size: 20),
+            const Icon(Icons.search_rounded, color: Color(0xFF64748B), size: 21),
             const SizedBox(width: 10),
             Expanded(
               child: widget.isExpandableModal
                   ? Text(
                       _searchCtrl.text.isNotEmpty ? _searchCtrl.text : widget.hintText,
                       style: TextStyle(
-                        color: _searchCtrl.text.isNotEmpty ? _kText : _kSubtext,
+                        color: _searchCtrl.text.isNotEmpty ? _kText : const Color(0xFF94A3B8),
                         fontSize: 13,
                         fontWeight: _searchCtrl.text.isNotEmpty ? FontWeight.w600 : FontWeight.w400,
                       ),
@@ -94,24 +95,24 @@ class _CareSearchBarState extends State<CareSearchBar> {
                       onChanged: widget.onChanged,
                       decoration: InputDecoration(
                         hintText: widget.hintText,
-                        hintStyle: const TextStyle(color: _kSubtext, fontSize: 13),
+                        hintStyle: const TextStyle(color: Color(0xFF94A3B8), fontSize: 13),
                         border: InputBorder.none,
                         isDense: true,
                         contentPadding: EdgeInsets.zero,
                       ),
-                      style: const TextStyle(color: _kText, fontSize: 13),
+                      style: TextStyle(color: _kText, fontSize: 13),
                     ),
             ),
             if (_searchCtrl.text.isNotEmpty)
               IconButton(
-                icon: const Icon(Icons.close_rounded, size: 18, color: _kSubtext),
+                icon: const Icon(Icons.close_rounded, size: 18, color: Color(0xFF64748B)),
                 onPressed: () {
                   setState(() => _searchCtrl.clear());
                   if (widget.onChanged != null) widget.onChanged!('');
                 },
               )
             else
-              const SizedBox(width: 8),
+              const Icon(Icons.tune_rounded, color: Color(0xFF64748B), size: 20),
           ],
         ),
       ),
@@ -206,9 +207,9 @@ class _ServiceSearchModalState extends State<_ServiceSearchModal> {
     return Container(
       height: MediaQuery.of(context).size.height * 0.92,
       margin: EdgeInsets.only(top: topPadding + 10),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: _kBg,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
       ),
       child: Column(
         children: [
@@ -254,14 +255,14 @@ class _ServiceSearchModalState extends State<_ServiceSearchModal> {
                             controller: _queryCtrl,
                             autofocus: true,
                             onChanged: (val) => setState(() => _query = val),
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: _kText,
                               fontSize: 14,
                               fontWeight: FontWeight.w600,
                             ),
                             decoration: InputDecoration(
                               hintText: widget.hintText,
-                              hintStyle: const TextStyle(color: _kSubtext, fontSize: 13),
+                              hintStyle: TextStyle(color: _kSubtext, fontSize: 13),
                               border: InputBorder.none,
                               isDense: true,
                               contentPadding: EdgeInsets.zero,
@@ -280,7 +281,7 @@ class _ServiceSearchModalState extends State<_ServiceSearchModal> {
                                 color: Colors.grey.withValues(alpha: 0.15),
                                 shape: BoxShape.circle,
                               ),
-                              child: const Icon(Icons.close_rounded, size: 16, color: _kText),
+                              child: Icon(Icons.close_rounded, size: 16, color: _kText),
                             ),
                           ),
                       ],
@@ -368,7 +369,7 @@ class _ServiceSearchModalState extends State<_ServiceSearchModal> {
                   _query.isEmpty
                       ? 'All Available Service Members (${matches.length})'
                       : 'Found ${matches.length} Members for "$_query"',
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: _kText,
                     fontSize: 14,
                     fontWeight: FontWeight.w800,
@@ -427,14 +428,14 @@ class _ServiceSearchModalState extends State<_ServiceSearchModal> {
             Text(
               'No Members Found for "$_query"',
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 color: _kText,
                 fontSize: 16,
                 fontWeight: FontWeight.w800,
               ),
             ),
             const SizedBox(height: 6),
-            const Text(
+            Text(
               'Try searching with a different service like "Cleaning", "Sofa", or "Deep Cleaning"',
               textAlign: TextAlign.center,
               style: TextStyle(
@@ -516,7 +517,7 @@ class _MemberSearchResultCard extends StatelessWidget {
                       Expanded(
                         child: Text(
                           member.name,
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: _kText,
                             fontSize: 15,
                             fontWeight: FontWeight.w700,
@@ -552,7 +553,7 @@ class _MemberSearchResultCard extends StatelessWidget {
                   const SizedBox(height: 3),
                   Text(
                     member.role,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: _kSubtext,
                       fontSize: 12,
                       fontWeight: FontWeight.w500,
@@ -579,11 +580,11 @@ class _MemberSearchResultCard extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 8),
-                      const Icon(Icons.location_on_outlined, size: 13, color: _kSubtext),
+                      Icon(Icons.location_on_outlined, size: 13, color: _kSubtext),
                       const SizedBox(width: 2),
                       Text(
                         member.location,
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: _kSubtext,
                           fontSize: 11,
                           fontWeight: FontWeight.w500,
@@ -596,7 +597,7 @@ class _MemberSearchResultCard extends StatelessWidget {
             ),
 
             const SizedBox(width: 8),
-            const Icon(Icons.chevron_right_rounded, color: _kSubtext, size: 22),
+            Icon(Icons.chevron_right_rounded, color: _kSubtext, size: 22),
           ],
         ),
       ),

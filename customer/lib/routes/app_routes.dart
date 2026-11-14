@@ -16,6 +16,8 @@ import '../pages/app_lock_page.dart';
 import '../pages/inbox_page.dart';
 import '../pages/emergency_contacts_page.dart';
 import '../pages/sos_live_emergency_page.dart';
+import '../pages/service_category_detail_page.dart';
+import '../components/services_section.dart';
 import '../services/sos_service.dart';
 import '../services/app_lock_service.dart';
 
@@ -41,6 +43,7 @@ class AppRoutes {
   static const String inbox           = '/inbox';
   static const String emergencyContacts = '/emergency-contacts';
   static const String sosEmergency     = '/sos-emergency';
+  static const String serviceDetail    = '/service-detail';
 
   /// Route generator — pass this to [MaterialApp.onGenerateRoute].
   static Route<dynamic> generateRoute(RouteSettings settings) {
@@ -340,6 +343,29 @@ class AppRoutes {
                 ),
                 child: child,
               ),
+            );
+          },
+        );
+
+      case serviceDetail:
+        final service = settings.arguments as CareService;
+        return PageRouteBuilder(
+          settings: settings,
+          pageBuilder: (_, a, b) => ServiceCategoryDetailPage(service: service),
+          transitionDuration: const Duration(milliseconds: 380),
+          reverseTransitionDuration: const Duration(milliseconds: 320),
+          transitionsBuilder: (_, animation, secondaryAnimation, child) {
+            final curvedAnim = CurvedAnimation(
+              parent: animation,
+              curve: Curves.easeOutCubic,
+              reverseCurve: Curves.easeInCubic,
+            );
+            return SlideTransition(
+              position: Tween<Offset>(
+                begin: const Offset(1.0, 0.0),
+                end: Offset.zero,
+              ).animate(curvedAnim),
+              child: child,
             );
           },
         );

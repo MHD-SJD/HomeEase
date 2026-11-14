@@ -237,25 +237,6 @@ class _SignupPageState extends State<SignupPage>
                         _buildSectionHeader('Address Details'),
                         const SizedBox(height: 14),
 
-                        // Street Number (Optional)
-                        _buildLabel('Street Number (Optional)'),
-                        _buildTextField(
-                          controller: _streetNoCtrl,
-                          hint: 'e.g. No. 12/A or Street 04',
-                          icon: Icons.tag_rounded,
-                        ),
-                        const SizedBox(height: 16),
-
-                        // City
-                        _buildLabel('City'),
-                        _buildTextField(
-                          controller: _cityCtrl,
-                          hint: 'e.g. Colombo',
-                          icon: Icons.location_city_outlined,
-                          validator: AppValidators.validateCity,
-                        ),
-                        const SizedBox(height: 16),
-
                         // Home Town
                         _buildLabel('Home Town'),
                         _buildTextField(
