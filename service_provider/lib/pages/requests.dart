@@ -987,7 +987,7 @@ class _RequestsPageState extends State<RequestsPage> {
               const SizedBox(width: 8),
               const Expanded(
                 child: Text(
-                  'Viewing all marketplace requests. Posts matching your skills are marked with 🎯.',
+                  'Viewing all marketplace requests. Posts matching your skills are marked with ­ƒÄ».',
                   style: TextStyle(fontSize: 11, color: Color(0xFF475569)),
                 ),
               ),

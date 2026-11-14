@@ -105,19 +105,26 @@ class ServiceRequestCard extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
+        color: Colors.white.withValues(alpha: 0.92),
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(
-          color: borderColor,
+          color: isPending
+              ? borderColor.withValues(alpha: 0.85)
+              : Colors.white.withValues(alpha: 0.8),
           width: isPending ? 1.4 : 1.0,
         ),
         boxShadow: [
           BoxShadow(
             color: isPending
-                ? const Color(0xFFF59E0B).withValues(alpha: 0.08)
-                : Colors.black.withValues(alpha: 0.03),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
+                ? const Color(0xFFF59E0B).withValues(alpha: 0.10)
+                : AppColors.darkForest.withValues(alpha: 0.04),
+            blurRadius: 14,
+            offset: const Offset(0, 4),
+          ),
+          BoxShadow(
+            color: Colors.white.withValues(alpha: 0.7),
+            blurRadius: 6,
+            offset: const Offset(-2, -2),
           ),
         ],
       ),

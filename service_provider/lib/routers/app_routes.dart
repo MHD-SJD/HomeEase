@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../pages/login_page.dart';
 import '../pages/signup_page.dart';
 import '../pages/home_page.dart';
-import '../pages/requests.dart';
+import '../pages/jobs_page.dart';
 import '../pages/my_jobs.dart';
 import '../pages/kyc/kyc_intro_page.dart';
 import '../pages/kyc/personal_details_page.dart';
@@ -58,7 +58,7 @@ class AppRoutes {
         login: (context) => const LoginPage(),
         signup: (context) => const SignupPage(),
         home: (context) => const HomePage(),
-        requests: (context) => const RequestsPage(showAppBar: true),
+        requests: (context) => const JobsPage(showAppBar: true),
         myJobs: (context) => const MyJobsPage(showAppBar: true),
         availability: (context) => const AvailabilitySettingsPage(),
         kycIntro: (context) => const KycIntroPage(),
@@ -86,7 +86,7 @@ class AppRoutes {
       case home:
         return MaterialPageRoute(builder: (_) => const HomePage());
       case requests:
-        return MaterialPageRoute(builder: (_) => const RequestsPage(showAppBar: true));
+        return MaterialPageRoute(builder: (_) => const JobsPage(showAppBar: true));
       case myJobs:
         return MaterialPageRoute(builder: (_) => const MyJobsPage(showAppBar: true));
       case availability:

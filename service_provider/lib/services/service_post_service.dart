@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 import '../models/service_post_model.dart';
+import '../models/post_inquiry_model.dart';
+import '../models/customer_job_post_model.dart';
 import 'api_client.dart';
 import 'api_config.dart';
 
@@ -8,19 +10,58 @@ class ServicePostService extends ChangeNotifier {
   factory ServicePostService() => _instance;
   ServicePostService._internal() {
     _services = ServicePostModel.getInitialServices();
+    _inquiries = PostInquiryModel.getInitialInquiries();
   }
 
   final ApiClient _apiClient = ApiClient();
 
   List<ServicePostModel> _services = [];
+  List<PostInquiryModel> _inquiries = [];
   bool _isLoading = false;
   String? _errorMessage;
 
   List<ServicePostModel> get services => _services;
+  List<PostInquiryModel> get inquiries => _inquiries;
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
 
   int get activeServicesCount => _services.where((s) => s.isActive).length;
+  int get pendingInquiriesCount =>
+      _inquiries.where((i) => i.status == InquiryStatus.pending).length;
+
+  List<PostInquiryModel> getInquiriesForPost(String postId) =>
+      _inquiries.where((i) => i.postId == postId).toList();
+
+  int getPendingInquiriesCountForPost(String postId) =>
+      _inquiries.where((i) => i.postId == postId && i.status == InquiryStatus.pending).length;
+
+  /// Mark an inquiry as quoted
+  void submitQuotationForInquiry(String inquiryId, double amount, [CustomerPostQuotation? quotation]) {
+    final index = _inquiries.indexWhere((i) => i.id == inquiryId);
+    if (index != -1) {
+      _inquiries[index].status = InquiryStatus.quoted;
+      _inquiries[index].quotedAmount = amount;
+      if (quotation != null) {
+        _inquiries[index].quotation = quotation;
+      }
+      notifyListeners();
+    }
+  }
+
+  /// Decline an inquiry
+  void declineInquiry(String inquiryId) {
+    final index = _inquiries.indexWhere((i) => i.id == inquiryId);
+    if (index != -1) {
+      _inquiries[index].status = InquiryStatus.declined;
+      notifyListeners();
+    }
+  }
+
+  /// Add a new customer inquiry
+  void addInquiry(PostInquiryModel inquiry) {
+    _inquiries.insert(0, inquiry);
+    notifyListeners();
+  }
 
   /// Fetch all published service posts
   Future<List<ServicePostModel>> fetchServices() async {

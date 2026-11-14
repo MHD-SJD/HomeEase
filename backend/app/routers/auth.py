@@ -172,6 +172,8 @@ async def register(payload: Dict[str, Any]):
         "token": access_token,
         "accessToken": access_token,
         "token_type": "bearer",
+        "requires_approval": False,
+        "approval_status": "approved",
         "user": user_out,
         "provider": user_out if role == "service_provider" else None,
     }
@@ -196,7 +198,7 @@ async def login(payload: Dict[str, Any]):
     # Fetch user
     user = await fetch_one(
         """
-        SELECT id, email, password_hash, first_name, last_name, phone, role, is_active, created_at
+        SELECT id, email, password_hash, first_name, last_name, phone, role, is_active, approval_status, created_at
         FROM users
         WHERE LOWER(email) = $1
         """,

@@ -119,7 +119,8 @@ async def init_schema():
         icon_name VARCHAR(50),
         color VARCHAR(50) DEFAULT '#2BAAAA',
         bg VARCHAR(50) DEFAULT '#E8F8F8',
-        created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+        created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
     );
 
     -- 4. Service Provider Profiles Table (Full KYC, Wallet & Details)
@@ -384,6 +385,8 @@ async def init_schema():
     ALTER TABLE bookings ADD COLUMN IF NOT EXISTS warranty_code VARCHAR(100);
 
     ALTER TABLE service_requests ADD COLUMN IF NOT EXISTS category_name VARCHAR(100);
+    ALTER TABLE service_requests ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP;
+    ALTER TABLE quotations ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP;
     ALTER TABLE quotations ADD COLUMN IF NOT EXISTS provider_phone VARCHAR(50);
     ALTER TABLE quotations ADD COLUMN IF NOT EXISTS provider_category VARCHAR(100);
     ALTER TABLE quotations ADD COLUMN IF NOT EXISTS provider_avatar TEXT;

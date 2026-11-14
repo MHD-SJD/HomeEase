@@ -461,7 +461,7 @@ async def list_providers(
 async def verify_provider(provider_id: str, payload: Optional[ProviderVerifyRequest] = None):
     """Admin approves provider registration and KYC verification."""
     target_status = payload.status if payload else "Verified"
-    prov = await fetch_one("SELECT id, user_id FROM provider_profiles WHERE id::text = $1", provider_id)
+    prov = await fetch_one("SELECT id, user_id FROM provider_profiles WHERE id::text = $1 OR user_id::text = $1", provider_id)
     if not prov:
         raise HTTPException(status_code=404, detail="Provider not found.")
 
@@ -485,7 +485,7 @@ async def verify_provider(provider_id: str, payload: Optional[ProviderVerifyRequ
 @router.post("/providers/{provider_id}/reject")
 async def reject_provider(provider_id: str):
     """Admin rejects provider registration."""
-    prov = await fetch_one("SELECT id, user_id FROM provider_profiles WHERE id::text = $1", provider_id)
+    prov = await fetch_one("SELECT id, user_id FROM provider_profiles WHERE id::text = $1 OR user_id::text = $1", provider_id)
     if not prov:
         raise HTTPException(status_code=404, detail="Provider not found.")
 
@@ -504,7 +504,7 @@ async def reject_provider(provider_id: str):
 @router.post("/providers/{provider_id}/suspend")
 async def suspend_provider(provider_id: str):
     """Admin suspends a provider account."""
-    prov = await fetch_one("SELECT id, user_id FROM provider_profiles WHERE id::text = $1", provider_id)
+    prov = await fetch_one("SELECT id, user_id FROM provider_profiles WHERE id::text = $1 OR user_id::text = $1", provider_id)
     if not prov:
         raise HTTPException(status_code=404, detail="Provider not found.")
 
@@ -520,7 +520,7 @@ async def suspend_provider(provider_id: str):
 @router.post("/providers/{provider_id}/reactivate")
 async def reactivate_provider(provider_id: str):
     """Admin reactivates a suspended provider account."""
-    prov = await fetch_one("SELECT id, user_id FROM provider_profiles WHERE id::text = $1", provider_id)
+    prov = await fetch_one("SELECT id, user_id FROM provider_profiles WHERE id::text = $1 OR user_id::text = $1", provider_id)
     if not prov:
         raise HTTPException(status_code=404, detail="Provider not found.")
 
@@ -536,7 +536,7 @@ async def reactivate_provider(provider_id: str):
 @router.put("/providers/{provider_id}")
 async def update_provider(provider_id: str, payload: Dict[str, Any]):
     """Admin edits provider details."""
-    prov = await fetch_one("SELECT id, user_id FROM provider_profiles WHERE id::text = $1", provider_id)
+    prov = await fetch_one("SELECT id, user_id FROM provider_profiles WHERE id::text = $1 OR user_id::text = $1", provider_id)
     if not prov:
         raise HTTPException(status_code=404, detail="Provider not found.")
 
