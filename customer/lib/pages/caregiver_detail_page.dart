@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+
 import 'peoples_page.dart';
 import '../services/booking_service.dart';
 import '../services/theme_service.dart';
@@ -8,10 +9,10 @@ import '../services/language_service.dart';
 // ─────────────────────────────────────────────
 //  Dynamic Design tokens
 // ─────────────────────────────────────────────
-Color get _kBg          => ThemeService.instance.bg;
-Color get _kCard        => ThemeService.instance.card;
-Color get _kText        => ThemeService.instance.text;
-Color get _kSubtext     => ThemeService.instance.subtext;
+Color get _kBg => ThemeService.instance.bg;
+Color get _kCard => ThemeService.instance.card;
+Color get _kText => ThemeService.instance.text;
+Color get _kSubtext => ThemeService.instance.subtext;
 const _kHeaderGreen = Color(0xFF2D6A4F);
 const _kGreenActive = Color(0xFF2E7D45);
 
@@ -47,7 +48,9 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
   // has a unique but consistent availability pattern.
   List<int> _getFreeDays(String name, [DateTime? date]) {
     final target = date ?? DateTime.now();
-    final seed = name.codeUnits.fold(0, (a, b) => a + b) + (target.year * 12 + target.month);
+    final seed =
+        name.codeUnits.fold(0, (a, b) => a + b) +
+        (target.year * 12 + target.month);
     final daysInMonth = DateTime(target.year, target.month + 1, 0).day;
     final allDays = List.generate(daysInMonth, (i) => i + 1);
     allDays.removeWhere((d) => (d + seed) % 4 == 0); // ~25% busy
@@ -58,17 +61,21 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
   void initState() {
     super.initState();
     _isBooked = widget.caregiver.isRequested || widget.isRequested;
-    SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
-      statusBarColor: Colors.transparent,
-      statusBarIconBrightness: Brightness.light,
-    ));
+    SystemChrome.setSystemUIOverlayStyle(
+      const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.light,
+      ),
+    );
     _ctrl = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 600),
     )..forward();
     _fade = CurvedAnimation(parent: _ctrl, curve: Curves.easeOut);
-    _slide = Tween<Offset>(begin: const Offset(0, 0.05), end: Offset.zero)
-        .animate(CurvedAnimation(parent: _ctrl, curve: Curves.easeOutCubic));
+    _slide = Tween<Offset>(
+      begin: const Offset(0, 0.05),
+      end: Offset.zero,
+    ).animate(CurvedAnimation(parent: _ctrl, curve: Curves.easeOutCubic));
   }
 
   @override
@@ -80,21 +87,26 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
   void _handleBookCare() {
     final now = DateTime.now();
     const monthNames = [
-      'January','February','March','April','May','June',
-      'July','August','September','October','November','December'
+      'January',
+      'February',
+      'March',
+      'April',
+      'May',
+      'June',
+      'July',
+      'August',
+      'September',
+      'October',
+      'November',
+      'December',
     ];
-    const weekdays = ['Mo','Tu','We','Th','Fr','Sa','Su'];
+    const weekdays = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
 
     DateTime currentMonth = DateTime(now.year, now.month, 1);
 
     // Start Times Only (Morning, Afternoon, Evening)
     final timeSlotCategories = <String, List<String>>{
-      'Morning': [
-        '08:00 AM',
-        '09:00 AM',
-        '10:00 AM',
-        '11:00 AM',
-      ],
+      'Morning': ['08:00 AM', '09:00 AM', '10:00 AM', '11:00 AM'],
       'Afternoon': [
         '12:00 PM',
         '01:00 PM',
@@ -103,20 +115,20 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
         '04:00 PM',
         '05:00 PM',
       ],
-      'Evening': [
-        '06:00 PM',
-        '07:00 PM',
-        '08:00 PM',
-      ],
+      'Evening': ['06:00 PM', '07:00 PM', '08:00 PM'],
     };
-    final allPredefinedSlots = timeSlotCategories.values.expand((list) => list).toList();
+    final allPredefinedSlots = timeSlotCategories.values
+        .expand((list) => list)
+        .toList();
 
     DateTime? selectedDate;
     String? selectedTime;
     String activePeriodFilter = 'All';
     final msgController = TextEditingController();
 
-    Future<void> pickCustomTime(void Function(void Function()) setSheetState) async {
+    Future<void> pickCustomTime(
+      void Function(void Function()) setSheetState,
+    ) async {
       HapticFeedback.lightImpact();
       final startTime = await showTimePicker(
         context: context,
@@ -161,16 +173,21 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
           builder: (_, scrollCtrl) => Container(
             decoration: BoxDecoration(
               color: _kBg,
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(28),
+              ),
             ),
             child: Column(
               children: [
                 // ── Handle + Header ──
                 const SizedBox(height: 12),
                 Container(
-                  width: 40, height: 4,
+                  width: 40,
+                  height: 4,
                   decoration: BoxDecoration(
-                    color: isDark ? const Color(0xFF1C4438) : const Color(0xFFD0D9E2),
+                    color: isDark
+                        ? const Color(0xFF1C4438)
+                        : const Color(0xFFD0D9E2),
                     borderRadius: BorderRadius.circular(10),
                   ),
                 ),
@@ -185,7 +202,11 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                           color: _kHeaderGreen.withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(14),
                         ),
-                        child: const Icon(Icons.calendar_month_rounded, color: _kHeaderGreen, size: 22),
+                        child: const Icon(
+                          Icons.calendar_month_rounded,
+                          color: _kHeaderGreen,
+                          size: 22,
+                        ),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
@@ -194,7 +215,11 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                           children: [
                             Text(
                               'Book Care Session',
-                              style: TextStyle(color: _kText, fontSize: 16, fontWeight: FontWeight.w800),
+                              style: TextStyle(
+                                color: _kText,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w800,
+                              ),
                             ),
                             Text(
                               '${widget.caregiver.name.split(' ').first} • ${monthNames[currentMonth.month - 1]} ${currentMonth.year}',
@@ -208,17 +233,28 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                         child: Container(
                           padding: const EdgeInsets.all(8),
                           decoration: BoxDecoration(
-                            color: isDark ? const Color(0xFF132F27) : const Color(0xFFE8EEF3),
+                            color: isDark
+                                ? const Color(0xFF132F27)
+                                : const Color(0xFFE8EEF3),
                             borderRadius: BorderRadius.circular(10),
                           ),
-                          child: Icon(Icons.close_rounded, size: 18, color: _kText),
+                          child: Icon(
+                            Icons.close_rounded,
+                            size: 18,
+                            color: _kText,
+                          ),
                         ),
                       ),
                     ],
                   ),
                 ),
                 const SizedBox(height: 14),
-                Divider(height: 1, color: isDark ? const Color(0xFF1C4438) : const Color(0xFFE2E8F0)),
+                Divider(
+                  height: 1,
+                  color: isDark
+                      ? const Color(0xFF1C4438)
+                      : const Color(0xFFE2E8F0),
+                ),
 
                 // ── Scrollable body ──
                 Expanded(
@@ -228,33 +264,62 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-
                         // ── Step 1 label ──
-                        _bookingStepLabel('1', 'Select a Free Date', Icons.event_rounded),
+                        _bookingStepLabel(
+                          '1',
+                          'Select a Free Date',
+                          Icons.event_rounded,
+                        ),
                         const SizedBox(height: 12),
 
                         // ── Calendar Container with Month Navigation ──
                         Builder(
                           builder: (_) {
-                            final canGoPrev = currentMonth.year > now.year ||
-                                (currentMonth.year == now.year && currentMonth.month > now.month);
-                            final firstWeekday = DateTime(currentMonth.year, currentMonth.month, 1).weekday;
-                            final daysInMonth = DateTime(currentMonth.year, currentMonth.month + 1, 0).day;
-                            final freeDays = _getFreeDays(widget.caregiver.name, currentMonth);
+                            final canGoPrev =
+                                currentMonth.year > now.year ||
+                                (currentMonth.year == now.year &&
+                                    currentMonth.month > now.month);
+                            final firstWeekday = DateTime(
+                              currentMonth.year,
+                              currentMonth.month,
+                              1,
+                            ).weekday;
+                            final daysInMonth = DateTime(
+                              currentMonth.year,
+                              currentMonth.month + 1,
+                              0,
+                            ).day;
+                            final freeDays = _getFreeDays(
+                              widget.caregiver.name,
+                              currentMonth,
+                            );
 
                             return Container(
                               padding: const EdgeInsets.all(16),
                               decoration: BoxDecoration(
                                 color: _kCard,
                                 borderRadius: BorderRadius.circular(20),
-                                border: Border.all(color: isDark ? const Color(0xFF1C4438) : Colors.transparent),
-                                boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.04), blurRadius: 10, offset: const Offset(0, 3))],
+                                border: Border.all(
+                                  color: isDark
+                                      ? const Color(0xFF1C4438)
+                                      : Colors.transparent,
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withValues(
+                                      alpha: isDark ? 0.2 : 0.04,
+                                    ),
+                                    blurRadius: 10,
+                                    offset: const Offset(0, 3),
+                                  ),
+                                ],
                               ),
                               child: Column(
                                 children: [
                                   // Month Navigation Row
                                   Row(
-                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
                                     children: [
                                       Text(
                                         '${monthNames[currentMonth.month - 1]} ${currentMonth.year}',
@@ -270,20 +335,29 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                                           GestureDetector(
                                             onTap: canGoPrev
                                                 ? () => setSheetState(() {
-                                                    currentMonth = DateTime(currentMonth.year, currentMonth.month - 1, 1);
+                                                    currentMonth = DateTime(
+                                                      currentMonth.year,
+                                                      currentMonth.month - 1,
+                                                      1,
+                                                    );
                                                   })
                                                 : null,
                                             child: Container(
                                               width: 32,
                                               height: 32,
                                               decoration: BoxDecoration(
-                                                color: canGoPrev ? const Color(0xFFE8EEF3) : const Color(0xFFF1F5F9),
-                                                borderRadius: BorderRadius.circular(10),
+                                                color: canGoPrev
+                                                    ? const Color(0xFFE8EEF3)
+                                                    : const Color(0xFFF1F5F9),
+                                                borderRadius:
+                                                    BorderRadius.circular(10),
                                               ),
                                               child: Icon(
                                                 Icons.chevron_left_rounded,
                                                 size: 20,
-                                                color: canGoPrev ? _kText : const Color(0xFFCBD5E1),
+                                                color: canGoPrev
+                                                    ? _kText
+                                                    : const Color(0xFFCBD5E1),
                                               ),
                                             ),
                                           ),
@@ -291,14 +365,19 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                                           // Next Month Button (always enabled for future months)
                                           GestureDetector(
                                             onTap: () => setSheetState(() {
-                                              currentMonth = DateTime(currentMonth.year, currentMonth.month + 1, 1);
+                                              currentMonth = DateTime(
+                                                currentMonth.year,
+                                                currentMonth.month + 1,
+                                                1,
+                                              );
                                             }),
                                             child: Container(
                                               width: 32,
                                               height: 32,
                                               decoration: BoxDecoration(
                                                 color: const Color(0xFFE8EEF3),
-                                                borderRadius: BorderRadius.circular(10),
+                                                borderRadius:
+                                                    BorderRadius.circular(10),
                                               ),
                                               child: Icon(
                                                 Icons.chevron_right_rounded,
@@ -315,59 +394,113 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
 
                                   // Weekday labels
                                   Row(
-                                    mainAxisAlignment: MainAxisAlignment.spaceAround,
-                                    children: weekdays.map((w) => SizedBox(
-                                      width: 38,
-                                      child: Text(w,
-                                        textAlign: TextAlign.center,
-                                        style: TextStyle(color: _kSubtext, fontSize: 11, fontWeight: FontWeight.w700),
-                                      ),
-                                    )).toList(),
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceAround,
+                                    children: weekdays
+                                        .map(
+                                          (w) => SizedBox(
+                                            width: 38,
+                                            child: Text(
+                                              w,
+                                              textAlign: TextAlign.center,
+                                              style: TextStyle(
+                                                color: _kSubtext,
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                            ),
+                                          ),
+                                        )
+                                        .toList(),
                                   ),
                                   const SizedBox(height: 10),
                                   GridView.builder(
                                     shrinkWrap: true,
-                                    physics: const NeverScrollableScrollPhysics(),
+                                    physics:
+                                        const NeverScrollableScrollPhysics(),
                                     itemCount: (firstWeekday - 1) + daysInMonth,
-                                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                                      crossAxisCount: 7,
-                                      mainAxisSpacing: 6,
-                                      crossAxisSpacing: 4,
-                                      childAspectRatio: 1.0,
-                                    ),
+                                    gridDelegate:
+                                        const SliverGridDelegateWithFixedCrossAxisCount(
+                                          crossAxisCount: 7,
+                                          mainAxisSpacing: 6,
+                                          crossAxisSpacing: 4,
+                                          childAspectRatio: 1.0,
+                                        ),
                                     itemBuilder: (_, index) {
-                                      if (index < firstWeekday - 1) { return const SizedBox.shrink(); }
-                                      final day = index - (firstWeekday - 1) + 1;
-                                      final dayDate = DateTime(currentMonth.year, currentMonth.month, day);
-                                      final isPast = dayDate.isBefore(DateTime(now.year, now.month, now.day));
-                                      final isFree = !isPast && freeDays.contains(day);
-                                      final isSelected = selectedDate != null &&
+                                      if (index < firstWeekday - 1) {
+                                        return const SizedBox.shrink();
+                                      }
+                                      final day =
+                                          index - (firstWeekday - 1) + 1;
+                                      final dayDate = DateTime(
+                                        currentMonth.year,
+                                        currentMonth.month,
+                                        day,
+                                      );
+                                      final isPast = dayDate.isBefore(
+                                        DateTime(now.year, now.month, now.day),
+                                      );
+                                      final isFree =
+                                          !isPast && freeDays.contains(day);
+                                      final isSelected =
+                                          selectedDate != null &&
                                           selectedDate!.year == dayDate.year &&
-                                          selectedDate!.month == dayDate.month &&
+                                          selectedDate!.month ==
+                                              dayDate.month &&
                                           selectedDate!.day == dayDate.day;
-                                      final isToday = dayDate.year == now.year &&
+                                      final isToday =
+                                          dayDate.year == now.year &&
                                           dayDate.month == now.month &&
                                           dayDate.day == now.day;
 
                                       return GestureDetector(
-                                        onTap: isFree ? () => setSheetState(() => selectedDate = dayDate) : null,
+                                        onTap: isFree
+                                            ? () => setSheetState(
+                                                () => selectedDate = dayDate,
+                                              )
+                                            : null,
                                         child: AnimatedContainer(
-                                          duration: const Duration(milliseconds: 180),
+                                          duration: const Duration(
+                                            milliseconds: 180,
+                                          ),
                                           decoration: BoxDecoration(
                                             color: isSelected
                                                 ? _kHeaderGreen
                                                 : isToday
-                                                    ? _kHeaderGreen.withValues(alpha: 0.15)
-                                                    : isFree
-                                                        ? (isDark ? const Color(0xFF163E32) : const Color(0xFFE9F5EC))
-                                                        : (isDark ? const Color(0xFF0F261F) : const Color(0xFFF4F7FB)),
-                                            borderRadius: BorderRadius.circular(12),
+                                                ? _kHeaderGreen.withValues(
+                                                    alpha: 0.15,
+                                                  )
+                                                : isFree
+                                                ? (isDark
+                                                      ? const Color(0xFF163E32)
+                                                      : const Color(0xFFE9F5EC))
+                                                : (isDark
+                                                      ? const Color(0xFF0F261F)
+                                                      : const Color(
+                                                          0xFFF4F7FB,
+                                                        )),
+                                            borderRadius: BorderRadius.circular(
+                                              12,
+                                            ),
                                             border: Border.all(
                                               color: isSelected
                                                   ? _kHeaderGreen
                                                   : isFree
-                                                      ? (isDark ? const Color(0xFF52B788) : _kGreenActive.withValues(alpha: 0.3))
-                                                      : (isDark ? const Color(0xFF1C4438).withValues(alpha: 0.5) : Colors.transparent),
+                                                  ? (isDark
+                                                        ? const Color(
+                                                            0xFF52B788,
+                                                          )
+                                                        : _kGreenActive
+                                                              .withValues(
+                                                                alpha: 0.3,
+                                                              ))
+                                                  : (isDark
+                                                        ? const Color(
+                                                            0xFF1C4438,
+                                                          ).withValues(
+                                                            alpha: 0.5,
+                                                          )
+                                                        : Colors.transparent),
                                               width: 1.5,
                                             ),
                                           ),
@@ -378,12 +511,26 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                                                 color: isSelected
                                                     ? Colors.white
                                                     : isToday
-                                                        ? (isDark ? const Color(0xFF52B788) : _kHeaderGreen)
-                                                        : isFree
-                                                            ? (isDark ? const Color(0xFF52B788) : _kGreenActive)
-                                                            : (isDark ? const Color(0xFF4A685D) : _kSubtext),
+                                                    ? (isDark
+                                                          ? const Color(
+                                                              0xFF52B788,
+                                                            )
+                                                          : _kHeaderGreen)
+                                                    : isFree
+                                                    ? (isDark
+                                                          ? const Color(
+                                                              0xFF52B788,
+                                                            )
+                                                          : _kGreenActive)
+                                                    : (isDark
+                                                          ? const Color(
+                                                              0xFF4A685D,
+                                                            )
+                                                          : _kSubtext),
                                                 fontSize: 12,
-                                                fontWeight: isSelected || isFree ? FontWeight.w800 : FontWeight.w400,
+                                                fontWeight: isSelected || isFree
+                                                    ? FontWeight.w800
+                                                    : FontWeight.w400,
                                               ),
                                             ),
                                           ),
@@ -396,11 +543,31 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                                   Row(
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
-                                      _legendDot(isDark ? const Color(0xFF163E32) : const Color(0xFFE9F5EC), isDark ? const Color(0xFF52B788) : _kGreenActive, 'Free'),
+                                      _legendDot(
+                                        isDark
+                                            ? const Color(0xFF163E32)
+                                            : const Color(0xFFE9F5EC),
+                                        isDark
+                                            ? const Color(0xFF52B788)
+                                            : _kGreenActive,
+                                        'Free',
+                                      ),
                                       const SizedBox(width: 16),
-                                      _legendDot(isDark ? const Color(0xFF0F261F) : const Color(0xFFF4F7FB), isDark ? const Color(0xFF4A685D) : _kSubtext, 'Busy / Past'),
+                                      _legendDot(
+                                        isDark
+                                            ? const Color(0xFF0F261F)
+                                            : const Color(0xFFF4F7FB),
+                                        isDark
+                                            ? const Color(0xFF4A685D)
+                                            : _kSubtext,
+                                        'Busy / Past',
+                                      ),
                                       const SizedBox(width: 16),
-                                      _legendDot(_kHeaderGreen, Colors.white, 'Selected'),
+                                      _legendDot(
+                                        _kHeaderGreen,
+                                        Colors.white,
+                                        'Selected',
+                                      ),
                                     ],
                                   ),
                                 ],
@@ -413,19 +580,32 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                         if (selectedDate != null) ...[
                           const SizedBox(height: 16),
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 10,
+                            ),
                             decoration: BoxDecoration(
                               color: _kHeaderGreen.withValues(alpha: 0.1),
                               borderRadius: BorderRadius.circular(14),
-                              border: Border.all(color: _kHeaderGreen.withValues(alpha: 0.25)),
+                              border: Border.all(
+                                color: _kHeaderGreen.withValues(alpha: 0.25),
+                              ),
                             ),
                             child: Row(
                               children: [
-                                const Icon(Icons.check_circle_rounded, color: _kHeaderGreen, size: 18),
+                                const Icon(
+                                  Icons.check_circle_rounded,
+                                  color: _kHeaderGreen,
+                                  size: 18,
+                                ),
                                 const SizedBox(width: 8),
                                 Text(
                                   'Selected: ${monthNames[selectedDate!.month - 1]} ${selectedDate!.day}, ${selectedDate!.year}',
-                                  style: const TextStyle(color: _kHeaderGreen, fontSize: 13, fontWeight: FontWeight.w700),
+                                  style: const TextStyle(
+                                    color: _kHeaderGreen,
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                 ),
                               ],
                             ),
@@ -435,7 +615,11 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                         const SizedBox(height: 20),
 
                         // ── Step 2: Time slot ──
-                        _bookingStepLabel('2', 'Choose Start Time', Icons.access_time_rounded),
+                        _bookingStepLabel(
+                          '2',
+                          'Choose Start Time',
+                          Icons.access_time_rounded,
+                        ),
                         const SizedBox(height: 12),
 
                         // Period filter pills (All, Morning, Afternoon, Evening)
@@ -443,42 +627,70 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                           scrollDirection: Axis.horizontal,
                           physics: const BouncingScrollPhysics(),
                           child: Row(
-                            children: ['All', 'Morning', 'Afternoon', 'Evening'].map((period) {
-                              final isPeriodSel = activePeriodFilter == period;
-                              return Padding(
-                                padding: const EdgeInsets.only(right: 8),
-                                child: GestureDetector(
-                                  onTap: () => setSheetState(() => activePeriodFilter = period),
-                                  child: AnimatedContainer(
-                                    duration: const Duration(milliseconds: 160),
-                                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-                                    decoration: BoxDecoration(
-                                      color: isPeriodSel ? _kHeaderGreen : (isDark ? const Color(0xFF132F27) : Colors.white),
-                                      borderRadius: BorderRadius.circular(20),
-                                      border: Border.all(
-                                        color: isPeriodSel ? _kHeaderGreen : (isDark ? const Color(0xFF1C4438) : const Color(0xFFD8E3EC)),
-                                        width: 1.2,
+                            children: ['All', 'Morning', 'Afternoon', 'Evening']
+                                .map((period) {
+                                  final isPeriodSel =
+                                      activePeriodFilter == period;
+                                  return Padding(
+                                    padding: const EdgeInsets.only(right: 8),
+                                    child: GestureDetector(
+                                      onTap: () => setSheetState(
+                                        () => activePeriodFilter = period,
                                       ),
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.02),
-                                          blurRadius: 4,
-                                          offset: const Offset(0, 1),
+                                      child: AnimatedContainer(
+                                        duration: const Duration(
+                                          milliseconds: 160,
                                         ),
-                                      ],
-                                    ),
-                                    child: Text(
-                                      period,
-                                      style: TextStyle(
-                                        color: isPeriodSel ? Colors.white : _kText,
-                                        fontSize: 12,
-                                        fontWeight: isPeriodSel ? FontWeight.w700 : FontWeight.w600,
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 14,
+                                          vertical: 7,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: isPeriodSel
+                                              ? _kHeaderGreen
+                                              : (isDark
+                                                    ? const Color(0xFF132F27)
+                                                    : Colors.white),
+                                          borderRadius: BorderRadius.circular(
+                                            20,
+                                          ),
+                                          border: Border.all(
+                                            color: isPeriodSel
+                                                ? _kHeaderGreen
+                                                : (isDark
+                                                      ? const Color(0xFF1C4438)
+                                                      : const Color(
+                                                          0xFFD8E3EC,
+                                                        )),
+                                            width: 1.2,
+                                          ),
+                                          boxShadow: [
+                                            BoxShadow(
+                                              color: Colors.black.withValues(
+                                                alpha: isDark ? 0.2 : 0.02,
+                                              ),
+                                              blurRadius: 4,
+                                              offset: const Offset(0, 1),
+                                            ),
+                                          ],
+                                        ),
+                                        child: Text(
+                                          period,
+                                          style: TextStyle(
+                                            color: isPeriodSel
+                                                ? Colors.white
+                                                : _kText,
+                                            fontSize: 12,
+                                            fontWeight: isPeriodSel
+                                                ? FontWeight.w700
+                                                : FontWeight.w600,
+                                          ),
+                                        ),
                                       ),
                                     ),
-                                  ),
-                                ),
-                              );
-                            }).toList(),
+                                  );
+                                })
+                                .toList(),
                           ),
                         ),
 
@@ -489,8 +701,11 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                           builder: (_) {
                             final displayedSlots = activePeriodFilter == 'All'
                                 ? allPredefinedSlots
-                                : (timeSlotCategories[activePeriodFilter] ?? []);
-                            final isCustomSelected = selectedTime != null && !allPredefinedSlots.contains(selectedTime);
+                                : (timeSlotCategories[activePeriodFilter] ??
+                                      []);
+                            final isCustomSelected =
+                                selectedTime != null &&
+                                !allPredefinedSlots.contains(selectedTime);
 
                             return Wrap(
                               spacing: 8,
@@ -499,20 +714,36 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                                 ...displayedSlots.map((t) {
                                   final isSel = selectedTime == t;
                                   return GestureDetector(
-                                    onTap: () => setSheetState(() => selectedTime = t),
+                                    onTap: () =>
+                                        setSheetState(() => selectedTime = t),
                                     child: AnimatedContainer(
-                                      duration: const Duration(milliseconds: 180),
-                                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                                      duration: const Duration(
+                                        milliseconds: 180,
+                                      ),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                        vertical: 10,
+                                      ),
                                       decoration: BoxDecoration(
-                                        color: isSel ? _kHeaderGreen : (isDark ? const Color(0xFF132F27) : Colors.white),
+                                        color: isSel
+                                            ? _kHeaderGreen
+                                            : (isDark
+                                                  ? const Color(0xFF132F27)
+                                                  : Colors.white),
                                         borderRadius: BorderRadius.circular(12),
                                         border: Border.all(
-                                          color: isSel ? _kHeaderGreen : (isDark ? const Color(0xFF1C4438) : const Color(0xFFD8E3EC)),
+                                          color: isSel
+                                              ? _kHeaderGreen
+                                              : (isDark
+                                                    ? const Color(0xFF1C4438)
+                                                    : const Color(0xFFD8E3EC)),
                                           width: 1.5,
                                         ),
                                         boxShadow: [
                                           BoxShadow(
-                                            color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.03),
+                                            color: Colors.black.withValues(
+                                              alpha: isDark ? 0.2 : 0.03,
+                                            ),
                                             blurRadius: 6,
                                             offset: const Offset(0, 2),
                                           ),
@@ -524,13 +755,17 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                                           Icon(
                                             Icons.schedule_rounded,
                                             size: 13,
-                                            color: isSel ? Colors.white : _kSubtext,
+                                            color: isSel
+                                                ? Colors.white
+                                                : _kSubtext,
                                           ),
                                           const SizedBox(width: 6),
                                           Text(
                                             t,
                                             style: TextStyle(
-                                              color: isSel ? Colors.white : _kText,
+                                              color: isSel
+                                                  ? Colors.white
+                                                  : _kText,
                                               fontSize: 12,
                                               fontWeight: FontWeight.w700,
                                             ),
@@ -546,17 +781,28 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                                   onTap: () => pickCustomTime(setSheetState),
                                   child: AnimatedContainer(
                                     duration: const Duration(milliseconds: 180),
-                                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 10,
+                                    ),
                                     decoration: BoxDecoration(
-                                      color: isCustomSelected ? _kHeaderGreen : const Color(0xFFF0FDF4),
+                                      color: isCustomSelected
+                                          ? _kHeaderGreen
+                                          : const Color(0xFFF0FDF4),
                                       borderRadius: BorderRadius.circular(12),
                                       border: Border.all(
-                                        color: isCustomSelected ? _kHeaderGreen : _kHeaderGreen.withValues(alpha: 0.4),
+                                        color: isCustomSelected
+                                            ? _kHeaderGreen
+                                            : _kHeaderGreen.withValues(
+                                                alpha: 0.4,
+                                              ),
                                         width: 1.5,
                                       ),
                                       boxShadow: [
                                         BoxShadow(
-                                          color: Colors.black.withValues(alpha: 0.03),
+                                          color: Colors.black.withValues(
+                                            alpha: 0.03,
+                                          ),
                                           blurRadius: 6,
                                           offset: const Offset(0, 2),
                                         ),
@@ -568,20 +814,30 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                                         Icon(
                                           Icons.more_time_rounded,
                                           size: 14,
-                                          color: isCustomSelected ? Colors.white : _kHeaderGreen,
+                                          color: isCustomSelected
+                                              ? Colors.white
+                                              : _kHeaderGreen,
                                         ),
                                         const SizedBox(width: 6),
                                         Text(
-                                          isCustomSelected ? 'Start: $selectedTime' : 'Custom Start Time',
+                                          isCustomSelected
+                                              ? 'Start: $selectedTime'
+                                              : 'Custom Start Time',
                                           style: TextStyle(
-                                            color: isCustomSelected ? Colors.white : _kHeaderGreen,
+                                            color: isCustomSelected
+                                                ? Colors.white
+                                                : _kHeaderGreen,
                                             fontSize: 12,
                                             fontWeight: FontWeight.w700,
                                           ),
                                         ),
                                         if (isCustomSelected) ...[
                                           const SizedBox(width: 6),
-                                          const Icon(Icons.edit_rounded, size: 14, color: Colors.white),
+                                          const Icon(
+                                            Icons.edit_rounded,
+                                            size: 14,
+                                            color: Colors.white,
+                                          ),
                                         ],
                                       ],
                                     ),
@@ -596,15 +852,24 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                         if (selectedTime != null) ...[
                           const SizedBox(height: 12),
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 10,
+                            ),
                             decoration: BoxDecoration(
                               color: _kHeaderGreen.withValues(alpha: 0.1),
                               borderRadius: BorderRadius.circular(14),
-                              border: Border.all(color: _kHeaderGreen.withValues(alpha: 0.25)),
+                              border: Border.all(
+                                color: _kHeaderGreen.withValues(alpha: 0.25),
+                              ),
                             ),
                             child: Row(
                               children: [
-                                const Icon(Icons.check_circle_rounded, color: _kHeaderGreen, size: 18),
+                                const Icon(
+                                  Icons.check_circle_rounded,
+                                  color: _kHeaderGreen,
+                                  size: 18,
+                                ),
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Text(
@@ -624,14 +889,31 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                         const SizedBox(height: 20),
 
                         // ── Step 3: Message ──
-                        _bookingStepLabel('3', 'Message to Service Provider', Icons.chat_bubble_outline_rounded),
+                        _bookingStepLabel(
+                          '3',
+                          'Message to Service Provider',
+                          Icons.chat_bubble_outline_rounded,
+                        ),
                         const SizedBox(height: 12),
                         Container(
                           decoration: BoxDecoration(
                             color: _kCard,
                             borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: isDark ? const Color(0xFF1C4438) : const Color(0xFFD8E3EC), width: 1.5),
-                            boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.03), blurRadius: 8, offset: const Offset(0, 2))],
+                            border: Border.all(
+                              color: isDark
+                                  ? const Color(0xFF1C4438)
+                                  : const Color(0xFFD8E3EC),
+                              width: 1.5,
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(
+                                  alpha: isDark ? 0.2 : 0.03,
+                                ),
+                                blurRadius: 8,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
                           ),
                           child: TextField(
                             controller: msgController,
@@ -640,7 +922,11 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                             style: TextStyle(color: _kText, fontSize: 13),
                             decoration: InputDecoration(
                               hintText: 'Describe your care needs, any special requirements, or questions for the provider...',
-                              hintStyle: TextStyle(color: _kSubtext, fontSize: 12, height: 1.4),
+                              hintStyle: TextStyle(
+                                color: _kSubtext,
+                                fontSize: 12,
+                                height: 1.4,
+                              ),
                               border: InputBorder.none,
                               contentPadding: EdgeInsets.all(14),
                             ),
@@ -654,17 +940,20 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                           width: double.infinity,
                           height: 54,
                           child: ElevatedButton(
-                            onPressed: (selectedDate == null || selectedTime == null)
+                            onPressed:
+                                (selectedDate == null || selectedTime == null)
                                 ? null
                                 : () {
                                     Navigator.pop(ctx);
                                     BookingService.instance.addBooking(
-                                      providerProfileId: widget.caregiver.profileId,
+                                      providerProfileId:
+                                          widget.caregiver.profileId,
                                       caregiverName: widget.caregiver.name,
                                       serviceTitle: widget.caregiver.role,
                                       category: widget.caregiver.category,
                                       icon: widget.caregiver.avatarIcon,
-                                      avatarGradient: widget.caregiver.avatarGradient,
+                                      avatarGradient:
+                                          widget.caregiver.avatarGradient,
                                       bookingDate: selectedDate!,
                                       selectedTime: selectedTime,
                                     );
@@ -676,7 +965,11 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                                         ),
                                         backgroundColor: _kHeaderGreen,
                                         behavior: SnackBarBehavior.floating,
-                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            14,
+                                          ),
+                                        ),
                                       ),
                                     );
                                   },
@@ -685,8 +978,13 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                               disabledBackgroundColor: const Color(0xFFD0D9E2),
                               foregroundColor: Colors.white,
                               disabledForegroundColor: _kSubtext,
-                              elevation: selectedDate != null && selectedTime != null ? 2 : 0,
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                              elevation:
+                                  selectedDate != null && selectedTime != null
+                                  ? 2
+                                  : 0,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                              ),
                             ),
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.center,
@@ -702,7 +1000,10 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                                   selectedDate != null && selectedTime != null
                                       ? 'Send Request to ${widget.caregiver.name.split(' ').first}'
                                       : 'Select a date & time slot first',
-                                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+                                  style: const TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w800,
+                                  ),
                                 ),
                               ],
                             ),
@@ -733,28 +1034,56 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
     return Row(
       children: [
         Container(
-          width: 26, height: 26,
-          decoration: BoxDecoration(color: _kHeaderGreen, shape: BoxShape.circle),
-          child: Center(child: Text(step, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800))),
+          width: 26,
+          height: 26,
+          decoration: BoxDecoration(
+            color: _kHeaderGreen,
+            shape: BoxShape.circle,
+          ),
+          child: Center(
+            child: Text(
+              step,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 12,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
         ),
         const SizedBox(width: 10),
         Icon(icon, color: _kHeaderGreen, size: 17),
         const SizedBox(width: 6),
-        Text(label, style: TextStyle(color: _kText, fontSize: 14, fontWeight: FontWeight.w800)),
+        Text(
+          label,
+          style: TextStyle(
+            color: _kText,
+            fontSize: 14,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
       ],
     );
   }
-
-
 
   // ── Caregiver Availability Calendar Bottom Sheet ──
   void _showAvailabilityCalendar() {
     final now = DateTime.now();
     const monthNames = [
-      'January','February','March','April','May','June',
-      'July','August','September','October','November','December'
+      'January',
+      'February',
+      'March',
+      'April',
+      'May',
+      'June',
+      'July',
+      'August',
+      'September',
+      'October',
+      'November',
+      'December',
     ];
-    const weekdays = ['Mo','Tu','We','Th','Fr','Sa','Su'];
+    const weekdays = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
     DateTime currentMonth = DateTime(now.year, now.month, 1);
 
     showModalBottomSheet(
@@ -763,10 +1092,19 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
       backgroundColor: Colors.transparent,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setSheetState) {
-          final canGoPrev = currentMonth.year > now.year ||
+          final canGoPrev =
+              currentMonth.year > now.year ||
               (currentMonth.year == now.year && currentMonth.month > now.month);
-          final firstWeekday = DateTime(currentMonth.year, currentMonth.month, 1).weekday; // 1=Mon
-          final daysInMonth = DateTime(currentMonth.year, currentMonth.month + 1, 0).day;
+          final firstWeekday = DateTime(
+            currentMonth.year,
+            currentMonth.month,
+            1,
+          ).weekday; // 1=Mon
+          final daysInMonth = DateTime(
+            currentMonth.year,
+            currentMonth.month + 1,
+            0,
+          ).day;
           final freeDays = _getFreeDays(widget.caregiver.name, currentMonth);
 
           return DraggableScrollableSheet(
@@ -783,7 +1121,8 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                   // Handle bar
                   const SizedBox(height: 12),
                   Container(
-                    width: 40, height: 4,
+                    width: 40,
+                    height: 4,
                     decoration: BoxDecoration(
                       color: const Color(0xFFD0D9E2),
                       borderRadius: BorderRadius.circular(10),
@@ -802,7 +1141,11 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                             color: _kHeaderGreen.withValues(alpha: 0.12),
                             borderRadius: BorderRadius.circular(14),
                           ),
-                          child: const Icon(Icons.event_available_rounded, color: _kHeaderGreen, size: 22),
+                          child: const Icon(
+                            Icons.event_available_rounded,
+                            color: _kHeaderGreen,
+                            size: 22,
+                          ),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -811,11 +1154,18 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                             children: [
                               Text(
                                 '${widget.caregiver.name.split(' ').first}\'s Availability',
-                                style: const TextStyle(color: Color(0xFF1A3C5E), fontSize: 16, fontWeight: FontWeight.w800),
+                                style: const TextStyle(
+                                  color: Color(0xFF1A3C5E),
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w800,
+                                ),
                               ),
                               Text(
                                 '${monthNames[currentMonth.month - 1]} ${currentMonth.year}',
-                                style: const TextStyle(color: Color(0xFF8FA3B1), fontSize: 12),
+                                style: const TextStyle(
+                                  color: Color(0xFF8FA3B1),
+                                  fontSize: 12,
+                                ),
                               ),
                             ],
                           ),
@@ -824,27 +1174,39 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                         GestureDetector(
                           onTap: canGoPrev
                               ? () => setSheetState(() {
-                                  currentMonth = DateTime(currentMonth.year, currentMonth.month - 1, 1);
+                                  currentMonth = DateTime(
+                                    currentMonth.year,
+                                    currentMonth.month - 1,
+                                    1,
+                                  );
                                 })
                               : null,
                           child: Container(
                             width: 32,
                             height: 32,
                             decoration: BoxDecoration(
-                              color: canGoPrev ? const Color(0xFFE8EEF3) : const Color(0xFFF1F5F9),
+                              color: canGoPrev
+                                  ? const Color(0xFFE8EEF3)
+                                  : const Color(0xFFF1F5F9),
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Icon(
                               Icons.chevron_left_rounded,
                               size: 18,
-                              color: canGoPrev ? const Color(0xFF1A3C5E) : const Color(0xFFCBD5E1),
+                              color: canGoPrev
+                                  ? const Color(0xFF1A3C5E)
+                                  : const Color(0xFFCBD5E1),
                             ),
                           ),
                         ),
                         const SizedBox(width: 6),
                         GestureDetector(
                           onTap: () => setSheetState(() {
-                            currentMonth = DateTime(currentMonth.year, currentMonth.month + 1, 1);
+                            currentMonth = DateTime(
+                              currentMonth.year,
+                              currentMonth.month + 1,
+                              1,
+                            );
                           }),
                           child: Container(
                             width: 32,
@@ -853,7 +1215,11 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                               color: const Color(0xFFE8EEF3),
                               borderRadius: BorderRadius.circular(8),
                             ),
-                            child: const Icon(Icons.chevron_right_rounded, size: 18, color: Color(0xFF1A3C5E)),
+                            child: const Icon(
+                              Icons.chevron_right_rounded,
+                              size: 18,
+                              color: Color(0xFF1A3C5E),
+                            ),
                           ),
                         ),
                         const SizedBox(width: 10),
@@ -865,7 +1231,11 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                               color: const Color(0xFFE8EEF3),
                               borderRadius: BorderRadius.circular(10),
                             ),
-                            child: const Icon(Icons.close_rounded, size: 18, color: Color(0xFF1A3C5E)),
+                            child: const Icon(
+                              Icons.close_rounded,
+                              size: 18,
+                              color: Color(0xFF1A3C5E),
+                            ),
                           ),
                         ),
                       ],
@@ -885,13 +1255,22 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                           // Weekday labels
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceAround,
-                            children: weekdays.map((w) => SizedBox(
-                              width: 40,
-                              child: Text(w,
-                                textAlign: TextAlign.center,
-                                style: const TextStyle(color: Color(0xFF8FA3B1), fontSize: 12, fontWeight: FontWeight.w700),
-                              ),
-                            )).toList(),
+                            children: weekdays
+                                .map(
+                                  (w) => SizedBox(
+                                    width: 40,
+                                    child: Text(
+                                      w,
+                                      textAlign: TextAlign.center,
+                                      style: const TextStyle(
+                                        color: Color(0xFF8FA3B1),
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                )
+                                .toList(),
                           ),
                           const SizedBox(height: 8),
 
@@ -900,19 +1279,28 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                             shrinkWrap: true,
                             physics: const NeverScrollableScrollPhysics(),
                             itemCount: (firstWeekday - 1) + daysInMonth,
-                            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: 7,
-                              mainAxisSpacing: 8,
-                              crossAxisSpacing: 4,
-                              childAspectRatio: 1.0,
-                            ),
+                            gridDelegate:
+                                const SliverGridDelegateWithFixedCrossAxisCount(
+                                  crossAxisCount: 7,
+                                  mainAxisSpacing: 8,
+                                  crossAxisSpacing: 4,
+                                  childAspectRatio: 1.0,
+                                ),
                             itemBuilder: (ctx, index) {
-                              if (index < firstWeekday - 1) return const SizedBox.shrink();
+                              if (index < firstWeekday - 1)
+                                return const SizedBox.shrink();
                               final day = index - (firstWeekday - 1) + 1;
-                              final dayDate = DateTime(currentMonth.year, currentMonth.month, day);
-                              final isPast = dayDate.isBefore(DateTime(now.year, now.month, now.day));
+                              final dayDate = DateTime(
+                                currentMonth.year,
+                                currentMonth.month,
+                                day,
+                              );
+                              final isPast = dayDate.isBefore(
+                                DateTime(now.year, now.month, now.day),
+                              );
                               final isFree = !isPast && freeDays.contains(day);
-                              final isToday = dayDate.year == now.year &&
+                              final isToday =
+                                  dayDate.year == now.year &&
                                   dayDate.month == now.month &&
                                   dayDate.day == now.day;
 
@@ -922,15 +1310,17 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                                   color: isToday
                                       ? _kHeaderGreen
                                       : isFree
-                                          ? const Color(0xFFE9F5EC)
-                                          : const Color(0xFFFFEBEE),
+                                      ? const Color(0xFFE9F5EC)
+                                      : const Color(0xFFFFEBEE),
                                   borderRadius: BorderRadius.circular(12),
                                   border: Border.all(
                                     color: isToday
                                         ? _kHeaderGreen
                                         : isFree
-                                            ? _kGreenActive.withValues(alpha: 0.3)
-                                            : Colors.redAccent.withValues(alpha: 0.2),
+                                        ? _kGreenActive.withValues(alpha: 0.3)
+                                        : Colors.redAccent.withValues(
+                                            alpha: 0.2,
+                                          ),
                                     width: 1.2,
                                   ),
                                 ),
@@ -943,8 +1333,8 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                                         color: isToday
                                             ? Colors.white
                                             : isFree
-                                                ? _kGreenActive
-                                                : Colors.redAccent,
+                                            ? _kGreenActive
+                                            : Colors.redAccent,
                                         fontSize: 13,
                                         fontWeight: FontWeight.w800,
                                       ),
@@ -961,9 +1351,17 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                           Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              _legendDot(const Color(0xFFE9F5EC), _kGreenActive, 'Free'),
+                              _legendDot(
+                                const Color(0xFFE9F5EC),
+                                _kGreenActive,
+                                'Free',
+                              ),
                               const SizedBox(width: 20),
-                              _legendDot(const Color(0xFFFFEBEE), Colors.redAccent, 'Busy / Past'),
+                              _legendDot(
+                                const Color(0xFFFFEBEE),
+                                Colors.redAccent,
+                                'Busy / Past',
+                              ),
                               const SizedBox(width: 20),
                               _legendDot(_kHeaderGreen, Colors.white, 'Today'),
                             ],
@@ -987,12 +1385,20 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                             ),
                             child: Row(
                               children: [
-                                const Icon(Icons.info_outline_rounded, size: 18, color: _kHeaderGreen),
+                                const Icon(
+                                  Icons.info_outline_rounded,
+                                  size: 18,
+                                  color: _kHeaderGreen,
+                                ),
                                 const SizedBox(width: 10),
                                 Expanded(
                                   child: Text(
                                     '${freeDays.where((d) => !DateTime(currentMonth.year, currentMonth.month, d).isBefore(DateTime(now.year, now.month, now.day))).length} free dates available in ${monthNames[currentMonth.month - 1]}. Tap "Book Care Now" to send a booking request.',
-                                    style: const TextStyle(color: Color(0xFF1A3C5E), fontSize: 12, height: 1.4),
+                                    style: const TextStyle(
+                                      color: Color(0xFF1A3C5E),
+                                      fontSize: 12,
+                                      height: 1.4,
+                                    ),
                                   ),
                                 ),
                               ],
@@ -1017,17 +1423,26 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
       mainAxisSize: MainAxisSize.min,
       children: [
         Container(
-          width: 14, height: 14,
-          decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(4),
+          width: 14,
+          height: 14,
+          decoration: BoxDecoration(
+            color: bg,
+            borderRadius: BorderRadius.circular(4),
             border: Border.all(color: fg.withValues(alpha: 0.4), width: 1),
           ),
         ),
         const SizedBox(width: 5),
-        Text(label, style: const TextStyle(color: Color(0xFF8FA3B1), fontSize: 11, fontWeight: FontWeight.w600)),
+        Text(
+          label,
+          style: const TextStyle(
+            color: Color(0xFF8FA3B1),
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
       ],
     );
   }
-
 
   @override
   Widget build(BuildContext context) {
@@ -1044,137 +1459,153 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
         backgroundColor: _kBg,
         body: Stack(
           children: [
-          FadeTransition(
-            opacity: _fade,
-            child: SlideTransition(
-              position: _slide,
-              child: SingleChildScrollView(
-                child: Column(
-                  children: [
-                    // Top Hero Header
-                    _buildTopHeader(c),
+            FadeTransition(
+              opacity: _fade,
+              child: SlideTransition(
+                position: _slide,
+                child: SingleChildScrollView(
+                  child: Column(
+                    children: [
+                      // Top Hero Header
+                      _buildTopHeader(c),
 
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 20, 20, 110),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // Key Metrics Row (Rating, Exp, Clients, Response)
-                          _buildMetricsRow(c),
-                          const SizedBox(height: 24),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 20, 20, 110),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            // Key Metrics Row (Rating, Exp, Clients, Response)
+                            _buildMetricsRow(c),
+                            const SizedBox(height: 24),
 
-                          // 1. Qualifications & Certifications (Closed by default)
-                          _buildCollapsibleSectionCard(
-                            title: 'Qualifications & Certifications',
-                            icon: Icons.verified_rounded,
-                            isExpanded: _isQualificationsExpanded,
-                            onToggle: () => setState(() => _isQualificationsExpanded = !_isQualificationsExpanded),
-                            content: _buildQualificationsWrap(c),
-                          ),
+                            // 1. Qualifications & Certifications (Closed by default)
+                            _buildCollapsibleSectionCard(
+                              title: 'Qualifications & Certifications',
+                              icon: Icons.verified_rounded,
+                              isExpanded: _isQualificationsExpanded,
+                              onToggle: () => setState(
+                                () => _isQualificationsExpanded =
+                                    !_isQualificationsExpanded,
+                              ),
+                              content: _buildQualificationsWrap(c),
+                            ),
 
-                          // 2. Experience & About Section (Closed by default)
-                          _buildCollapsibleSectionCard(
-                            title: 'Professional Experience & Bio',
-                            icon: Icons.work_history_rounded,
-                            isExpanded: _isBioExpanded,
-                            onToggle: () => setState(() => _isBioExpanded = !_isBioExpanded),
-                            content: _buildBioCard(c),
-                          ),
+                            // 2. Experience & About Section (Closed by default)
+                            _buildCollapsibleSectionCard(
+                              title: 'Professional Experience & Bio',
+                              icon: Icons.work_history_rounded,
+                              isExpanded: _isBioExpanded,
+                              onToggle: () => setState(
+                                () => _isBioExpanded = !_isBioExpanded,
+                              ),
+                              content: _buildBioCard(c),
+                            ),
 
-                          // 3. Specialization Checklist (Closed by default)
-                          _buildCollapsibleSectionCard(
-                            title: 'Services & Specializations',
-                            icon: Icons.task_alt_rounded,
-                            isExpanded: _isServicesExpanded,
-                            onToggle: () => setState(() => _isServicesExpanded = !_isServicesExpanded),
-                            content: _buildServicesList(c),
-                          ),
-                        ],
+                            // 3. Specialization Checklist (Closed by default)
+                            _buildCollapsibleSectionCard(
+                              title: 'Services & Specializations',
+                              icon: Icons.task_alt_rounded,
+                              isExpanded: _isServicesExpanded,
+                              onToggle: () => setState(
+                                () =>
+                                    _isServicesExpanded = !_isServicesExpanded,
+                              ),
+                              content: _buildServicesList(c),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
 
-          // Fixed Bottom Bar with Book Care Button
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: Container(
-              padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.08),
-                    blurRadius: 16,
-                    offset: const Offset(0, -4),
-                  ),
-                ],
-              ),
-              child: SafeArea(
-                top: false,
-                child: Row(
-                  children: [
-                    Container(
-                      width: 50,
-                      height: 50,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFEEECFF),
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: const Icon(Icons.chat_bubble_outline_rounded, color: Color(0xFF6C63FF), size: 22),
+            // Fixed Bottom Bar with Book Care Button
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.08),
+                      blurRadius: 16,
+                      offset: const Offset(0, -4),
                     ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: SizedBox(
-                        height: 52,
-                        child: ElevatedButton(
-                          onPressed: _isBooked ? null : _handleBookCare,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: _isBooked ? _kGreenActive : _kHeaderGreen,
-                            foregroundColor: Colors.white,
-                            disabledBackgroundColor: _kGreenActive,
-                            disabledForegroundColor: Colors.white,
-                            elevation: 2,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(16),
+                  ],
+                ),
+                child: SafeArea(
+                  top: false,
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 50,
+                        height: 50,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFEEECFF),
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: const Icon(
+                          Icons.chat_bubble_outline_rounded,
+                          color: Color(0xFF6C63FF),
+                          size: 22,
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: SizedBox(
+                          height: 52,
+                          child: ElevatedButton(
+                            onPressed: _isBooked ? null : _handleBookCare,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: _isBooked
+                                  ? _kGreenActive
+                                  : _kHeaderGreen,
+                              foregroundColor: Colors.white,
+                              disabledBackgroundColor: _kGreenActive,
+                              disabledForegroundColor: Colors.white,
+                              elevation: 2,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                              ),
                             ),
-                          ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                _isBooked ? Icons.check_circle_rounded : Icons.calendar_month_rounded,
-                                size: 20,
-                              ),
-                              const SizedBox(width: 8),
-                              Text(
-                                _isBooked ? 'Requested' : 'Book Care Now',
-                                style: const TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: 0.2,
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  _isBooked
+                                      ? Icons.check_circle_rounded
+                                      : Icons.calendar_month_rounded,
+                                  size: 20,
                                 ),
-                              ),
-                            ],
+                                const SizedBox(width: 8),
+                                Text(
+                                  _isBooked ? 'Requested' : 'Book Care Now',
+                                  style: const TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: 0.2,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
-    ),
-  );
-}
+    );
+  }
 
   // ── Top Header Widget ──────────────────────────────
   Widget _buildTopHeader(CaregiverPerson c) {
@@ -1267,7 +1698,11 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                             ),
                           ],
                         ),
-                        child: Icon(c.avatarIcon, color: Colors.white, size: 36),
+                        child: Icon(
+                          c.avatarIcon,
+                          color: Colors.white,
+                          size: 36,
+                        ),
                       ),
                       Container(
                         width: 18,
@@ -1298,7 +1733,11 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                               ),
                             ),
                             const SizedBox(width: 6),
-                            const Icon(Icons.verified_rounded, size: 18, color: Color(0xFF3ED8B4)),
+                            const Icon(
+                              Icons.verified_rounded,
+                              size: 18,
+                              color: Color(0xFF3ED8B4),
+                            ),
                           ],
                         ),
                         const SizedBox(height: 4),
@@ -1314,7 +1753,10 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                         Row(
                           children: [
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 4,
+                              ),
                               decoration: BoxDecoration(
                                 color: Colors.white.withValues(alpha: 0.2),
                                 borderRadius: BorderRadius.circular(12),
@@ -1322,25 +1764,44 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const Icon(Icons.location_on_rounded, color: Colors.white, size: 13),
+                                  const Icon(
+                                    Icons.location_on_rounded,
+                                    color: Colors.white,
+                                    size: 13,
+                                  ),
                                   const SizedBox(width: 4),
                                   Text(
                                     c.location,
-                                    style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600),
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w600,
+                                    ),
                                   ),
                                 ],
                               ),
                             ),
                             const SizedBox(width: 8),
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 4,
+                              ),
                               decoration: BoxDecoration(
-                                color: (c.isAvailable ? const Color(0xFF3ED8B4) : Colors.white).withValues(alpha: 0.25),
+                                color:
+                                    (c.isAvailable
+                                            ? const Color(0xFF3ED8B4)
+                                            : Colors.white)
+                                        .withValues(alpha: 0.25),
                                 borderRadius: BorderRadius.circular(12),
                               ),
                               child: Text(
                                 c.isAvailable ? 'Available Now' : 'Busy',
-                                style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700),
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ),
                           ],
@@ -1374,33 +1835,65 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
       ),
       child: Row(
         children: [
-          _buildMetricItem('Rating', '${c.rating} ⭐', '${c.reviewsCount} reviews', const Color(0xFFE09000)),
+          _buildMetricItem(
+            'Rating',
+            '${c.rating} ⭐',
+            '${c.reviewsCount} reviews',
+            const Color(0xFFE09000),
+          ),
           _buildDivider(),
-          _buildMetricItem('Experience', c.experience, 'Verified pro', const Color(0xFF2D6A4F)),
+          _buildMetricItem(
+            'Experience',
+            c.experience,
+            'Verified pro',
+            const Color(0xFF2D6A4F),
+          ),
           _buildDivider(),
-          _buildMetricItem('Category', c.category, 'Specialist', const Color(0xFF6C63FF)),
+          _buildMetricItem(
+            'Category',
+            c.category,
+            'Specialist',
+            const Color(0xFF6C63FF),
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildMetricItem(String label, String value, String sub, Color accent) {
+  Widget _buildMetricItem(
+    String label,
+    String value,
+    String sub,
+    Color accent,
+  ) {
     return Expanded(
       child: Column(
         children: [
           Text(
             label,
-            style: TextStyle(color: _kSubtext, fontSize: 11, fontWeight: FontWeight.w500),
+            style: TextStyle(
+              color: _kSubtext,
+              fontSize: 11,
+              fontWeight: FontWeight.w500,
+            ),
           ),
           const SizedBox(height: 4),
           Text(
             value,
-            style: TextStyle(color: accent, fontSize: 14, fontWeight: FontWeight.w800),
+            style: TextStyle(
+              color: accent,
+              fontSize: 14,
+              fontWeight: FontWeight.w800,
+            ),
           ),
           const SizedBox(height: 2),
           Text(
             sub,
-            style: TextStyle(color: _kText, fontSize: 10, fontWeight: FontWeight.w600),
+            style: TextStyle(
+              color: _kText,
+              fontSize: 10,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ],
       ),
@@ -1408,11 +1901,7 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
   }
 
   Widget _buildDivider() {
-    return Container(
-      width: 1,
-      height: 32,
-      color: const Color(0xFFE2E8F0),
-    );
+    return Container(width: 1, height: 32, color: const Color(0xFFE2E8F0));
   }
 
   // ── Collapsible Section Card Helper (Closed by default) ──
@@ -1429,7 +1918,9 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
         color: _kCard,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: isExpanded ? _kHeaderGreen.withValues(alpha: 0.35) : const Color(0xFFE2E8F0),
+          color: isExpanded
+              ? _kHeaderGreen.withValues(alpha: 0.35)
+              : const Color(0xFFE2E8F0),
           width: 1.2,
         ),
         boxShadow: [
@@ -1480,7 +1971,9 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                     width: 30,
                     height: 30,
                     decoration: BoxDecoration(
-                      color: isExpanded ? _kHeaderGreen : const Color(0xFFF1F5F9),
+                      color: isExpanded
+                          ? _kHeaderGreen
+                          : const Color(0xFFF1F5F9),
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
@@ -1497,17 +1990,12 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
           ),
           if (isExpanded) ...[
             const Divider(height: 1, color: Color(0xFFE2E8F0)),
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: content,
-            ),
+            Padding(padding: const EdgeInsets.all(16), child: content),
           ],
         ],
       ),
     );
   }
-
-
 
   // ── Qualifications Wrap ──────────────────────────
   Widget _buildQualificationsWrap(CaregiverPerson c) {
@@ -1527,7 +2015,10 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
           decoration: BoxDecoration(
             color: _kCard,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: _kHeaderGreen.withValues(alpha: 0.2), width: 1.2),
+            border: Border.all(
+              color: _kHeaderGreen.withValues(alpha: 0.2),
+              width: 1.2,
+            ),
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withValues(alpha: 0.02),
@@ -1539,7 +2030,11 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.verified_rounded, size: 14, color: _kHeaderGreen),
+              const Icon(
+                Icons.verified_rounded,
+                size: 14,
+                color: _kHeaderGreen,
+              ),
               const SizedBox(width: 6),
               Text(
                 q,
@@ -1576,11 +2071,7 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
         children: [
           Text(
             '${c.name} is a highly dedicated ${c.role} with ${c.experience} of hands-on experience in ${c.location} and surrounding regions. Known for exceptional attention to detail, reliability, and warm professional service.',
-            style: TextStyle(
-              color: _kText,
-              fontSize: 13,
-              height: 1.5,
-            ),
+            style: TextStyle(color: _kText, fontSize: 13, height: 1.5),
           ),
           const SizedBox(height: 12),
           const Row(
@@ -1636,7 +2127,11 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                     color: Color(0xFFE8F8F8),
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(Icons.check_rounded, size: 14, color: _kHeaderGreen),
+                  child: const Icon(
+                    Icons.check_rounded,
+                    size: 14,
+                    color: _kHeaderGreen,
+                  ),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
