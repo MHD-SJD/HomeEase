@@ -235,30 +235,28 @@ class PostService extends ChangeNotifier {
           }
         }
 
-        if (categoryId != null) {
-          final dateIso = '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
-          final res = await ApiClient.instance.post(
-            '/requests',
-            body: {
-              'category_id': categoryId,
-              'title': title.trim(),
-              'description': (description != null && description.trim().isNotEmpty)
-                  ? description.trim()
-                  : '$whoNeed requested: ${title.trim()}',
-              'who_need': whoNeed.trim(),
-              'contact_number': contactNumber?.trim(),
-              'preferred_date': dateIso,
-              'preferred_start_time': time.trim(),
-              'address_line': location.trim().isNotEmpty ? location.trim() : 'Colombo',
-              'city': 'Colombo',
-            },
-          );
+        final dateIso = '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
+        final res = await ApiClient.instance.post(
+          '/requests',
+          body: {
+            if (categoryId != null) ...{'category_id': categoryId},
+            'title': title.trim(),
+            'description': (description != null && description.trim().isNotEmpty)
+                ? description.trim()
+                : '$whoNeed requested: ${title.trim()}',
+            'who_need': whoNeed.trim(),
+            'contact_number': contactNumber?.trim(),
+            'preferred_date': dateIso,
+            'preferred_start_time': time.trim(),
+            'address_line': location.trim().isNotEmpty ? location.trim() : 'Colombo',
+            'city': 'Colombo',
+          },
+        );
 
-          if (res.isSuccess && res.data is Map) {
-            final serverId = res.data['id']?.toString();
-            if (serverId != null && serverId.isNotEmpty) {
-              newId = serverId;
-            }
+        if (res.isSuccess && res.data is Map) {
+          final serverId = res.data['id']?.toString();
+          if (serverId != null && serverId.isNotEmpty) {
+            newId = serverId;
           }
         }
       } catch (e) {

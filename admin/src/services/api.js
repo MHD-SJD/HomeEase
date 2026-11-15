@@ -322,4 +322,42 @@ export const AdminApi = {
     }
     return null;
   },
+  // 12. Custom Category Requests (from customer "Other" option in Add Post)
+  async getCategoryRequests() {
+    try {
+      const res = await fetch(`${API_BASE}/category-requests`);
+      if (res.ok) return await res.json();
+    } catch (e) {
+      console.warn('[AdminApi] Error fetching category requests:', e);
+    }
+    return [];
+  },
+
+  async addServiceCategory(payload) {
+    try {
+      const res = await fetch(`${API_BASE}/categories/add`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      if (res.ok) return await res.json();
+    } catch (e) {
+      console.error('[AdminApi] Error adding service category:', e);
+    }
+    return null;
+  },
+
+  async approveCategoryRequest(requestId, payload = {}) {
+    try {
+      const res = await fetch(`${API_BASE}/category-requests/${requestId}/approve`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      if (res.ok) return await res.json();
+    } catch (e) {
+      console.error('[AdminApi] Error approving category request:', e);
+    }
+    return null;
+  },
 };

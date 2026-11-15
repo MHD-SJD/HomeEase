@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../routers/app_routes.dart';
 import '../services/auth_service.dart';
 import '../theme/app_colors.dart';
+import '../components/social_auth_section.dart';
 
 class SignupPage extends StatefulWidget {
   const SignupPage({super.key});
@@ -502,6 +503,11 @@ class _SignupPageState extends State<SignupPage> {
                             ],
                           ),
                         ),
+                        const SizedBox(height: 24),
+
+                        // Social Authentication (Google, Facebook, Apple)
+                        const SocialAuthSection(isSignUp: true),
+
                         const SizedBox(height: 24),
 
                         // Already Registered Link

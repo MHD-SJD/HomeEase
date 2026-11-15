@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../routers/app_routes.dart';
 import '../services/auth_service.dart';
 import '../theme/app_colors.dart';
+import '../components/social_auth_section.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -466,6 +467,11 @@ class _LoginPageState extends State<LoginPage> {
                             ],
                           ),
                         ),
+                        const SizedBox(height: 24),
+
+                        // Social Authentication (Google, Facebook, Apple)
+                        const SocialAuthSection(isSignUp: false),
+
                         const SizedBox(height: 24),
 
                         // OR Divider

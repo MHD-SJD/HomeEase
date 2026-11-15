@@ -385,6 +385,7 @@ async def init_schema():
     ALTER TABLE bookings ADD COLUMN IF NOT EXISTS warranty_code VARCHAR(100);
 
     ALTER TABLE service_requests ADD COLUMN IF NOT EXISTS category_name VARCHAR(100);
+    ALTER TABLE service_requests ADD COLUMN IF NOT EXISTS is_custom_category BOOLEAN DEFAULT FALSE;
     ALTER TABLE service_requests ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP;
     ALTER TABLE quotations ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP;
     ALTER TABLE quotations ADD COLUMN IF NOT EXISTS provider_phone VARCHAR(50);
@@ -394,6 +395,9 @@ async def init_schema():
 
     ALTER TABLE user_profiles DROP COLUMN IF EXISTS age;
     ALTER TABLE user_profiles ADD COLUMN IF NOT EXISTS emergency_contacts JSONB DEFAULT '[]'::jsonb;
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS auth_provider VARCHAR(50) DEFAULT 'email';
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS social_id VARCHAR(255);
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_url TEXT;
 
     -- Performance Indexes
     CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);

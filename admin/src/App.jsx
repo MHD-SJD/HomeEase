@@ -530,6 +530,27 @@ export default function App() {
 
   };
 
+  const handleAddCategory = async (categoryName, post = null) => {
+    try {
+      const res = await AdminApi.addServiceCategory({
+        name: categoryName,
+        description: `Certified ${categoryName} home and property specialist services.`,
+      });
+      if (res && res.success) {
+        alert(`Success: "${categoryName}" has been officially approved and added to HomeEase platform categories!`);
+        await fetchBackendData();
+        if (activePostModal) {
+          setActivePostModal((prev) => prev ? { ...prev, isCustomCategory: false, category: categoryName } : null);
+        }
+      } else {
+        alert(res?.detail || 'Failed to add category.');
+      }
+    } catch (e) {
+      console.error('Error adding category:', e);
+      alert('Error adding category.');
+    }
+  };
+
 
 
   // ─────────────────────────────────────────────────────────────────────────
@@ -926,6 +947,8 @@ export default function App() {
 
               onDeletePost={handleDeletePost}
 
+              onAddCategory={handleAddCategory}
+
             />
 
           )}
@@ -1074,6 +1097,8 @@ export default function App() {
           onClose={() => setActivePostModal(null)}
 
           onDeletePost={handleDeletePost}
+
+          onAddCategory={handleAddCategory}
 
         />
 

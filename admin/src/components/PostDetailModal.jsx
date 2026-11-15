@@ -15,7 +15,7 @@ import {
   ExternalLink
 } from 'lucide-react';
 
-export default function PostDetailModal({ post, onClose, onDeletePost }) {
+export default function PostDetailModal({ post, onClose, onDeletePost, onAddCategory }) {
   if (!post) return null;
 
   return (
@@ -42,12 +42,39 @@ export default function PostDetailModal({ post, onClose, onDeletePost }) {
 
         {/* Content Body */}
         <div className="p-6 overflow-y-auto space-y-6">
+          {/* Custom Category Notification & Quick Approve Banner */}
+          {post.isCustomCategory && (
+            <div className="p-4 rounded-xl bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-300 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-fade-in">
+              <div className="space-y-1">
+                <div className="flex items-center space-x-2">
+                  <span className="px-2 py-0.5 rounded-full text-xs font-black bg-amber-200 text-amber-900">
+                    ✨ Customer Custom Request
+                  </span>
+                  <span className="text-xs font-bold text-slate-700">Requested Category:</span>
+                  <span className="text-sm font-black text-[#1B4D3E] underline">{post.category}</span>
+                </div>
+                <p className="text-xs text-slate-600">
+                  Customer selected 'Other' and requested this custom service professional. Click to officially add it to the platform categories.
+                </p>
+              </div>
+              <button
+                onClick={() => onAddCategory?.(post.category, post)}
+                className="px-4 py-2 bg-gradient-to-r from-[#2D6A4F] to-[#1B4D3E] hover:from-[#1B4D3E] hover:to-[#0F291E] text-white rounded-xl text-xs font-bold shadow-md transition flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+              >
+                <CheckCircle className="w-4 h-4 text-emerald-400" />
+                <span>+ Add to Platform Categories</span>
+              </button>
+            </div>
+          )}
+
           {/* Post Header Card */}
           <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center space-x-2">
-                <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#E8F8F8] text-[#00838F] border border-teal-200">
-                  {post.category}
+                <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold border ${
+                  post.isCustomCategory ? 'bg-amber-100 text-amber-800 border-amber-300' : 'bg-[#E8F8F8] text-[#00838F] border-teal-200'
+                }`}>
+                  {post.isCustomCategory ? `Custom: ${post.category}` : post.category}
                 </span>
                 <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${
                   post.status === 'Open for Bidding' ? 'bg-amber-100 text-amber-800 border border-amber-300' :
@@ -57,7 +84,7 @@ export default function PostDetailModal({ post, onClose, onDeletePost }) {
                   {post.status}
                 </span>
               </div>
-              <span className="text-xs text-slate-400">Created: {post.createdAt}</span>
+              <span className="text-xs text-slate-400">Created: {post.createdAt || post.postedAt}</span>
             </div>
 
             <h3 className="text-lg font-bold text-[#1A3C5E]">{post.title}</h3>

@@ -20,7 +20,6 @@ import 'submit_quotation_page.dart';
 import 'kyc/verified_profile_page.dart';
 import 'services_page.dart';
 import 'jobs_page.dart';
-import '../components/service_request_card.dart';
 import '../components/quick_booking_alert_dialog.dart';
 import '../services/quick_booking_service.dart';
 import '../models/post_inquiry_model.dart';
@@ -148,11 +147,14 @@ class _HomePageState extends State<HomePage> {
             o.status == OrderStatus.inProgress,
       )
       .length;
+  // ignore: unused_element
   int get _pendingRequests =>
       _orders.where((o) => o.status == OrderStatus.pending).length;
+  // ignore: unused_element
   int get _immediatePendingRequests => _orders
       .where((o) => o.status == OrderStatus.pending && o.isImmediate)
       .length;
+  // ignore: unused_element
   List<CustomerOrder> get _todayAndImmediateOrders {
     final now = DateTime.now();
     return _orders.where((order) {
@@ -227,6 +229,7 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  // ignore: unused_element
   void _showOrderDetails(CustomerOrder order) {
     showModalBottomSheet(
       context: context,
@@ -709,33 +712,6 @@ class _HomePageState extends State<HomePage> {
 
   // Tab 0: Home Dashboard
   Widget _buildHomeDashboard(ThemeData theme) {
-    final baseOrders = _todayAndImmediateOrders;
-
-    final filteredOrders =
-        baseOrders.where((order) {
-          if (_orderFilter == 'Pending') {
-            return order.status == OrderStatus.pending;
-          }
-          if (_orderFilter == 'Accepted') {
-            return order.status == OrderStatus.accepted;
-          }
-          return true;
-        }).toList()..sort((a, b) {
-          // Prioritize Immediate works at the top
-          if (a.isImmediate != b.isImmediate) {
-            return a.isImmediate ? -1 : 1;
-          }
-          if (_orderFilter == 'All') {
-            final pA = a.status == OrderStatus.pending ? 0 : 1;
-            final pB = b.status == OrderStatus.pending ? 0 : 1;
-            if (pA != pB) return pA.compareTo(pB);
-          }
-          return b.createdAt.compareTo(a.createdAt);
-        });
-    final displayedOrders = filteredOrders.take(3).toList();
-    final todayImmediatePending = baseOrders
-        .where((o) => o.status == OrderStatus.pending)
-        .length;
 
     final allInquiries = _servicePostService.inquiries;
     final pendingInquiries = allInquiries
@@ -2822,6 +2798,7 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  // ignore: unused_element
   Widget _buildFilterChip(String label, int count) {
     final isSelected = _orderFilter == label;
     return GestureDetector(
