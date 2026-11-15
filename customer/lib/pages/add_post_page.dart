@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import '../services/post_service.dart';
+import '../services/api_client.dart';
 import '../validation/validators.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -74,6 +75,34 @@ class _AddPostPageState extends State<AddPostPage> {
     if (widget.initialTitle != null) {
       _titleCtrl.text = widget.initialTitle!;
     }
+    _loadCategories();
+  }
+
+  void _loadCategories() async {
+    try {
+      final res = await ApiClient.instance.get('/services/categories', authenticated: false);
+      if (res.isSuccess && res.data is List && mounted) {
+        final list = res.data as List;
+        final fetched = <String>[];
+        for (var item in list) {
+          if (item is Map && item['name'] != null) {
+            final name = item['name'].toString().trim();
+            if (name.isNotEmpty && !fetched.contains(name)) {
+              fetched.add(name);
+            }
+          }
+        }
+        if (fetched.isNotEmpty) {
+          setState(() {
+            for (var f in fetched) {
+              if (!_caregiverOptions.contains(f)) {
+                _caregiverOptions.insert(_caregiverOptions.length - 1, f);
+              }
+            }
+          });
+        }
+      }
+    } catch (_) {}
   }
 
   @override
@@ -390,15 +419,40 @@ class _AddPostPageState extends State<AddPostPage> {
                     // If 'Other' is selected, show custom service input
                     if (_selectedWhoNeed == 'Other') ...[
                       const SizedBox(height: 20),
-                      _buildLabel('Service Needed', subtitle: 'What service do you need?'),
+                      _buildLabel('Specify Service Professional Needed', subtitle: 'What professional or trade do you require?'),
                       const SizedBox(height: 8),
                       _buildInputField(
                         controller: _otherServiceCtrl,
-                        hint: 'e.g. Pest Control, Solar Repair, Appliance Fix...',
+                        hint: 'e.g. Roof Repairer, Locksmith, Solar Specialist, Pest Control...',
                         icon: Icons.miscellaneous_services_rounded,
                         validator: (val) => _selectedWhoNeed == 'Other'
-                            ? AppValidators.validateRequired(val, 'required service', minLength: 2)
+                            ? AppValidators.validateRequired(val, 'required service professional', minLength: 2)
                             : null,
+                      ),
+                      const SizedBox(height: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFE8F8F8),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: const Color(0xFFB2EBF2)),
+                        ),
+                        child: const Row(
+                          children: [
+                            Icon(Icons.admin_panel_settings_outlined, size: 16, color: Color(0xFF00838F)),
+                            SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'This custom category will be sent to the Administrator to officially review and add to the platform.',
+                                style: TextStyle(
+                                  color: Color(0xFF00695C),
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ],
 

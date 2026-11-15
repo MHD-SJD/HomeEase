@@ -173,6 +173,83 @@ class AuthService extends ChangeNotifier {
     }
   }
 
+  /// Authenticate or register service provider via Google, Facebook, or Apple OAuth
+  Future<bool> socialLogin({
+    required String provider,
+    required String email,
+    required String fullName,
+    String? category,
+    String? avatarUrl,
+    String? socialId,
+  }) async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      final response = await _apiClient.post(
+        ApiConfig.socialLogin,
+        body: {
+          'provider': provider,
+          'email': email.trim(),
+          'fullName': fullName.trim(),
+          'role': 'service_provider',
+          'category': category ?? 'Plumber',
+          'avatarUrl': avatarUrl,
+          'socialId': socialId,
+        },
+      );
+
+      if (response is Map<String, dynamic>) {
+        final bool requiresApproval = response['requires_approval'] == true || response['approval_status'] == 'pending';
+        final message = response['message']?.toString();
+
+        if (requiresApproval) {
+          final msg = message ?? 'Registration submitted! Your account is pending Administrator approval. You will receive access once approved.';
+          _errorMessage = 'PENDING_APPROVAL:$msg';
+          _isLoading = false;
+          notifyListeners();
+          return false;
+        }
+
+        final token = (response['token'] ??
+                response['accessToken'] ??
+                response['access_token'] ??
+                response['data']?['token'])
+            ?.toString();
+        if (token != null && token.isNotEmpty) {
+          _apiClient.setAuthToken(token);
+        }
+
+        final user = response['user'] ?? response['provider'] ?? response['data'];
+        if (user is Map<String, dynamic>) {
+          _providerId = (user['id'] ?? user['_id'])?.toString();
+          final kyc = KycService();
+          kyc.updatePersonal(
+            kyc.data.personal.copyWith(
+              fullName: user['fullName']?.toString() ?? user['name']?.toString() ?? fullName.trim(),
+              email: user['email']?.toString() ?? email.trim(),
+              contactNumber: user['phone']?.toString() ?? user['contactNumber']?.toString(),
+            ),
+          );
+        }
+      }
+
+      _isLoading = false;
+      notifyListeners();
+      return true;
+    } catch (e) {
+      if (e is ApiException) {
+        _errorMessage = e.message;
+      } else {
+        _errorMessage = 'Unable to connect to server.';
+      }
+      _isLoading = false;
+      notifyListeners();
+      return false;
+    }
+  }
+
   /// Request password reset via `POST /api/auth/forgot-password`
   Future<bool> forgotPassword(String email) async {
     try {

@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'api_config.dart';
 
-/// Custom exception thrown when an API call fails.
+/// Custom exception thrown when an API call fails.cd
 class ApiException implements Exception {
   final String message;
   final int? statusCode;
@@ -94,7 +94,6 @@ class ApiClient {
       await ensureAuthenticated();
     }
   }
-
   /// Resolves an endpoint path against [ApiConfig.baseUrl].
   Uri _buildUri(String endpoint, [Map<String, dynamic>? queryParameters]) {
     final cleanBase = ApiConfig.baseUrl.endsWith('/')

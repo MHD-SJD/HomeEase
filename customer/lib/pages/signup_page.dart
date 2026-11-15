@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import '../routes/app_routes.dart';
 import '../services/user_service.dart';
 import '../validation/validators.dart';
+import '../components/social_auth_section.dart';
 
 // ─────────────────────────────────────────────
 //  Design tokens
@@ -360,6 +361,11 @@ class _SignupPageState extends State<SignupPage>
                                   ),
                           ),
                         ),
+                        const SizedBox(height: 24),
+
+                        // ── Social Authentication (Google, Facebook, Apple) ──
+                        const SocialAuthSection(isSignUp: true),
+
                         const SizedBox(height: 24),
 
                         // Already have account -> Login

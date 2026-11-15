@@ -357,6 +357,91 @@ class UserService extends ChangeNotifier {
     return true;
   }
 
+  /// Authenticate or register customer via Google, Facebook, or Apple
+  Future<String?> socialLogin({
+    required String provider,
+    required String email,
+    required String fullName,
+    String? avatarUrl,
+    String? socialId,
+  }) async {
+    final cleanEmail = email.trim().toLowerCase();
+    String cleanName = fullName.trim();
+    if (cleanName.isEmpty) {
+      final prefix = cleanEmail.split('@').first;
+      cleanName = prefix.isNotEmpty ? (prefix[0].toUpperCase() + prefix.substring(1)) : 'Customer';
+    }
+
+    try {
+      final response = await ApiClient.instance.post(
+        '/auth/social-login',
+        body: {
+          'provider': provider,
+          'email': cleanEmail,
+          'fullName': cleanName,
+          'role': 'customer',
+          'avatarUrl': avatarUrl,
+          'socialId': socialId,
+        },
+        authenticated: false,
+      );
+
+      if (response.isSuccess && response.data is Map) {
+        final data = response.data as Map;
+        final accessToken = data['access_token']?.toString() ?? '';
+        final refreshToken = data['refresh_token']?.toString() ?? '';
+        final userId = data['user']?['id']?.toString() ?? '';
+        final returnedName = data['user']?['fullName']?.toString() ?? cleanName;
+        final phone = data['user']?['phone']?.toString() ?? '';
+        final avatar = data['user']?['avatar_url']?.toString() ?? avatarUrl ?? '';
+
+        if (accessToken.isNotEmpty) {
+          await ApiClient.instance.setTokens(
+            accessToken: accessToken,
+            refreshToken: refreshToken,
+          );
+        }
+
+        final profile = UserProfile(
+          id: userId,
+          fullName: returnedName,
+          email: cleanEmail,
+          phone: phone,
+          avatarPath: avatar,
+        );
+
+        _accounts[cleanEmail] = RegisteredAccount(
+          email: cleanEmail,
+          password: 'social-auth',
+          profile: profile,
+        );
+        _profile = profile;
+        notifyListeners();
+        return null;
+      } else if (response.errorMessage != null && !response.errorMessage!.contains('Connection error')) {
+        return response.errorMessage;
+      }
+    } catch (e) {
+      debugPrint('[UserService] Social authentication error: ');
+    }
+
+    // Offline / Mock fallback
+    final fallbackProfile = UserProfile(
+      fullName: cleanName,
+      email: cleanEmail,
+      phone: '+94 77 123 4567',
+      avatarPath: avatarUrl ?? '',
+    );
+    _accounts[cleanEmail] = RegisteredAccount(
+      email: cleanEmail,
+      password: 'social-auth',
+      profile: fallbackProfile,
+    );
+    _profile = fallbackProfile;
+    notifyListeners();
+    return null;
+  }
+
   /// Clear current active session on logout
   Future<void> clearProfile() async {
     await ApiClient.instance.clearTokens();

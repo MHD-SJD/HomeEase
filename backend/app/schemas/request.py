@@ -28,6 +28,7 @@ class ServiceRequestResponse(BaseModel):
     id: str
     customer_id: str
     category_id: Optional[str] = None
+    category_name: Optional[str] = None
     title: str
     description: Optional[str] = None
     who_need: Optional[str] = None
@@ -36,6 +37,7 @@ class ServiceRequestResponse(BaseModel):
     address_line: Optional[str] = "Colombo"
     city: Optional[str] = "Colombo"
     status: str = "open"
+    is_custom_category: Optional[bool] = False
     created_at: Optional[datetime] = None
 
 

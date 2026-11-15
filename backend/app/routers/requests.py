@@ -26,34 +26,67 @@ async def create_service_request(
     pool = await get_db_pool()
     async with pool.acquire() as conn:
         cat_id = None
-        if payload.category_id:
+        category_name = (payload.who_need or "General").strip()
+        is_custom = False
+
+        if payload.who_need and payload.who_need.strip():
+            existing_cat = await conn.fetchrow(
+                "SELECT id, name FROM service_categories WHERE LOWER(name) = LOWER($1)",
+                payload.who_need.strip(),
+            )
+            if existing_cat:
+                cat_id = existing_cat["id"]
+                category_name = existing_cat["name"]
+            else:
+                is_custom = True
+        elif payload.category_id:
             try:
                 cat_id = uuid.UUID(payload.category_id)
+                cat_row = await conn.fetchrow("SELECT name FROM service_categories WHERE id = $1", cat_id)
+                if cat_row:
+                    category_name = cat_row["name"]
             except ValueError:
                 cat_id = None
 
         row = await conn.fetchrow(
             """
             INSERT INTO service_requests (
-                customer_id, category_id, title, description, who_need,
-                preferred_date, preferred_start_time, address_line, city, status
+                customer_id, category_id, category_name, title, description, who_need,
+                preferred_date, preferred_start_time, address_line, city, status, is_custom_category
             ) VALUES (
-                $1, $2, $3, $4, $5, $6, $7, $8, $9, 'open'
+                $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'open', $11
             )
-            RETURNING id, customer_id, category_id, title, description, who_need,
+            RETURNING id, customer_id, category_id, category_name, title, description, who_need,
                       preferred_date, preferred_start_time, address_line, city,
-                      status, created_at
+                      status, is_custom_category, created_at
             """,
             current_user["id"],
             cat_id,
+            category_name,
             payload.title,
             payload.description,
-            payload.who_need,
+            payload.who_need or category_name,
             payload.preferred_date,
             payload.preferred_start_time,
             payload.address_line,
             payload.city,
+            is_custom,
         )
+
+        # If customer requested a custom "Other" service, log it for Admin to review and add
+        if is_custom and payload.who_need and payload.who_need.strip():
+            cust_name = f"{current_user.get('first_name', '')} {current_user.get('last_name', '')}".strip() or "Customer"
+            await conn.execute(
+                """
+                INSERT INTO category_requests (
+                    category_name, customer_id, customer_name, post_id, status
+                ) VALUES ($1, $2, $3, $4, 'pending')
+                """,
+                payload.who_need.strip(),
+                current_user["id"],
+                cust_name,
+                row["id"],
+            )
 
         # Notify providers
         providers = await conn.fetch("SELECT id FROM users WHERE role = 'PROVIDER'")
