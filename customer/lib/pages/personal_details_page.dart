@@ -36,6 +36,7 @@ class _PersonalDetailsPageState extends State<PersonalDetailsPage>
   late TextEditingController _addressCtrl;
 
   bool _isSaving = false;
+  bool _isEditing = false;
 
   @override
   void initState() {
@@ -381,25 +382,78 @@ class _PersonalDetailsPageState extends State<PersonalDetailsPage>
                       'Personal Details',
                       style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700),
                     ),
-                    GestureDetector(
-                      onTap: _isSaving ? null : _handleSave,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.2),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: const Row(
-                          children: [
-                            Icon(Icons.check_rounded, color: Colors.white, size: 16),
-                            SizedBox(width: 4),
-                            Text(
-                              'Save',
-                              style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700),
+                    // Action buttons (Edit toggle & Save)
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        // Edit Toggle Button
+                        GestureDetector(
+                          onTap: () {
+                            HapticFeedback.lightImpact();
+                            setState(() => _isEditing = !_isEditing);
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                            decoration: BoxDecoration(
+                              color: _isEditing
+                                  ? Colors.white
+                                  : Colors.white.withValues(alpha: 0.2),
+                              borderRadius: BorderRadius.circular(12),
                             ),
-                          ],
+                            child: Row(
+                              children: [
+                                Icon(
+                                  _isEditing ? Icons.close_rounded : Icons.edit_rounded,
+                                  color: _isEditing ? _kHeaderGreen : Colors.white,
+                                  size: 16,
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  _isEditing ? 'Cancel' : 'Edit',
+                                  style: TextStyle(
+                                    color: _isEditing ? _kHeaderGreen : Colors.white,
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
-                      ),
+                        if (_isEditing) ...[
+                          const SizedBox(width: 8),
+                          GestureDetector(
+                            onTap: _isSaving ? null : _handleSave,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Row(
+                                children: [
+                                  if (_isSaving)
+                                    const SizedBox(
+                                      width: 14,
+                                      height: 14,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        valueColor: AlwaysStoppedAnimation<Color>(_kHeaderGreen),
+                                      ),
+                                    )
+                                  else
+                                    const Icon(Icons.check_rounded, color: _kHeaderGreen, size: 16),
+                                  const SizedBox(width: 4),
+                                  const Text(
+                                    'Save',
+                                    style: TextStyle(color: _kHeaderGreen, fontSize: 13, fontWeight: FontWeight.w700),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                   ],
                 ),
@@ -485,6 +539,7 @@ class _PersonalDetailsPageState extends State<PersonalDetailsPage>
     required Color iconColor,
     required Color iconBg,
     required List<Widget> children,
+    VoidCallback? onEditTap,
   }) {
     return Container(
       padding: const EdgeInsets.all(18),
@@ -514,12 +569,49 @@ class _PersonalDetailsPageState extends State<PersonalDetailsPage>
                 child: Icon(icon, color: iconColor, size: 18),
               ),
               const SizedBox(width: 10),
-              Text(
-                title,
-                style: const TextStyle(
-                  color: _kText,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w800,
+              Expanded(
+                child: Text(
+                  title,
+                  style: const TextStyle(
+                    color: _kText,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              GestureDetector(
+                onTap: onEditTap ?? () {
+                  HapticFeedback.lightImpact();
+                  setState(() => _isEditing = !_isEditing);
+                },
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: _isEditing ? _kHeaderGreen : _kBg,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: _isEditing ? _kHeaderGreen : const Color(0xFFE2E8F0),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        _isEditing ? Icons.check_rounded : Icons.edit_rounded,
+                        color: _isEditing ? Colors.white : _kHeaderGreen,
+                        size: 13,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        _isEditing ? 'Done' : 'Edit',
+                        style: TextStyle(
+                          color: _isEditing ? Colors.white : _kHeaderGreen,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],

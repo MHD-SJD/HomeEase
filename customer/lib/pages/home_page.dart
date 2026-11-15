@@ -421,7 +421,13 @@ class _HomePageState extends State<HomePage>
                           Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              _HomeEaseLogo(size: 26, color: Colors.white),
+                              Image.asset(
+                                'lib/images/logo.png',
+                                width: 28,
+                                height: 28,
+                                fit: BoxFit.contain,
+                                errorBuilder: (_, __, ___) => const _HomeEaseLogo(size: 26, color: Colors.white),
+                              ),
                               const SizedBox(width: 8),
                               const Text(
                                 'HomeEase',
@@ -718,6 +724,7 @@ class _HomePageState extends State<HomePage>
               Image.asset(
                 'lib/images/homeease_promo_banner.png',
                 fit: BoxFit.cover,
+                alignment: const Alignment(0.65, 0.0),
                 errorBuilder: (_, __, ___) => Container(
                   decoration: const BoxDecoration(
                     gradient: LinearGradient(
