@@ -501,6 +501,16 @@ class ServiceCategoryDetailPage extends StatelessWidget {
           ],
         );
 
+    final List<SubServiceItem> subServicesList = [
+      ...details.subServices,
+      if (!details.subServices.any((s) => s.title.toLowerCase() == 'other'))
+        SubServiceItem(
+          title: 'Other',
+          description: 'Other ${service.label.toLowerCase()} needs or custom service requests',
+          icon: Icons.more_horiz_rounded,
+        ),
+    ];
+
     return Scaffold(
       backgroundColor: const Color(0xFFF7FAFC),
       appBar: PreferredSize(
@@ -644,7 +654,7 @@ class ServiceCategoryDetailPage extends StatelessWidget {
             ),
 
             // ── Sub-Services List ──────────────────────────
-            for (final sub in details.subServices)
+            for (final sub in subServicesList)
               _buildSubServiceCard(context, sub, service, details.mappedCategory),
           ],
         ),
@@ -908,7 +918,11 @@ class ServiceCategoryDetailPage extends StatelessWidget {
                   );
                 },
                 icon: const Icon(Icons.flash_on_rounded, color: Colors.white, size: 20),
-                label: Text('Book Live ${sub.title} Provider'),
+                label: Text(
+                  sub.title.toLowerCase() == 'other'
+                      ? 'Book Live ${service.label} Provider'
+                      : 'Book Live ${sub.title} Provider',
+                ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: kDarkGreen,
                   foregroundColor: Colors.white,
@@ -928,7 +942,9 @@ class ServiceCategoryDetailPage extends StatelessWidget {
                     MaterialPageRoute(
                       builder: (_) => AddPostPage(
                         initialCategory: mappedCategory,
-                        initialTitle: '${sub.title} Requirement',
+                        initialTitle: sub.title.toLowerCase() == 'other'
+                            ? 'Other ${service.label} Request'
+                            : '${sub.title} Requirement',
                       ),
                     ),
                   );

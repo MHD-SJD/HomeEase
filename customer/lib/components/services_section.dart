@@ -64,10 +64,7 @@ class CareService {
       case ServiceIconType.cleaning:
         return Icon(Icons.auto_awesome_rounded, color: fg, size: size * 1.02);
       case ServiceIconType.gardening:
-        return CustomPaint(
-          size: Size(size, size),
-          painter: _PlantSproutPainter(fg),
-        );
+        return Icon(Icons.eco_rounded, color: fg, size: size * 1.05);
       case ServiceIconType.ac:
         return CustomPaint(
           size: Size(size, size),
@@ -95,8 +92,8 @@ const List<CareService> kDefaultServices = [
     displayLabel: 'Plumbing',
     description: 'Certified emergency leak repairs, pipe fitting & installations',
     priceEstimate: 'LKR 3,500',
-    bg: Color(0xFFDCFCE7),
-    fg: Color(0xFF10B981),
+    bg: Color(0xFFE2F7F6),
+    fg: Color(0xFF009EA0),
     icon: Icons.plumbing_rounded,
     iconType: ServiceIconType.faucet,
   ),
@@ -106,7 +103,7 @@ const List<CareService> kDefaultServices = [
     displayLabel: 'Electrical',
     description: 'Wiring, switchboard repairs, breaker fixes & electrical safety',
     priceEstimate: 'LKR 3,200',
-    bg: Color(0xFFFEF3C7),
+    bg: Color(0xFFFEF5D8),
     fg: Color(0xFFF59E0B),
     icon: Icons.electrical_services_rounded,
     iconType: ServiceIconType.electrical,
@@ -117,8 +114,8 @@ const List<CareService> kDefaultServices = [
     displayLabel: 'Carpentry',
     description: 'Furniture woodwork, door locks, hinges & timber repairs',
     priceEstimate: 'LKR 3,000',
-    bg: Color(0xFFFFE4E6),
-    fg: Color(0xFFE11D48),
+    bg: Color(0xFFFDEAEF),
+    fg: Color(0xFFE84E67),
     icon: Icons.carpenter_rounded,
     iconType: ServiceIconType.carpentry,
   ),
@@ -128,8 +125,8 @@ const List<CareService> kDefaultServices = [
     displayLabel: 'Painting',
     description: 'Interior & exterior wall painting, waterproof coats & touchups',
     priceEstimate: 'LKR 4,500',
-    bg: Color(0xFFFFEDD5),
-    fg: Color(0xFFF59E0B),
+    bg: Color(0xFFFFF0DE),
+    fg: Color(0xFFF97316),
     icon: Icons.format_paint_rounded,
     iconType: ServiceIconType.painting,
   ),
@@ -139,7 +136,7 @@ const List<CareService> kDefaultServices = [
     displayLabel: 'Cleaning',
     description: 'Comprehensive house sanitization, dusting & deep cleaning',
     priceEstimate: 'LKR 3,800',
-    bg: Color(0xFFEDE9FE),
+    bg: Color(0xFFF0ECFD),
     fg: Color(0xFF8B5CF6),
     icon: Icons.cleaning_services_rounded,
     iconType: ServiceIconType.cleaning,
@@ -150,8 +147,8 @@ const List<CareService> kDefaultServices = [
     displayLabel: 'Gardening',
     description: 'Lawn mowing, tree trimming, garden weed cleanup & landscaping',
     priceEstimate: 'LKR 2,800',
-    bg: Color(0xFFDCFCE7),
-    fg: Color(0xFF22C55E),
+    bg: Color(0xFFEBF7ED),
+    fg: Color(0xFF2E7D32),
     icon: Icons.yard_rounded,
     iconType: ServiceIconType.gardening,
   ),
@@ -162,7 +159,7 @@ const List<CareService> kDefaultServices = [
     description: 'Air conditioner chemical wash, gas refill, filter clean & repairs',
     priceEstimate: 'LKR 4,200',
     bg: Color(0xFFE0F2FE),
-    fg: Color(0xFF0EA5E9),
+    fg: Color(0xFF0288D1),
     icon: Icons.ac_unit_rounded,
     iconType: ServiceIconType.ac,
   ),
@@ -172,8 +169,8 @@ const List<CareService> kDefaultServices = [
     displayLabel: 'Appliance\nRepair',
     description: 'Washing machines, refrigerators, microwave & cooker servicing',
     priceEstimate: 'LKR 3,500',
-    bg: Color(0xFFEDE9FE),
-    fg: Color(0xFF8B5CF6),
+    bg: Color(0xFFEEF0FD),
+    fg: Color(0xFF6366F1),
     icon: Icons.local_laundry_service_rounded,
     iconType: ServiceIconType.appliance,
   ),
@@ -183,8 +180,8 @@ const List<CareService> kDefaultServices = [
     displayLabel: 'Masonry &\nTiling',
     description: 'Tile floor replacement, bathroom grouting & brick masonry fixes',
     priceEstimate: 'LKR 4,000',
-    bg: Color(0xFFFFE4DE),
-    fg: Color(0xFFEF4444),
+    bg: Color(0xFFFFECEB),
+    fg: Color(0xFFDC2626),
     icon: Icons.grid_view_rounded,
     iconType: ServiceIconType.masonry,
   ),
@@ -194,10 +191,21 @@ const List<CareService> kDefaultServices = [
     displayLabel: 'Caregiving',
     description: 'Compassionate elderly companion assistance & daily living care',
     priceEstimate: 'LKR 3,600',
-    bg: Color(0xFFFFE4E8),
-    fg: Color(0xFFF43F5E),
+    bg: Color(0xFFFDEBF2),
+    fg: Color(0xFFE11D48),
     icon: Icons.volunteer_activism_rounded,
     iconType: ServiceIconType.caregiving,
+  ),
+  CareService(
+    id: 'other',
+    label: 'Other',
+    displayLabel: 'Other',
+    description: 'Custom home tasks, miscellaneous fixes & specialized service requests',
+    priceEstimate: 'Custom',
+    bg: Color(0xFFF1F5F9),
+    fg: Color(0xFF475569),
+    icon: Icons.category_rounded,
+    iconType: ServiceIconType.other,
   ),
 ];
 
@@ -210,7 +218,7 @@ class ServicesSection extends StatefulWidget {
 
   const ServicesSection({
     super.key,
-    this.title = 'Service Categories',
+    this.title = 'Services',
     this.actionLabel = 'See All',
     this.services,
     this.onServiceTap,
@@ -331,16 +339,15 @@ class _ServicesSectionState extends State<ServicesSection> {
   @override
   Widget build(BuildContext context) {
     final services = widget.services ?? _liveCategories;
-    final gridItems = services.take(10).toList();
     final isDark = ThemeService.instance.isDarkMode;
-    final textColor = isDark ? Colors.white : const Color(0xFF0F1E36);
-    final accentColor = isDark ? const Color(0xFF52B788) : const Color(0xFF1B5E3F);
+    final textColor = ThemeService.instance.text;
+    final accentColor = isDark ? const Color(0xFF52B788) : const Color(0xFF2D6A4F);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 18),
+          padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -350,7 +357,7 @@ class _ServicesSectionState extends State<ServicesSection> {
                   color: textColor,
                   fontSize: 18,
                   fontWeight: FontWeight.w800,
-                  letterSpacing: -0.2,
+                  letterSpacing: 0.2,
                 ),
               ),
               GestureDetector(
@@ -365,8 +372,8 @@ class _ServicesSectionState extends State<ServicesSection> {
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                    const SizedBox(width: 3),
-                    Icon(Icons.arrow_forward_ios_rounded, color: accentColor, size: 11.5),
+                    const SizedBox(width: 4),
+                    Icon(Icons.arrow_forward_ios_rounded, color: accentColor, size: 12),
                   ],
                 ),
               ),
@@ -382,31 +389,31 @@ class _ServicesSectionState extends State<ServicesSection> {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  for (int i = 0; i < 5 && i < gridItems.length; i++)
+                  for (int i = 0; i < 5 && i < services.length; i++)
                     Expanded(
-                      child: _buildServiceItem(context, gridItems[i]),
+                      child: _buildServiceItem(context, services[i]),
                     ),
                 ],
               ),
-              if (gridItems.length > 5) ...[
+              if (services.length > 5) ...[
                 const SizedBox(height: 14),
-                // Row 2: Next 5 services (2x5 = 10 items)
+                // Row 2: Next 6 services
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    for (int i = 5; i < 10 && i < gridItems.length; i++)
+                    for (int i = 5; i < 11 && i < services.length; i++)
                       Expanded(
-                        child: _buildServiceItem(context, gridItems[i]),
+                        child: _buildServiceItem(context, services[i]),
                       ),
-                    for (int k = gridItems.length; k < 10; k++)
-                      const Expanded(child: SizedBox.shrink()),
+                    if (services.length < 11)
+                      const Spacer(),
                   ],
                 ),
               ],
             ],
           ),
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 22),
       ],
     );
   }
@@ -484,11 +491,11 @@ class _ServiceItemWidgetState extends State<_ServiceItemWidget>
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             Container(
-              width: 58,
-              height: 58,
+              width: 52,
+              height: 52,
               decoration: BoxDecoration(
                 color: cardBg,
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(18),
                 boxShadow: isDark
                     ? [
                         BoxShadow(
@@ -500,24 +507,23 @@ class _ServiceItemWidgetState extends State<_ServiceItemWidget>
                     : null,
               ),
               alignment: Alignment.center,
-              child: s.buildIcon(28),
+              child: s.buildIcon(26),
             ),
-            const SizedBox(height: 7),
+            const SizedBox(height: 6),
             SizedBox(
-              height: 30,
-              child: Align(
-                alignment: Alignment.topCenter,
+              height: 28,
+              child: Center(
                 child: Text(
                   s.displayLabel.tr,
                   textAlign: TextAlign.center,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    color: isDark ? Colors.white : const Color(0xFF0F1E36),
-                    fontSize: 11,
+                    color: isDark ? Colors.white : const Color(0xFF1A3C5E),
+                    fontSize: 10.5,
                     fontWeight: FontWeight.w700,
                     letterSpacing: -0.2,
-                    height: 1.18,
+                    height: 1.15,
                   ),
                 ),
               ),

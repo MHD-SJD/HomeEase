@@ -1521,42 +1521,6 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
               ),
             ),
 
-<<<<<<< HEAD
-          // Fixed Bottom Bar with Book Care Button
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: Container(
-              padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.08),
-                    blurRadius: 16,
-                    offset: const Offset(0, -4),
-                  ),
-                ],
-              ),
-              child: SafeArea(
-                top: false,
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: SizedBox(
-                        height: 52,
-                        child: ElevatedButton(
-                          onPressed: _isBooked ? null : _handleBookCare,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: _isBooked ? _kGreenActive : _kHeaderGreen,
-                            foregroundColor: Colors.white,
-                            disabledBackgroundColor: _kGreenActive,
-                            disabledForegroundColor: Colors.white,
-                            elevation: 2,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(16),
-=======
             // Fixed Bottom Bar with Book Care Button
             Positioned(
               left: 0,
@@ -1565,7 +1529,7 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
               child: Container(
                 padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: _kCard,
                   boxShadow: [
                     BoxShadow(
                       color: Colors.black.withValues(alpha: 0.08),
@@ -1578,20 +1542,6 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                   top: false,
                   child: Row(
                     children: [
-                      Container(
-                        width: 50,
-                        height: 50,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFEEECFF),
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        child: const Icon(
-                          Icons.chat_bubble_outline_rounded,
-                          color: Color(0xFF6C63FF),
-                          size: 22,
-                        ),
-                      ),
-                      const SizedBox(width: 14),
                       Expanded(
                         child: SizedBox(
                           height: 52,
@@ -1608,7 +1558,6 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(16),
                               ),
->>>>>>> origin/moon
                             ),
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.center,
