@@ -1,15 +1,16 @@
 import 'package:flutter/material.dart';
+
+import '../models/customer_order.dart';
 import '../models/quick_booking_model.dart';
+import '../pages/job_details_page.dart';
+import '../services/order_service.dart';
 import '../services/quick_booking_service.dart';
 import '../theme/app_colors.dart';
 
 class QuickBookingAlertDialog extends StatefulWidget {
   final QuickBookingModel booking;
 
-  const QuickBookingAlertDialog({
-    super.key,
-    required this.booking,
-  });
+  const QuickBookingAlertDialog({super.key, required this.booking});
 
   static Future<void> show(BuildContext context, QuickBookingModel booking) {
     return showDialog<void>(
@@ -19,8 +20,299 @@ class QuickBookingAlertDialog extends StatefulWidget {
     );
   }
 
+  /// Shows the immediate post-accept prompt allowing the provider to click
+  /// "I'm On My Way Now (දැන් වැඩබිමට එනවා)" right after accepting a Quick Job.
+  static Future<void> showAcceptedDispatchModal(
+    BuildContext context,
+    CustomerOrder acceptedOrder,
+  ) {
+    return showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogCtx) {
+        return Dialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(22),
+          ),
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 18,
+            vertical: 24,
+          ),
+          child: Container(
+            constraints: const BoxConstraints(maxWidth: 420),
+            padding: const EdgeInsets.all(22),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(22),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: AppColors.primaryGreen.withValues(alpha: 0.12),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.verified_rounded,
+                        color: AppColors.primaryGreen,
+                        size: 28,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Quick Job Accepted!',
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w900,
+                              color: AppColors.darkForest,
+                            ),
+                          ),
+                          SizedBox(height: 2),
+                          Text(
+                            'Let the customer know you are heading to the workplace now',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: AppColors.mutedText,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF0FDF4),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: AppColors.primaryGreen.withValues(alpha: 0.3),
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.person_pin_circle_rounded,
+                            color: AppColors.primaryGreen,
+                            size: 18,
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              acceptedOrder.clientName,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 14,
+                                color: AppColors.darkForest,
+                              ),
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.primaryGreen,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Text(
+                              acceptedOrder.amount,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Icon(
+                            Icons.location_on_outlined,
+                            color: Colors.redAccent,
+                            size: 16,
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              acceptedOrder.clientAddress,
+                              style: const TextStyle(
+                                fontSize: 12.5,
+                                color: AppColors.darkForest,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Icon(
+                            Icons.handyman_outlined,
+                            color: AppColors.mutedText,
+                            size: 16,
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              acceptedOrder.serviceType,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: AppColors.mutedText,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFEFF6FF),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0xFFBFDBFE)),
+                  ),
+                  child: const Row(
+                    children: [
+                      Icon(
+                        Icons.directions_car_filled_rounded,
+                        color: Color(0xFF1D4ED8),
+                        size: 20,
+                      ),
+                      SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          'Clicking "I\'m On My Way Now" immediately updates the Customer App that you are travelling to their workplace (දැන් වැඩබිමට එන ගමන්).',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            color: Color(0xFF1E3A8A),
+                            fontWeight: FontWeight.w600,
+                            height: 1.35,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 18),
+                ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF1D4ED8),
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    elevation: 3,
+                  ),
+                  icon: const Icon(Icons.directions_car_rounded, size: 20),
+                  label: const Text(
+                    "I'm On My Way Now (දැන් එනවා)",
+                    style: TextStyle(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  onPressed: () async {
+                    final saved = await OrderService().markEnRoute(
+                      acceptedOrder,
+                    );
+                    if (!context.mounted) return;
+                    if (!saved) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            OrderService().errorMessage ??
+                                'Could not save status. Please retry.',
+                          ),
+                        ),
+                      );
+                      return;
+                    }
+                    Navigator.of(dialogCtx).pop();
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Row(
+                          children: [
+                            const Icon(
+                              Icons.directions_car_rounded,
+                              color: Colors.white,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                'On the way status saved for ${acceptedOrder.clientName}.',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        backgroundColor: const Color(0xFF1D4ED8),
+                        duration: const Duration(seconds: 4),
+                      ),
+                    );
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => JobDetailsPage(order: acceptedOrder),
+                      ),
+                    );
+                  },
+                ),
+                const SizedBox(height: 8),
+                TextButton.icon(
+                  onPressed: () {
+                    Navigator.of(dialogCtx).pop();
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => JobDetailsPage(order: acceptedOrder),
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.description_outlined, size: 17),
+                  label: const Text(
+                    'View Job Details First',
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.darkForest,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   @override
-  State<QuickBookingAlertDialog> createState() => _QuickBookingAlertDialogState();
+  State<QuickBookingAlertDialog> createState() =>
+      _QuickBookingAlertDialogState();
 }
 
 class _QuickBookingAlertDialogState extends State<QuickBookingAlertDialog> {
@@ -34,7 +326,8 @@ class _QuickBookingAlertDialogState extends State<QuickBookingAlertDialog> {
       animation: quickBookingService,
       builder: (context, _) {
         final booking = widget.booking;
-        final isExpired = booking.isExpired || booking.status == QuickBookingStatus.timedOut;
+        final isExpired =
+            booking.isExpired || booking.status == QuickBookingStatus.timedOut;
         final isPopupPhase = booking.isPopupPhase;
         final timeLeft = booking.formattedTimeLeft;
         final popupTimeLeft = booking.formattedPopupTimeLeft;
@@ -43,7 +336,9 @@ class _QuickBookingAlertDialogState extends State<QuickBookingAlertDialog> {
         final popupProgress = quickBookingService.popupProgressRatio;
 
         // Auto-minimize after 1-minute popup ends
-        if (booking.popupRemainingSeconds <= 0 && !_dismissTriggered && !isExpired) {
+        if (booking.popupRemainingSeconds <= 0 &&
+            !_dismissTriggered &&
+            !isExpired) {
           _dismissTriggered = true;
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (mounted) {
@@ -53,12 +348,19 @@ class _QuickBookingAlertDialogState extends State<QuickBookingAlertDialog> {
                 SnackBar(
                   content: Row(
                     children: [
-                      const Icon(Icons.timer_outlined, color: Colors.white, size: 18),
+                      const Icon(
+                        Icons.timer_outlined,
+                        color: Colors.white,
+                        size: 18,
+                      ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           '1-Min Popup ended. Quick alert active at top of screen (${booking.formattedTimeLeft} left).',
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 12,
+                          ),
                         ),
                       ),
                     ],
@@ -80,9 +382,14 @@ class _QuickBookingAlertDialogState extends State<QuickBookingAlertDialog> {
         }
 
         return Dialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
           elevation: 16,
-          insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 24,
+          ),
           child: Container(
             constraints: const BoxConstraints(maxWidth: 420),
             decoration: BoxDecoration(
@@ -96,10 +403,15 @@ class _QuickBookingAlertDialogState extends State<QuickBookingAlertDialog> {
                 children: [
                   // Top Emergency Header with Pulsing Accent
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 14,
+                    ),
                     decoration: BoxDecoration(
                       color: isExpired ? Colors.grey.shade700 : urgencyColor,
-                      borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+                      borderRadius: const BorderRadius.vertical(
+                        top: Radius.circular(20),
+                      ),
                     ),
                     child: Row(
                       children: [
@@ -110,7 +422,9 @@ class _QuickBookingAlertDialogState extends State<QuickBookingAlertDialog> {
                             shape: BoxShape.circle,
                           ),
                           child: Icon(
-                            isExpired ? Icons.timer_off_rounded : Icons.bolt_rounded,
+                            isExpired
+                                ? Icons.timer_off_rounded
+                                : Icons.bolt_rounded,
                             color: Colors.white,
                             size: 20,
                           ),
@@ -121,7 +435,9 @@ class _QuickBookingAlertDialogState extends State<QuickBookingAlertDialog> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                isExpired ? 'BOOKING TIME EXPIRED' : '⚡ URGENT QUICK BOOKING',
+                                isExpired
+                                    ? 'BOOKING TIME EXPIRED'
+                                    : '⚡ URGENT QUICK BOOKING',
                                 style: const TextStyle(
                                   color: Colors.white,
                                   fontWeight: FontWeight.w900,
@@ -133,8 +449,8 @@ class _QuickBookingAlertDialogState extends State<QuickBookingAlertDialog> {
                                 isExpired
                                     ? 'Request rerouted to another provider'
                                     : (isPopupPhase
-                                        ? '1-Minute Popup Alert • 5 Mins Total'
-                                        : 'Quick Dispatch Request • Respond before expiry'),
+                                          ? '1-Minute Popup Alert • 5 Mins Total'
+                                          : 'Quick Dispatch Request • Respond before expiry'),
                                 style: TextStyle(
                                   color: Colors.white.withValues(alpha: 0.9),
                                   fontSize: 11,
@@ -145,7 +461,11 @@ class _QuickBookingAlertDialogState extends State<QuickBookingAlertDialog> {
                         ),
                         // Close / Minimize button
                         IconButton(
-                          icon: const Icon(Icons.close_rounded, color: Colors.white, size: 20),
+                          icon: const Icon(
+                            Icons.close_rounded,
+                            color: Colors.white,
+                            size: 20,
+                          ),
                           tooltip: 'Minimize to Top Banner',
                           onPressed: () {
                             quickBookingService.setDialogDismissed(true);
@@ -159,7 +479,10 @@ class _QuickBookingAlertDialogState extends State<QuickBookingAlertDialog> {
                   // Timer Countdown Ring Section
                   if (!isExpired) ...[
                     Container(
-                      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 18),
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 14,
+                        horizontal: 18,
+                      ),
                       color: urgencyColor.withValues(alpha: 0.08),
                       child: Row(
                         children: [
@@ -171,16 +494,26 @@ class _QuickBookingAlertDialogState extends State<QuickBookingAlertDialog> {
                               fit: StackFit.expand,
                               children: [
                                 CircularProgressIndicator(
-                                  value: isPopupPhase ? popupProgress : totalProgress,
+                                  value: isPopupPhase
+                                      ? popupProgress
+                                      : totalProgress,
                                   strokeWidth: 6,
-                                  backgroundColor: urgencyColor.withValues(alpha: 0.2),
-                                  valueColor: AlwaysStoppedAnimation<Color>(urgencyColor),
+                                  backgroundColor: urgencyColor.withValues(
+                                    alpha: 0.2,
+                                  ),
+                                  valueColor: AlwaysStoppedAnimation<Color>(
+                                    urgencyColor,
+                                  ),
                                 ),
                                 Center(
                                   child: Column(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      Icon(Icons.timer_outlined, size: 14, color: urgencyColor),
+                                      Icon(
+                                        Icons.timer_outlined,
+                                        size: 14,
+                                        color: urgencyColor,
+                                      ),
                                       Text(
                                         isPopupPhase ? popupTimeLeft : timeLeft,
                                         style: TextStyle(
@@ -201,7 +534,10 @@ class _QuickBookingAlertDialogState extends State<QuickBookingAlertDialog> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 3,
+                                  ),
                                   decoration: BoxDecoration(
                                     color: urgencyColor.withValues(alpha: 0.15),
                                     borderRadius: BorderRadius.circular(6),
@@ -255,16 +591,29 @@ class _QuickBookingAlertDialogState extends State<QuickBookingAlertDialog> {
                         Row(
                           children: [
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 9,
+                                vertical: 4,
+                              ),
                               decoration: BoxDecoration(
-                                color: AppColors.primaryGreen.withValues(alpha: 0.12),
+                                color: AppColors.primaryGreen.withValues(
+                                  alpha: 0.12,
+                                ),
                                 borderRadius: BorderRadius.circular(6),
-                                border: Border.all(color: AppColors.primaryGreen.withValues(alpha: 0.3)),
+                                border: Border.all(
+                                  color: AppColors.primaryGreen.withValues(
+                                    alpha: 0.3,
+                                  ),
+                                ),
                               ),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const Icon(Icons.handyman_rounded, size: 13, color: AppColors.primaryGreen),
+                                  const Icon(
+                                    Icons.handyman_rounded,
+                                    size: 13,
+                                    color: AppColors.primaryGreen,
+                                  ),
                                   const SizedBox(width: 4),
                                   Text(
                                     booking.category,
@@ -279,16 +628,25 @@ class _QuickBookingAlertDialogState extends State<QuickBookingAlertDialog> {
                             ),
                             const SizedBox(width: 8),
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 4,
+                              ),
                               decoration: BoxDecoration(
                                 color: const Color(0xFFEFF6FF),
                                 borderRadius: BorderRadius.circular(6),
-                                border: Border.all(color: const Color(0xFFBFDBFE)),
+                                border: Border.all(
+                                  color: const Color(0xFFBFDBFE),
+                                ),
                               ),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const Icon(Icons.near_me_rounded, size: 12, color: Color(0xFF1D4ED8)),
+                                  const Icon(
+                                    Icons.near_me_rounded,
+                                    size: 12,
+                                    color: Color(0xFF1D4ED8),
+                                  ),
                                   const SizedBox(width: 3),
                                   Text(
                                     '${booking.distanceKm} km away (Nearest)',
@@ -338,7 +696,10 @@ class _QuickBookingAlertDialogState extends State<QuickBookingAlertDialog> {
 
                         // Customer & Location Details
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 10,
+                          ),
                           decoration: BoxDecoration(
                             color: Colors.white,
                             borderRadius: BorderRadius.circular(10),
@@ -348,7 +709,11 @@ class _QuickBookingAlertDialogState extends State<QuickBookingAlertDialog> {
                             children: [
                               Row(
                                 children: [
-                                  const Icon(Icons.person_rounded, size: 15, color: AppColors.primaryGreen),
+                                  const Icon(
+                                    Icons.person_rounded,
+                                    size: 15,
+                                    color: AppColors.primaryGreen,
+                                  ),
                                   const SizedBox(width: 6),
                                   Expanded(
                                     child: Text(
@@ -374,7 +739,11 @@ class _QuickBookingAlertDialogState extends State<QuickBookingAlertDialog> {
                               Row(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Icon(Icons.location_on_rounded, size: 15, color: Colors.redAccent),
+                                  const Icon(
+                                    Icons.location_on_rounded,
+                                    size: 15,
+                                    color: Colors.redAccent,
+                                  ),
                                   const SizedBox(width: 6),
                                   Expanded(
                                     child: Text(
@@ -390,7 +759,11 @@ class _QuickBookingAlertDialogState extends State<QuickBookingAlertDialog> {
                               const SizedBox(height: 6),
                               Row(
                                 children: [
-                                  const Icon(Icons.access_time_filled_rounded, size: 14, color: Color(0xFFF59E0B)),
+                                  const Icon(
+                                    Icons.access_time_filled_rounded,
+                                    size: 14,
+                                    color: Color(0xFFF59E0B),
+                                  ),
                                   const SizedBox(width: 6),
                                   Expanded(
                                     child: Text(
@@ -411,7 +784,10 @@ class _QuickBookingAlertDialogState extends State<QuickBookingAlertDialog> {
 
                         // Guaranteed Payout Box
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 11,
+                          ),
                           decoration: BoxDecoration(
                             color: const Color(0xFFF0FDF4),
                             borderRadius: BorderRadius.circular(10),
@@ -422,10 +798,16 @@ class _QuickBookingAlertDialogState extends State<QuickBookingAlertDialog> {
                               Container(
                                 padding: const EdgeInsets.all(6),
                                 decoration: BoxDecoration(
-                                  color: AppColors.primaryGreen.withValues(alpha: 0.15),
+                                  color: AppColors.primaryGreen.withValues(
+                                    alpha: 0.15,
+                                  ),
                                   shape: BoxShape.circle,
                                 ),
-                                child: const Icon(Icons.payments_rounded, color: AppColors.primaryGreen, size: 18),
+                                child: const Icon(
+                                  Icons.payments_rounded,
+                                  color: AppColors.primaryGreen,
+                                  size: 18,
+                                ),
                               ),
                               const SizedBox(width: 10),
                               Expanded(
@@ -452,7 +834,10 @@ class _QuickBookingAlertDialogState extends State<QuickBookingAlertDialog> {
                                 ),
                               ),
                               Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 4,
+                                ),
                                 decoration: BoxDecoration(
                                   color: const Color(0xFFDCFCE7),
                                   borderRadius: BorderRadius.circular(6),
@@ -478,11 +863,17 @@ class _QuickBookingAlertDialogState extends State<QuickBookingAlertDialog> {
                             decoration: BoxDecoration(
                               color: const Color(0xFFFEF2F2),
                               borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: const Color(0xFFFECACA)),
+                              border: Border.all(
+                                color: const Color(0xFFFECACA),
+                              ),
                             ),
                             child: const Row(
                               children: [
-                                Icon(Icons.info_outline_rounded, color: Colors.red, size: 18),
+                                Icon(
+                                  Icons.info_outline_rounded,
+                                  color: Colors.red,
+                                  size: 18,
+                                ),
                                 SizedBox(width: 10),
                                 Expanded(
                                   child: Text(
@@ -511,7 +902,9 @@ class _QuickBookingAlertDialogState extends State<QuickBookingAlertDialog> {
                               backgroundColor: Colors.grey.shade700,
                               foregroundColor: Colors.white,
                               padding: const EdgeInsets.symmetric(vertical: 13),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
                             ),
                             onPressed: () {
                               quickBookingService.clearAlert();
@@ -519,7 +912,10 @@ class _QuickBookingAlertDialogState extends State<QuickBookingAlertDialog> {
                             },
                             child: const Text(
                               'Dismiss',
-                              style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
                           )
                         : Row(
@@ -530,21 +926,36 @@ class _QuickBookingAlertDialogState extends State<QuickBookingAlertDialog> {
                                 child: OutlinedButton.icon(
                                   style: OutlinedButton.styleFrom(
                                     foregroundColor: Colors.red.shade700,
-                                    side: BorderSide(color: Colors.red.shade300, width: 1.5),
-                                    padding: const EdgeInsets.symmetric(vertical: 12),
-                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                    side: BorderSide(
+                                      color: Colors.red.shade300,
+                                      width: 1.5,
+                                    ),
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 12,
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
                                   ),
-                                  icon: const Icon(Icons.close_rounded, size: 16),
+                                  icon: const Icon(
+                                    Icons.close_rounded,
+                                    size: 16,
+                                  ),
                                   label: const Text(
                                     'Decline',
-                                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 13,
+                                    ),
                                   ),
                                   onPressed: () {
                                     quickBookingService.declineBooking();
                                     Navigator.of(context).pop();
                                     ScaffoldMessenger.of(context).showSnackBar(
                                       const SnackBar(
-                                        content: Text('Quick Booking request declined and re-routed.'),
+                                        content: Text(
+                                          'Quick Booking request declined and re-routed.',
+                                        ),
                                         backgroundColor: Colors.orange,
                                       ),
                                     );
@@ -560,36 +971,33 @@ class _QuickBookingAlertDialogState extends State<QuickBookingAlertDialog> {
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: AppColors.primaryGreen,
                                     foregroundColor: Colors.white,
-                                    padding: const EdgeInsets.symmetric(vertical: 13),
-                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 13,
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
                                     elevation: 2,
                                   ),
-                                  icon: const Icon(Icons.check_circle_rounded, size: 18),
+                                  icon: const Icon(
+                                    Icons.check_circle_rounded,
+                                    size: 18,
+                                  ),
                                   label: const Text(
                                     'Accept Booking',
-                                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5),
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 13.5,
+                                    ),
                                   ),
                                   onPressed: () {
-                                    final success = quickBookingService.acceptBooking();
+                                    final acceptedOrder = quickBookingService
+                                        .acceptBookingAndGetOrder();
                                     Navigator.of(context).pop();
-                                    if (success) {
-                                      ScaffoldMessenger.of(context).showSnackBar(
-                                        SnackBar(
-                                          content: Row(
-                                            children: [
-                                              const Icon(Icons.check_circle, color: Colors.white),
-                                              const SizedBox(width: 8),
-                                              Expanded(
-                                                child: Text(
-                                                  'Quick Booking Accepted! Added to Active Orders.',
-                                                  style: const TextStyle(fontWeight: FontWeight.bold),
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                          backgroundColor: AppColors.primaryGreen,
-                                          duration: const Duration(seconds: 4),
-                                        ),
+                                    if (acceptedOrder != null) {
+                                      QuickBookingAlertDialog.showAcceptedDispatchModal(
+                                        context,
+                                        acceptedOrder,
                                       );
                                     }
                                   },

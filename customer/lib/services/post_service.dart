@@ -143,6 +143,7 @@ class PostService extends ChangeNotifier {
 
   /// Fetch user service requests from Backend API
   Future<void> fetchPosts() async {
+    await ApiClient.instance.ensureInitialized();
     if (!ApiClient.instance.isAuthenticated) return;
     _isLoading = true;
 

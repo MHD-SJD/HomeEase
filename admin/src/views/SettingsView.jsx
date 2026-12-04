@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Settings,
   ShieldCheck,
@@ -11,16 +11,30 @@ import {
   Sparkles
 } from 'lucide-react';
 
-export default function SettingsView({ serviceCategories }) {
-  const [commissionRate, setCommissionRate] = useState(10);
+export default function SettingsView({ serviceCategories = [], settings, onSaveSettings }) {
+  const [commissionRate, setCommissionRate] = useState(12);
   const [minTopup, setMinTopup] = useState(1000);
-  const [escrowHoldHours, setEscrowHoldHours] = useState(48);
+  const [escrowHoldHours, setEscrowHoldHours] = useState(72);
   const [autoReassignMinutes, setAutoReassignMinutes] = useState(15);
   const [emergencyPhone, setEmergencyPhone] = useState('119');
   const [saved, setSaved] = useState(false);
 
-  const handleSave = (e) => {
+  useEffect(() => {
+    if (settings) {
+      if (settings.commissionRate != null) setCommissionRate(settings.commissionRate);
+      if (settings.minTopupAmount != null) setMinTopup(settings.minTopupAmount);
+      if (settings.escrowHoldingDays != null) setEscrowHoldHours(Number(settings.escrowHoldingDays) * 24);
+    }
+  }, [settings]);
+
+  const handleSave = async (e) => {
     e.preventDefault();
+    if (onSaveSettings) {
+      await onSaveSettings({
+        commission_rate: Number(commissionRate),
+        escrow_holding_days: Math.max(1, Math.round(Number(escrowHoldHours) / 24)),
+      });
+    }
     setSaved(true);
     setTimeout(() => setSaved(false), 3000);
   };

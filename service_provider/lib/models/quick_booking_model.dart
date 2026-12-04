@@ -73,7 +73,7 @@ class QuickBookingModel {
     return '00:${secs.toString().padLeft(2, '0')}';
   }
 
-  CustomerOrder toCustomerOrder() {
+  CustomerOrder toCustomerOrder({bool isEnRoute = false}) {
     return CustomerOrder(
       id: id,
       clientName: customerName,
@@ -84,6 +84,9 @@ class QuickBookingModel {
       time: '$date ($time)',
       amount: 'LKR ${estimatedAmount.toStringAsFixed(2)}',
       status: OrderStatus.accepted,
+      isImmediate: true,
+      isEnRoute: isEnRoute,
+      enRouteAt: isEnRoute ? DateTime.now() : null,
       createdAt: createdAt,
     );
   }

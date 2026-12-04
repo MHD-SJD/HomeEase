@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
+
+import '../components/social_auth_section.dart';
 import '../routers/app_routes.dart';
 import '../services/auth_service.dart';
 import '../theme/app_colors.dart';
-import '../components/social_auth_section.dart';
 
 class SignupPage extends StatefulWidget {
   const SignupPage({super.key});
@@ -51,7 +52,9 @@ class _SignupPageState extends State<SignupPage> {
           ),
           backgroundColor: Colors.redAccent,
           behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
         ),
       );
       return;
@@ -80,7 +83,9 @@ class _SignupPageState extends State<SignupPage> {
           content: Text(AuthService().errorMessage ?? 'Registration failed.'),
           backgroundColor: Colors.redAccent,
           behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
         ),
       );
       return;
@@ -158,7 +163,10 @@ class _SignupPageState extends State<SignupPage> {
           SafeArea(
             child: Center(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24.0,
+                  vertical: 16.0,
+                ),
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 440),
                   child: Form(
@@ -174,7 +182,10 @@ class _SignupPageState extends State<SignupPage> {
                               if (Navigator.canPop(context)) {
                                 Navigator.pop(context);
                               } else {
-                                Navigator.pushReplacementNamed(context, AppRoutes.login);
+                                Navigator.pushReplacementNamed(
+                                  context,
+                                  AppRoutes.login,
+                                );
                               }
                             },
                             borderRadius: BorderRadius.circular(12),
@@ -209,18 +220,20 @@ class _SignupPageState extends State<SignupPage> {
                             height: 80,
                             decoration: BoxDecoration(
                               gradient: LinearGradient(
-                                colors: [
-                                  AppColors.lightMint,
-                                  Colors.white,
-                                ],
+                                colors: [AppColors.lightMint, Colors.white],
                                 begin: Alignment.topLeft,
                                 end: Alignment.bottomRight,
                               ),
                               shape: BoxShape.circle,
-                              border: Border.all(color: const Color(0xFFBBF7D0), width: 2),
+                              border: Border.all(
+                                color: const Color(0xFFBBF7D0),
+                                width: 2,
+                              ),
                               boxShadow: [
                                 BoxShadow(
-                                  color: AppColors.primaryGreen.withValues(alpha: 0.12),
+                                  color: AppColors.primaryGreen.withValues(
+                                    alpha: 0.12,
+                                  ),
                                   blurRadius: 18,
                                   offset: const Offset(0, 6),
                                 ),
@@ -285,7 +298,10 @@ class _SignupPageState extends State<SignupPage> {
                                 controller: _nameController,
                                 keyboardType: TextInputType.name,
                                 textInputAction: TextInputAction.next,
-                                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                ),
                                 decoration: _buildInputDecoration(
                                   hintText: 'John Doe',
                                   prefixIcon: Icons.person_outline_rounded,
@@ -309,7 +325,10 @@ class _SignupPageState extends State<SignupPage> {
                                 controller: _emailController,
                                 keyboardType: TextInputType.emailAddress,
                                 textInputAction: TextInputAction.next,
-                                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                ),
                                 decoration: _buildInputDecoration(
                                   hintText: 'provider@example.com',
                                   prefixIcon: Icons.mail_outline_rounded,
@@ -318,7 +337,9 @@ class _SignupPageState extends State<SignupPage> {
                                   if (value == null || value.trim().isEmpty) {
                                     return 'Please enter your email';
                                   }
-                                  final emailRegex = RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$');
+                                  final emailRegex = RegExp(
+                                    r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$',
+                                  );
                                   if (!emailRegex.hasMatch(value.trim())) {
                                     return 'Please enter a valid email address';
                                   }
@@ -334,7 +355,10 @@ class _SignupPageState extends State<SignupPage> {
                                 controller: _phoneController,
                                 keyboardType: TextInputType.phone,
                                 textInputAction: TextInputAction.next,
-                                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                ),
                                 decoration: _buildInputDecoration(
                                   hintText: '+94 77 123 4567',
                                   prefixIcon: Icons.phone_outlined,
@@ -358,13 +382,18 @@ class _SignupPageState extends State<SignupPage> {
                                 controller: _passwordController,
                                 obscureText: _obscurePassword,
                                 textInputAction: TextInputAction.next,
-                                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                ),
                                 decoration: _buildInputDecoration(
                                   hintText: 'Create a secure password',
                                   prefixIcon: Icons.lock_outline_rounded,
                                   suffixIcon: IconButton(
                                     icon: Icon(
-                                      _obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                                      _obscurePassword
+                                          ? Icons.visibility_off_outlined
+                                          : Icons.visibility_outlined,
                                       size: 20,
                                       color: Colors.grey.shade600,
                                     ),
@@ -395,19 +424,25 @@ class _SignupPageState extends State<SignupPage> {
                                 obscureText: _obscureConfirmPassword,
                                 textInputAction: TextInputAction.done,
                                 onFieldSubmitted: (_) => _handleSignup(),
-                                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                ),
                                 decoration: _buildInputDecoration(
                                   hintText: 'Re-enter your password',
                                   prefixIcon: Icons.lock_reset_rounded,
                                   suffixIcon: IconButton(
                                     icon: Icon(
-                                      _obscureConfirmPassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                                      _obscureConfirmPassword
+                                          ? Icons.visibility_off_outlined
+                                          : Icons.visibility_outlined,
                                       size: 20,
                                       color: Colors.grey.shade600,
                                     ),
                                     onPressed: () {
                                       setState(() {
-                                        _obscureConfirmPassword = !_obscureConfirmPassword;
+                                        _obscureConfirmPassword =
+                                            !_obscureConfirmPassword;
                                       });
                                     },
                                   ),
@@ -434,7 +469,9 @@ class _SignupPageState extends State<SignupPage> {
                                     child: Checkbox(
                                       value: _agreedToTerms,
                                       activeColor: AppColors.primaryGreen,
-                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(4),
+                                      ),
                                       onChanged: (value) {
                                         setState(() {
                                           _agreedToTerms = value ?? false;
@@ -465,7 +502,9 @@ class _SignupPageState extends State<SignupPage> {
                                   borderRadius: BorderRadius.circular(14),
                                   boxShadow: [
                                     BoxShadow(
-                                      color: AppColors.primaryGreen.withValues(alpha: 0.35),
+                                      color: AppColors.primaryGreen.withValues(
+                                        alpha: 0.35,
+                                      ),
                                       blurRadius: 12,
                                       offset: const Offset(0, 4),
                                     ),
@@ -475,7 +514,9 @@ class _SignupPageState extends State<SignupPage> {
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: Colors.transparent,
                                     shadowColor: Colors.transparent,
-                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(14),
+                                    ),
                                   ),
                                   onPressed: _isLoading ? null : _handleSignup,
                                   child: _isLoading
@@ -484,18 +525,30 @@ class _SignupPageState extends State<SignupPage> {
                                           width: 22,
                                           child: CircularProgressIndicator(
                                             strokeWidth: 2.5,
-                                            valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                                            valueColor:
+                                                AlwaysStoppedAnimation<Color>(
+                                                  Colors.white,
+                                                ),
                                           ),
                                         )
                                       : Row(
-                                          mainAxisAlignment: MainAxisAlignment.center,
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.center,
                                           children: const [
                                             Text(
                                               'Register as Partner',
-                                              style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white),
+                                              style: TextStyle(
+                                                fontSize: 15,
+                                                fontWeight: FontWeight.bold,
+                                                color: Colors.white,
+                                              ),
                                             ),
                                             SizedBox(width: 8),
-                                            Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 18),
+                                            Icon(
+                                              Icons.arrow_forward_rounded,
+                                              color: Colors.white,
+                                              size: 18,
+                                            ),
                                           ],
                                         ),
                                 ),
@@ -503,27 +556,33 @@ class _SignupPageState extends State<SignupPage> {
                             ],
                           ),
                         ),
-                        const SizedBox(height: 24),
+                        const SizedBox(height: 20),
 
-                        // Social Authentication (Google, Facebook, Apple)
+                        // Social Registration (Google, Facebook, Apple)
                         const SocialAuthSection(isSignUp: true),
-
                         const SizedBox(height: 24),
 
                         // Already Registered Link
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
+                        Wrap(
+                          alignment: WrapAlignment.center,
+                          crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
                             Text(
                               'Already registered? ',
-                              style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
+                              style: TextStyle(
+                                color: Colors.grey.shade600,
+                                fontSize: 13,
+                              ),
                             ),
                             InkWell(
                               onTap: () {
                                 if (Navigator.canPop(context)) {
                                   Navigator.pop(context);
                                 } else {
-                                  Navigator.pushReplacementNamed(context, AppRoutes.login);
+                                  Navigator.pushReplacementNamed(
+                                    context,
+                                    AppRoutes.login,
+                                  );
                                 }
                               },
                               child: const Padding(

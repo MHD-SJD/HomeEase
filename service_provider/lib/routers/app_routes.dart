@@ -18,7 +18,6 @@ import '../pages/availability_settings_page.dart';
 import '../pages/job_details_page.dart';
 import '../pages/submit_quotation_page.dart';
 import '../pages/warranty_generator_page.dart';
-import '../pages/profile/my_services_page.dart';
 import '../pages/profile/my_personal_details_page.dart';
 import '../pages/profile/change_password_page.dart';
 import '../pages/welcome_page.dart';
@@ -35,7 +34,6 @@ class AppRoutes {
   static const String jobDetails = '/job-details';
   static const String submitQuotation = '/submit-quotation';
   static const String warrantyGenerator = '/warranty-generator';
-  static const String myServices = '/my-services';
   static const String myPersonalDetails = '/my-personal-details';
   static const String changePassword = '/change-password';
 
@@ -70,7 +68,6 @@ class AppRoutes {
         kycReview: (context) => const KycReviewPage(),
         kycStatus: (context) => const KycStatusPage(),
         kycProfile: (context) => const VerifiedProfilePage(),
-        myServices: (context) => const MyServicesPage(),
         myPersonalDetails: (context) => const MyPersonalDetailsPage(),
         changePassword: (context) => const ChangePasswordPage(),
       };

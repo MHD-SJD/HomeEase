@@ -1,13 +1,10 @@
 import 'dart:async';
-import 'dart:convert';
 import 'package:flutter/foundation.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'api_client.dart';
 import 'booking_service.dart';
+import 'inbox_service.dart';
 import 'user_service.dart';
 
-// ─────────────────────────────────────────────────────────────────────────────
-//  EmergencyContact Model
-// ─────────────────────────────────────────────────────────────────────────────
 class EmergencyContact {
   final String id;
   final String name;
@@ -30,17 +27,14 @@ class EmergencyContact {
 
   factory EmergencyContact.fromJson(Map<String, dynamic> json) {
     return EmergencyContact(
-      id: json['id'] as String? ?? '',
-      name: json['name'] as String? ?? '',
-      phone: json['phone'] as String? ?? '',
-      relationship: json['relationship'] as String? ?? 'Family',
+      id: json['id']?.toString() ?? '',
+      name: json['name']?.toString() ?? '',
+      phone: json['phone']?.toString() ?? '',
+      relationship: json['relationship']?.toString() ?? 'Family',
     );
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-//  SosIncident Model (Explicitly Linked to the Booked Service Provider)
-// ─────────────────────────────────────────────────────────────────────────────
 class SosIncident {
   final String id;
   final DateTime triggeredAt;
@@ -73,31 +67,13 @@ class SosIncident {
   });
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-//  SosService — Central State Manager for In-App Customer Safety & SOS
-// ─────────────────────────────────────────────────────────────────────────────
 class SosService extends ChangeNotifier {
   static final SosService instance = SosService._();
   SosService._() {
-    _loadFromStorage();
+    fetchEmergencyContacts();
   }
 
-  static const String _kContactsKey = 'homeease_emergency_contacts';
-
-  final List<EmergencyContact> _contacts = [
-    EmergencyContact(
-      id: 'EC-01',
-      name: 'Priyanthi Wickramasinghe',
-      phone: '+94 77 449 1123',
-      relationship: 'Spouse',
-    ),
-    EmergencyContact(
-      id: 'EC-02',
-      name: 'Nalaka Bandara',
-      phone: '+94 71 889 4455',
-      relationship: 'Brother / Guardian',
-    ),
-  ];
+  final List<EmergencyContact> _contacts = [];
 
   bool _isSosActive = false;
   SosIncident? _activeIncident;
@@ -106,12 +82,8 @@ class SosService extends ChangeNotifier {
   SosIncident? get activeIncident => _activeIncident;
   List<EmergencyContact> get contacts => List.unmodifiable(_contacts);
 
-  /// Check whether the customer currently has an active, confirmed/in-progress booking with a provider
-  bool get hasActiveBookedProvider {
-    return activeBookedProvider != null;
-  }
+  bool get hasActiveBookedProvider => activeBookedProvider != null;
 
-  /// Get the current active booked provider
   Booking? get activeBookedProvider {
     try {
       final list = BookingService.instance.bookings;
@@ -124,30 +96,38 @@ class SosService extends ChangeNotifier {
     return null;
   }
 
-  Future<void> _loadFromStorage() async {
+  /// Fetch emergency contacts strictly from PostgreSQL (`GET /profiles/me/emergency-contacts`)
+  Future<void> fetchEmergencyContacts() async {
+    await ApiClient.instance.ensureInitialized();
+    if (!ApiClient.instance.isAuthenticated) return;
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final savedStr = prefs.getString(_kContactsKey);
-      if (savedStr != null && savedStr.isNotEmpty) {
-        final list = jsonDecode(savedStr) as List;
-        _contacts.clear();
-        for (var item in list) {
-          _contacts.add(EmergencyContact.fromJson(item as Map<String, dynamic>));
-        }
+      final res = await ApiClient.instance.get('/profiles/me/emergency-contacts');
+      if (res.isSuccess && res.data is List) {
+        final list = res.data as List;
+        _contacts
+          ..clear()
+          ..addAll(
+            list
+                .whereType<Map>()
+                .map((item) => EmergencyContact.fromJson(Map<String, dynamic>.from(item))),
+          );
         notifyListeners();
       }
     } catch (e) {
-      debugPrint('[SosService] Error loading emergency contacts: $e');
+      debugPrint('[SosService] Error fetching emergency contacts from DB: $e');
     }
   }
 
-  Future<void> _saveToStorage() async {
+  Future<void> _persistToDatabase() async {
+    if (!ApiClient.instance.isAuthenticated) return;
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final list = _contacts.map((c) => c.toJson()).toList();
-      await prefs.setString(_kContactsKey, jsonEncode(list));
+      final payload = _contacts.map((c) => c.toJson()).toList();
+      await ApiClient.instance.put(
+        '/profiles/me/emergency-contacts',
+        body: payload,
+      );
     } catch (e) {
-      debugPrint('[SosService] Error saving emergency contacts: $e');
+      debugPrint('[SosService] Error saving emergency contacts to DB: $e');
     }
   }
 
@@ -163,18 +143,17 @@ class SosService extends ChangeNotifier {
       relationship: relationship.trim(),
     );
     _contacts.add(newContact);
-    await _saveToStorage();
     notifyListeners();
+    await _persistToDatabase();
   }
 
   Future<void> removeContact(String id) async {
     _contacts.removeWhere((c) => c.id == id);
-    await _saveToStorage();
     notifyListeners();
+    await _persistToDatabase();
   }
 
-  /// Triggers the In-App SOS Emergency Protection Alarm
-  /// Strictly binds the incident to the specified booked service provider
+  /// Triggers the In-App SOS Emergency Alarm and records it in PostgreSQL (`POST /sos/trigger`)
   Future<SosIncident> triggerSos({
     required Booking booking,
     String? customLocation,
@@ -189,11 +168,41 @@ class SosService extends ChangeNotifier {
                 ? user.fullAddress.trim()
                 : '${user.streetNo} ${user.city}, Sri Lanka'.trim()));
 
-    // Sri Lanka GPS Coordinates simulation (e.g. Colombo / Kurunegala)
     const gpsCoords = '6.8924° N, 79.8562° E';
+    final contactsSummary = _contacts.map((c) => '${c.name} (${c.phone})').toList();
+
+    String incidentId = 'SOS-${now.millisecondsSinceEpoch.toString().substring(9)}';
+    try {
+      final res = await ApiClient.instance.post(
+        '/sos/trigger',
+        body: {
+          'booking_id': booking.id,
+          'service_title': booking.serviceTitle,
+          'provider_name': booking.caregiverName,
+          'provider_category': booking.category,
+          'provider_phone': '+94 77 123 4567',
+          'customer_name': user.fullName.isNotEmpty ? user.fullName : 'Customer',
+          'customer_phone': user.phone.isNotEmpty ? user.phone : '+94 77 000 0000',
+          'location_address': locationStr.isNotEmpty ? locationStr : 'Colombo, Sri Lanka',
+          'gps_coordinates': gpsCoords,
+          'emergency_contacts_notified': contactsSummary.isNotEmpty
+              ? contactsSummary.join(', ')
+              : 'Admin Safety Desk Notified',
+        },
+      );
+      if (res.isSuccess && res.data is Map) {
+        final serverIncidentId = res.data['incidentId']?.toString();
+        if (serverIncidentId != null && serverIncidentId.isNotEmpty) {
+          incidentId = serverIncidentId;
+        }
+      }
+      InboxService.instance.fetchNotifications();
+    } catch (e) {
+      debugPrint('[SosService] Backend SOS trigger error: $e');
+    }
 
     final incident = SosIncident(
-      id: 'SOS-${now.year}-${now.millisecondsSinceEpoch.toString().substring(8)}',
+      id: incidentId,
       triggeredAt: now,
       bookingId: booking.id,
       serviceTitle: booking.serviceTitle,
@@ -202,21 +211,18 @@ class SosService extends ChangeNotifier {
       providerPhone: '+94 77 123 4567',
       customerName: user.fullName.isNotEmpty ? user.fullName : 'Customer',
       customerPhone: user.phone.isNotEmpty ? user.phone : '+94 77 000 0000',
-      locationAddress: locationStr.isNotEmpty ? locationStr : 'Bambalapitiya, Colombo 04',
+      locationAddress: locationStr.isNotEmpty ? locationStr : 'Colombo, Sri Lanka',
       gpsCoordinates: gpsCoords,
-      emergencyContactsNotified: _contacts.map((c) => '${c.name} (${c.phone})').toList(),
+      emergencyContactsNotified: contactsSummary,
       isResolved: false,
     );
 
     _isSosActive = true;
     _activeIncident = incident;
     notifyListeners();
-
-    debugPrint('[SosService] SOS TRIGGERED for Provider ${booking.caregiverName} on booking ${booking.id}');
     return incident;
   }
 
-  /// Deactivates / resolves the active SOS incident
   void deactivateSos() {
     if (_activeIncident != null) {
       _activeIncident!.isResolved = true;
@@ -224,6 +230,5 @@ class SosService extends ChangeNotifier {
     _isSosActive = false;
     _activeIncident = null;
     notifyListeners();
-    debugPrint('[SosService] SOS Deactivated by user. Status set to SAFE.');
   }
 }

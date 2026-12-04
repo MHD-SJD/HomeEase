@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../models/customer_job_post_model.dart';
 import '../services/customer_job_post_service.dart';
 import '../services/kyc_service.dart';
@@ -9,10 +10,7 @@ import '../theme/app_colors.dart';
 class SendPostQuotationPage extends StatefulWidget {
   final CustomerJobPost post;
 
-  const SendPostQuotationPage({
-    super.key,
-    required this.post,
-  });
+  const SendPostQuotationPage({super.key, required this.post});
 
   @override
   State<SendPostQuotationPage> createState() => _SendPostQuotationPageState();
@@ -55,8 +53,7 @@ class _SendPostQuotationPageState extends State<SendPostQuotationPage> {
     _dateController.text = widget.post.preferredDate;
     _timeController.text = widget.post.preferredTime;
 
-    _messageController.text =
-        'I am available for this job on your preferred date. I will bring genuine tools & parts, inspect the defect on-site, and carry out safe professional repair with guaranteed warranty.';
+    _messageController.text = 'I am available for this job on your preferred date. I will bring genuine tools & parts, inspect the defect on-site, and carry out safe professional repair with guaranteed warranty.';
 
     // 1. Auto-fetch verified experience from KYC database
     final kycExp = KycService().data.skills.yearsOfExperience.trim();
@@ -65,19 +62,31 @@ class _SendPostQuotationPageState extends State<SendPostQuotationPage> {
         : '5+ Years';
 
     // 2. Auto-fetch ratings and customer reviews from Order database
-    final completedOrders = OrderService().orders.where(
-      (o) => o.status == OrderStatus.completed && o.review != null && o.review!.trim().isNotEmpty,
-    ).toList();
+    final completedOrders = OrderService().orders
+        .where(
+          (o) =>
+              o.status == OrderStatus.completed &&
+              o.review != null &&
+              o.review!.trim().isNotEmpty,
+        )
+        .toList();
 
     if (completedOrders.isNotEmpty) {
-      final total = completedOrders.fold<double>(0.0, (sum, o) => sum + (o.rating ?? 5.0));
-      _rating = double.parse((total / completedOrders.length).toStringAsFixed(1));
+      final total = completedOrders.fold<double>(
+        0.0,
+        (sum, o) => sum + (o.rating ?? 5.0),
+      );
+      _rating = double.parse(
+        (total / completedOrders.length).toStringAsFixed(1),
+      );
       _reviewCount = completedOrders.length;
 
       for (final o in completedOrders.take(2)) {
         final stars = (o.rating ?? 5.0).toStringAsFixed(1);
         final city = o.clientAddress.split(',').last.trim();
-        _attachedReviews.add('"${o.review!.trim()}" — ${o.clientName} ($city) ★$stars');
+        _attachedReviews.add(
+          '"${o.review!.trim()}" — ${o.clientName} ($city) ★$stars',
+        );
       }
     } else {
       _rating = 4.9;
@@ -119,11 +128,25 @@ class _SendPostQuotationPageState extends State<SendPostQuotationPage> {
       },
     );
     if (picked != null) {
-      final months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      final months = [
+        'Jan',
+        'Feb',
+        'Mar',
+        'Apr',
+        'May',
+        'Jun',
+        'Jul',
+        'Aug',
+        'Sep',
+        'Oct',
+        'Nov',
+        'Dec',
+      ];
       final days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
       final dayName = days[picked.weekday - 1];
       final monthName = months[picked.month - 1];
-      final formatted = '$dayName, ${picked.day.toString().padLeft(2, '0')} $monthName ${picked.year}';
+      final formatted =
+          '$dayName, ${picked.day.toString().padLeft(2, '0')} $monthName ${picked.year}';
       setState(() {
         _dateController.text = formatted;
       });
@@ -152,43 +175,68 @@ class _SendPostQuotationPageState extends State<SendPostQuotationPage> {
       final minute = picked.minute.toString().padLeft(2, '0');
       final period = picked.period == DayPeriod.am ? 'AM' : 'PM';
       final endHour = (hour % 12) + 2;
-      final formatted = '${hour.toString().padLeft(2, '0')}:$minute $period - ${endHour.toString().padLeft(2, '0')}:$minute $period';
+      final formatted =
+          '${hour.toString().padLeft(2, '0')}:$minute $period - ${endHour.toString().padLeft(2, '0')}:$minute $period';
       setState(() {
         _timeController.text = formatted;
       });
     }
   }
 
-  void _handleSubmitQuotation() {
+  Future<void> _handleSubmitQuotation() async {
+    if (_isSubmitting) return;
     if (!_formKey.currentState!.validate()) return;
 
     final price = double.tryParse(_priceController.text.trim()) ?? 0.0;
 
     setState(() => _isSubmitting = true);
 
-    final quotation = CustomerJobPostService().buildQuotationWithDatabaseCredentials(
-      postId: widget.post.id,
-      proposedPrice: price,
-      estimatedDuration: _estimatedDuration,
-      warrantyMonths: _warrantyMonths,
-      proposedDate: _dateController.text.trim(),
-      proposedTime: _timeController.text.trim(),
-      message: _messageController.text.trim(),
-    );
+    final quotation = CustomerJobPostService()
+        .buildQuotationWithDatabaseCredentials(
+          postId: widget.post.id,
+          proposedPrice: price,
+          estimatedDuration: _estimatedDuration,
+          warrantyMonths: _warrantyMonths,
+          proposedDate: _dateController.text.trim(),
+          proposedTime: _timeController.text.trim(),
+          message: _messageController.text.trim(),
+        );
 
-    final success = CustomerJobPostService().submitQuotation(widget.post.id, quotation);
+    final success = await CustomerJobPostService().submitQuotation(
+      widget.post.id,
+      quotation,
+    );
+    if (!mounted) return;
 
     setState(() => _isSubmitting = false);
+
+    if (!success) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            CustomerJobPostService().errorMessage ??
+                'Quotation already sent. Refresh Jobs to check its status.',
+          ),
+        ),
+      );
+      return;
+    }
 
     if (success) {
       showDialog(
         context: context,
         barrierDismissible: false,
         builder: (ctx) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
           title: Row(
             children: const [
-              Icon(Icons.check_circle_rounded, color: AppColors.primaryGreen, size: 28),
+              Icon(
+                Icons.check_circle_rounded,
+                color: AppColors.primaryGreen,
+                size: 28,
+              ),
               SizedBox(width: 8),
               Text('Quotation Sent!'),
             ],
@@ -201,7 +249,9 @@ class _SendPostQuotationPageState extends State<SendPostQuotationPage> {
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.primaryGreen,
                 foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
               ),
               onPressed: () {
                 Navigator.pop(ctx);
@@ -257,7 +307,10 @@ class _SendPostQuotationPageState extends State<SendPostQuotationPage> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
                           decoration: BoxDecoration(
                             color: AppColors.lightMint,
                             borderRadius: BorderRadius.circular(6),
@@ -274,7 +327,10 @@ class _SendPostQuotationPageState extends State<SendPostQuotationPage> {
                         ),
                         Text(
                           widget.post.timeAgo,
-                          style: TextStyle(fontSize: 11.5, color: Colors.grey.shade500),
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            color: Colors.grey.shade500,
+                          ),
                         ),
                       ],
                     ),
@@ -290,22 +346,36 @@ class _SendPostQuotationPageState extends State<SendPostQuotationPage> {
                     const SizedBox(height: 6),
                     Row(
                       children: [
-                        const Icon(Icons.person_pin_circle_rounded, size: 14, color: Colors.grey),
+                        const Icon(
+                          Icons.person_pin_circle_rounded,
+                          size: 14,
+                          color: Colors.grey,
+                        ),
                         const SizedBox(width: 4),
                         Text(
                           '${widget.post.customerName} • ${widget.post.address.split(',').last.trim()}',
-                          style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Colors.grey.shade700,
+                          ),
                         ),
                       ],
                     ),
                     const SizedBox(height: 4),
                     Row(
                       children: [
-                        const Icon(Icons.calendar_today_rounded, size: 12, color: Colors.grey),
+                        const Icon(
+                          Icons.calendar_today_rounded,
+                          size: 12,
+                          color: Colors.grey,
+                        ),
                         const SizedBox(width: 4),
                         Text(
                           '${widget.post.preferredDate} (${widget.post.preferredTime})',
-                          style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Colors.grey.shade700,
+                          ),
                         ),
                       ],
                     ),
@@ -323,20 +393,28 @@ class _SendPostQuotationPageState extends State<SendPostQuotationPage> {
                   children: [
                     TextFormField(
                       controller: _priceController,
-                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
                       decoration: InputDecoration(
                         labelText: 'Proposed Price (Rs. / LKR) *',
                         prefixText: 'Rs. ',
                         filled: true,
                         fillColor: const Color(0xFFF9FAFB),
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
                         helperText: widget.post.budgetEstimate != null
                             ? 'Customer Target Budget: Rs. ${widget.post.budgetEstimate!.toStringAsFixed(0)}'
                             : 'Enter your all-inclusive proposed service rate in LKR',
                       ),
                       validator: (val) {
-                        if (val == null || val.trim().isEmpty) return 'Please enter price in LKR';
-                        if (double.tryParse(val.trim()) == null) return 'Enter a valid amount';
+                        if (val == null || val.trim().isEmpty) {
+                          return 'Please enter price in LKR';
+                        }
+                        if (double.tryParse(val.trim()) == null) {
+                          return 'Enter a valid amount';
+                        }
                         return null;
                       },
                     ),
@@ -355,7 +433,10 @@ class _SendPostQuotationPageState extends State<SendPostQuotationPage> {
                           ),
                         ),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 3,
+                          ),
                           decoration: BoxDecoration(
                             color: _proposeAlternativeSchedule
                                 ? const Color(0xFFFEF3C7)
@@ -408,36 +489,59 @@ class _SendPostQuotationPageState extends State<SendPostQuotationPage> {
                       style: TextStyle(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w600,
-                        color: _proposeAlternativeSchedule ? AppColors.darkForest : Colors.grey.shade800,
+                        color: _proposeAlternativeSchedule
+                            ? AppColors.darkForest
+                            : Colors.grey.shade800,
                       ),
                       decoration: InputDecoration(
                         isDense: true,
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 12,
+                        ),
                         labelText: 'Service Date *',
                         filled: true,
-                        fillColor: _proposeAlternativeSchedule ? Colors.white : const Color(0xFFF3F4F6),
+                        fillColor: _proposeAlternativeSchedule
+                            ? Colors.white
+                            : const Color(0xFFF3F4F6),
                         prefixIcon: Icon(
                           Icons.calendar_today_rounded,
                           size: 18,
-                          color: _proposeAlternativeSchedule ? AppColors.primaryGreen : Colors.grey,
+                          color: _proposeAlternativeSchedule
+                              ? AppColors.primaryGreen
+                              : Colors.grey,
                         ),
                         suffixIcon: _proposeAlternativeSchedule
                             ? IconButton(
-                                icon: const Icon(Icons.edit_calendar_rounded, size: 18, color: AppColors.primaryGreen),
+                                icon: const Icon(
+                                  Icons.edit_calendar_rounded,
+                                  size: 18,
+                                  color: AppColors.primaryGreen,
+                                ),
                                 onPressed: _pickDate,
                                 tooltip: 'Select Alternative Date',
                               )
-                            : const Icon(Icons.lock_rounded, size: 15, color: Colors.grey),
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                            : const Icon(
+                                Icons.lock_rounded,
+                                size: 15,
+                                color: Colors.grey,
+                              ),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(10),
                           borderSide: BorderSide(
-                            color: _proposeAlternativeSchedule ? AppColors.primaryGreen : Colors.grey.shade300,
+                            color: _proposeAlternativeSchedule
+                                ? AppColors.primaryGreen
+                                : Colors.grey.shade300,
                           ),
                         ),
                       ),
                       validator: (val) {
-                        if (val == null || val.trim().isEmpty) return 'Enter service date';
+                        if (val == null || val.trim().isEmpty) {
+                          return 'Enter service date';
+                        }
                         return null;
                       },
                     ),
@@ -452,36 +556,59 @@ class _SendPostQuotationPageState extends State<SendPostQuotationPage> {
                       style: TextStyle(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w600,
-                        color: _proposeAlternativeSchedule ? AppColors.darkForest : Colors.grey.shade800,
+                        color: _proposeAlternativeSchedule
+                            ? AppColors.darkForest
+                            : Colors.grey.shade800,
                       ),
                       decoration: InputDecoration(
                         isDense: true,
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 12,
+                        ),
                         labelText: 'Service Time *',
                         filled: true,
-                        fillColor: _proposeAlternativeSchedule ? Colors.white : const Color(0xFFF3F4F6),
+                        fillColor: _proposeAlternativeSchedule
+                            ? Colors.white
+                            : const Color(0xFFF3F4F6),
                         prefixIcon: Icon(
                           Icons.access_time_rounded,
                           size: 18,
-                          color: _proposeAlternativeSchedule ? AppColors.primaryGreen : Colors.grey,
+                          color: _proposeAlternativeSchedule
+                              ? AppColors.primaryGreen
+                              : Colors.grey,
                         ),
                         suffixIcon: _proposeAlternativeSchedule
                             ? IconButton(
-                                icon: const Icon(Icons.schedule_rounded, size: 18, color: AppColors.primaryGreen),
+                                icon: const Icon(
+                                  Icons.schedule_rounded,
+                                  size: 18,
+                                  color: AppColors.primaryGreen,
+                                ),
                                 onPressed: _pickTime,
                                 tooltip: 'Select Alternative Time',
                               )
-                            : const Icon(Icons.lock_rounded, size: 15, color: Colors.grey),
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                            : const Icon(
+                                Icons.lock_rounded,
+                                size: 15,
+                                color: Colors.grey,
+                              ),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(10),
                           borderSide: BorderSide(
-                            color: _proposeAlternativeSchedule ? AppColors.primaryGreen : Colors.grey.shade300,
+                            color: _proposeAlternativeSchedule
+                                ? AppColors.primaryGreen
+                                : Colors.grey.shade300,
                           ),
                         ),
                       ),
                       validator: (val) {
-                        if (val == null || val.trim().isEmpty) return 'Enter service time';
+                        if (val == null || val.trim().isEmpty) {
+                          return 'Enter service time';
+                        }
                         return null;
                       },
                     ),
@@ -489,7 +616,10 @@ class _SendPostQuotationPageState extends State<SendPostQuotationPage> {
 
                     // Tick box underneath to toggle change/request alternative date & time
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
                       decoration: BoxDecoration(
                         color: _proposeAlternativeSchedule
                             ? const Color(0xFFFFFBEB)
@@ -504,7 +634,8 @@ class _SendPostQuotationPageState extends State<SendPostQuotationPage> {
                       child: InkWell(
                         onTap: () {
                           setState(() {
-                            _proposeAlternativeSchedule = !_proposeAlternativeSchedule;
+                            _proposeAlternativeSchedule =
+                                !_proposeAlternativeSchedule;
                             if (!_proposeAlternativeSchedule) {
                               _dateController.text = widget.post.preferredDate;
                               _timeController.text = widget.post.preferredTime;
@@ -520,13 +651,17 @@ class _SendPostQuotationPageState extends State<SendPostQuotationPage> {
                               child: Checkbox(
                                 value: _proposeAlternativeSchedule,
                                 activeColor: AppColors.primaryGreen,
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(4),
+                                ),
                                 onChanged: (val) {
                                   setState(() {
                                     _proposeAlternativeSchedule = val ?? false;
                                     if (!_proposeAlternativeSchedule) {
-                                      _dateController.text = widget.post.preferredDate;
-                                      _timeController.text = widget.post.preferredTime;
+                                      _dateController.text =
+                                          widget.post.preferredDate;
+                                      _timeController.text =
+                                          widget.post.preferredTime;
                                     }
                                   });
                                 },
@@ -549,7 +684,10 @@ class _SendPostQuotationPageState extends State<SendPostQuotationPage> {
                                     _proposeAlternativeSchedule
                                         ? 'Editable: Tap the calendar or clock icons to select alternative date/time.'
                                         : 'Default is locked to Customer\'s preferred schedule. Tick to customize.',
-                                    style: TextStyle(fontSize: 10.5, color: Colors.grey.shade600),
+                                    style: TextStyle(
+                                      fontSize: 10.5,
+                                      color: Colors.grey.shade600,
+                                    ),
                                   ),
                                 ],
                               ),
@@ -567,28 +705,60 @@ class _SendPostQuotationPageState extends State<SendPostQuotationPage> {
                         runSpacing: 4,
                         children: [
                           ActionChip(
-                            avatar: const Icon(Icons.wb_sunny_outlined, size: 12, color: Color(0xFFD97706)),
-                            label: const Text('Morning (09:00 AM - 11:30 AM)', style: TextStyle(fontSize: 10)),
+                            avatar: const Icon(
+                              Icons.wb_sunny_outlined,
+                              size: 12,
+                              color: Color(0xFFD97706),
+                            ),
+                            label: const Text(
+                              'Morning (09:00 AM - 11:30 AM)',
+                              style: TextStyle(fontSize: 10),
+                            ),
                             backgroundColor: Colors.white,
                             side: BorderSide(color: Colors.grey.shade300),
-                            onPressed: () => setState(() => _timeController.text = '09:00 AM - 11:30 AM'),
+                            onPressed: () => setState(
+                              () =>
+                                  _timeController.text = '09:00 AM - 11:30 AM',
+                            ),
                           ),
                           ActionChip(
-                            avatar: const Icon(Icons.wb_twilight_outlined, size: 12, color: Color(0xFF2563EB)),
-                            label: const Text('Afternoon (02:00 PM - 04:30 PM)', style: TextStyle(fontSize: 10)),
+                            avatar: const Icon(
+                              Icons.wb_twilight_outlined,
+                              size: 12,
+                              color: Color(0xFF2563EB),
+                            ),
+                            label: const Text(
+                              'Afternoon (02:00 PM - 04:30 PM)',
+                              style: TextStyle(fontSize: 10),
+                            ),
                             backgroundColor: Colors.white,
                             side: BorderSide(color: Colors.grey.shade300),
-                            onPressed: () => setState(() => _timeController.text = '02:00 PM - 04:30 PM'),
+                            onPressed: () => setState(
+                              () =>
+                                  _timeController.text = '02:00 PM - 04:30 PM',
+                            ),
                           ),
                           ActionChip(
-                            avatar: const Icon(Icons.restart_alt_rounded, size: 13, color: AppColors.primaryGreen),
-                            label: const Text('Reset', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
+                            avatar: const Icon(
+                              Icons.restart_alt_rounded,
+                              size: 13,
+                              color: AppColors.primaryGreen,
+                            ),
+                            label: const Text(
+                              'Reset',
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
                             backgroundColor: AppColors.lightMint,
                             side: BorderSide(color: AppColors.softSage),
                             onPressed: () {
                               setState(() {
-                                _dateController.text = widget.post.preferredDate;
-                                _timeController.text = widget.post.preferredTime;
+                                _dateController.text =
+                                    widget.post.preferredDate;
+                                _timeController.text =
+                                    widget.post.preferredTime;
                               });
                             },
                           ),
@@ -606,16 +776,32 @@ class _SendPostQuotationPageState extends State<SendPostQuotationPage> {
                               labelText: 'Estimated Time',
                               filled: true,
                               fillColor: const Color(0xFFF9FAFB),
-                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
                             ),
                             items: const [
-                              DropdownMenuItem(value: '1 - 2 Hours', child: Text('1 - 2 Hours')),
-                              DropdownMenuItem(value: '2 - 3 Hours', child: Text('2 - 3 Hours')),
-                              DropdownMenuItem(value: 'Half Day (4h)', child: Text('Half Day (4h)')),
-                              DropdownMenuItem(value: 'Full Day', child: Text('Full Day')),
+                              DropdownMenuItem(
+                                value: '1 - 2 Hours',
+                                child: Text('1 - 2 Hours'),
+                              ),
+                              DropdownMenuItem(
+                                value: '2 - 3 Hours',
+                                child: Text('2 - 3 Hours'),
+                              ),
+                              DropdownMenuItem(
+                                value: 'Half Day (4h)',
+                                child: Text('Half Day (4h)'),
+                              ),
+                              DropdownMenuItem(
+                                value: 'Full Day',
+                                child: Text('Full Day'),
+                              ),
                             ],
                             onChanged: (val) {
-                              if (val != null) setState(() => _estimatedDuration = val);
+                              if (val != null) {
+                                setState(() => _estimatedDuration = val);
+                              }
                             },
                           ),
                         ),
@@ -627,17 +813,36 @@ class _SendPostQuotationPageState extends State<SendPostQuotationPage> {
                               labelText: 'Warranty Period',
                               filled: true,
                               fillColor: const Color(0xFFF9FAFB),
-                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
                             ),
                             items: const [
-                              DropdownMenuItem(value: 0, child: Text('No Warranty')),
-                              DropdownMenuItem(value: 1, child: Text('1 Month')),
-                              DropdownMenuItem(value: 3, child: Text('3 Months')),
-                              DropdownMenuItem(value: 6, child: Text('6 Months')),
-                              DropdownMenuItem(value: 12, child: Text('1 Year')),
+                              DropdownMenuItem(
+                                value: 0,
+                                child: Text('No Warranty'),
+                              ),
+                              DropdownMenuItem(
+                                value: 1,
+                                child: Text('1 Month'),
+                              ),
+                              DropdownMenuItem(
+                                value: 3,
+                                child: Text('3 Months'),
+                              ),
+                              DropdownMenuItem(
+                                value: 6,
+                                child: Text('6 Months'),
+                              ),
+                              DropdownMenuItem(
+                                value: 12,
+                                child: Text('1 Year'),
+                              ),
                             ],
                             onChanged: (val) {
-                              if (val != null) setState(() => _warrantyMonths = val);
+                              if (val != null) {
+                                setState(() => _warrantyMonths = val);
+                              }
                             },
                           ),
                         ),
@@ -653,11 +858,17 @@ class _SendPostQuotationPageState extends State<SendPostQuotationPage> {
                         hintText: 'Describe procedures, diagnostic steps, tools and spares used...',
                         filled: true,
                         fillColor: const Color(0xFFF9FAFB),
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
                       ),
                       validator: (val) {
-                        if (val == null || val.trim().isEmpty) return 'Please add a message';
-                        if (val.trim().length < 15) return 'Message should be at least 15 chars';
+                        if (val == null || val.trim().isEmpty) {
+                          return 'Please add a message';
+                        }
+                        if (val.trim().length < 15) {
+                          return 'Message should be at least 15 chars';
+                        }
                         return null;
                       },
                     ),
@@ -685,7 +896,10 @@ class _SendPostQuotationPageState extends State<SendPostQuotationPage> {
                           ),
                         ),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
                           decoration: BoxDecoration(
                             color: const Color(0xFFF0FDF4),
                             borderRadius: BorderRadius.circular(6),
@@ -694,7 +908,11 @@ class _SendPostQuotationPageState extends State<SendPostQuotationPage> {
                           child: const Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Icons.lock_rounded, size: 11, color: Color(0xFF16A34A)),
+                              Icon(
+                                Icons.lock_rounded,
+                                size: 11,
+                                color: Color(0xFF16A34A),
+                              ),
                               SizedBox(width: 3),
                               Text(
                                 'Database Verified',
@@ -712,7 +930,10 @@ class _SendPostQuotationPageState extends State<SendPostQuotationPage> {
                     const SizedBox(height: 8),
                     Text(
                       'Your verified credentials from KYC and completed orders are automatically sent to the customer to ensure the highest quotation acceptance rate:',
-                      style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600),
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: Colors.grey.shade600,
+                      ),
                     ),
                     const SizedBox(height: 12),
 
@@ -722,19 +943,29 @@ class _SendPostQuotationPageState extends State<SendPostQuotationPage> {
                         // Experience Chip
                         Expanded(
                           child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 10,
+                            ),
                             decoration: BoxDecoration(
                               color: const Color(0xFFEFF6FF),
                               borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: const Color(0xFFBFDBFE)),
+                              border: Border.all(
+                                color: const Color(0xFFBFDBFE),
+                              ),
                             ),
                             child: Row(
                               children: [
-                                const Icon(Icons.history_toggle_off_rounded, size: 20, color: Color(0xFF2563EB)),
+                                const Icon(
+                                  Icons.history_toggle_off_rounded,
+                                  size: 20,
+                                  color: Color(0xFF2563EB),
+                                ),
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       Text(
                                         _yearsOfExperience,
@@ -746,7 +977,10 @@ class _SendPostQuotationPageState extends State<SendPostQuotationPage> {
                                       ),
                                       const Text(
                                         'Trade Experience',
-                                        style: TextStyle(fontSize: 10, color: Color(0xFF3B82F6)),
+                                        style: TextStyle(
+                                          fontSize: 10,
+                                          color: Color(0xFF3B82F6),
+                                        ),
                                       ),
                                     ],
                                   ),
@@ -760,19 +994,29 @@ class _SendPostQuotationPageState extends State<SendPostQuotationPage> {
                         // Rating Chip
                         Expanded(
                           child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 10,
+                            ),
                             decoration: BoxDecoration(
                               color: const Color(0xFFFEF3C7),
                               borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: const Color(0xFFFCD34D)),
+                              border: Border.all(
+                                color: const Color(0xFFFCD34D),
+                              ),
                             ),
                             child: Row(
                               children: [
-                                const Icon(Icons.star_rounded, size: 20, color: Color(0xFFD97706)),
+                                const Icon(
+                                  Icons.star_rounded,
+                                  size: 20,
+                                  color: Color(0xFFD97706),
+                                ),
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       Text(
                                         '$_rating ★ Rating',
@@ -784,7 +1028,10 @@ class _SendPostQuotationPageState extends State<SendPostQuotationPage> {
                                       ),
                                       Text(
                                         '$_reviewCount Customer Reviews',
-                                        style: const TextStyle(fontSize: 10, color: Color(0xFFB45309)),
+                                        style: const TextStyle(
+                                          fontSize: 10,
+                                          color: Color(0xFFB45309),
+                                        ),
                                       ),
                                     ],
                                   ),
@@ -800,13 +1047,20 @@ class _SendPostQuotationPageState extends State<SendPostQuotationPage> {
                     // Attached Customer Reviews Preview
                     const Text(
                       'Attached Customer Reviews from Database:',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.darkForest),
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.darkForest,
+                      ),
                     ),
                     const SizedBox(height: 6),
                     ..._attachedReviews.map((rev) {
                       return Container(
                         margin: const EdgeInsets.only(bottom: 6),
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 8,
+                        ),
                         decoration: BoxDecoration(
                           color: const Color(0xFFFFFBEB),
                           borderRadius: BorderRadius.circular(8),
@@ -815,7 +1069,11 @@ class _SendPostQuotationPageState extends State<SendPostQuotationPage> {
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Icon(Icons.format_quote_rounded, size: 14, color: Color(0xFFD97706)),
+                            const Icon(
+                              Icons.format_quote_rounded,
+                              size: 14,
+                              color: Color(0xFFD97706),
+                            ),
                             const SizedBox(width: 6),
                             Expanded(
                               child: Text(
@@ -839,7 +1097,10 @@ class _SendPostQuotationPageState extends State<SendPostQuotationPage> {
                       runSpacing: 6,
                       children: _verifiedBadges.map((b) {
                         return Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
                           decoration: BoxDecoration(
                             color: const Color(0xFFF0FDF4),
                             borderRadius: BorderRadius.circular(6),
@@ -848,7 +1109,11 @@ class _SendPostQuotationPageState extends State<SendPostQuotationPage> {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(Icons.verified_rounded, size: 12, color: Color(0xFF16A34A)),
+                              const Icon(
+                                Icons.verified_rounded,
+                                size: 12,
+                                color: Color(0xFF16A34A),
+                              ),
                               const SizedBox(width: 4),
                               Text(
                                 b,
@@ -876,19 +1141,29 @@ class _SendPostQuotationPageState extends State<SendPostQuotationPage> {
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primaryGreen,
                     foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                     elevation: 2,
                   ),
                   icon: _isSubmitting
                       ? const SizedBox(
                           width: 20,
                           height: 20,
-                          child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                          child: CircularProgressIndicator(
+                            color: Colors.white,
+                            strokeWidth: 2,
+                          ),
                         )
                       : const Icon(Icons.send_rounded, size: 20),
                   label: Text(
-                    _isSubmitting ? 'Sending Quotation...' : 'Send Quotation to Customer',
-                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                    _isSubmitting
+                        ? 'Sending Quotation...'
+                        : 'Send Quotation to Customer',
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   onPressed: _isSubmitting ? null : _handleSubmitQuotation,
                 ),
@@ -944,4 +1219,3 @@ class _SendPostQuotationPageState extends State<SendPostQuotationPage> {
     );
   }
 }
-

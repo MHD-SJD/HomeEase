@@ -1,5 +1,9 @@
 /// Represents a Quotation submitted by a Service Provider in response to a Customer's Job Post.
 class CustomerPostQuotation {
+  final String? id;
+  final String status;
+  bool get isApproved => status == 'accepted';
+  bool get isRejected => status == 'rejected';
   final String postId;
   final double proposedPrice;
   final String estimatedDuration;
@@ -16,6 +20,8 @@ class CustomerPostQuotation {
   final DateTime submittedAt;
 
   CustomerPostQuotation({
+    this.id,
+    this.status = 'pending',
     required this.postId,
     required this.proposedPrice,
     required this.estimatedDuration,
@@ -33,34 +39,45 @@ class CustomerPostQuotation {
   }) : submittedAt = submittedAt ?? DateTime.now();
 
   Map<String, dynamic> toJson() => {
-        'postId': postId,
-        'proposedPrice': proposedPrice,
-        'estimatedDuration': estimatedDuration,
-        'warrantyMonths': warrantyMonths,
-        'proposedDate': proposedDate,
-        'proposedTime': proposedTime,
-        'message': message,
-        'providerName': providerName,
-        'yearsOfExperience': yearsOfExperience,
-        'providerRating': providerRating,
-        'reviewCount': reviewCount,
-        'customerReviews': customerReviews,
-        'verifiedBadges': verifiedBadges,
-        'submittedAt': submittedAt.toIso8601String(),
-      };
+    'id': id,
+    'status': status,
+    'postId': postId,
+    'proposedPrice': proposedPrice,
+    'estimatedDuration': estimatedDuration,
+    'warrantyMonths': warrantyMonths,
+    'proposedDate': proposedDate,
+    'proposedTime': proposedTime,
+    'message': message,
+    'providerName': providerName,
+    'yearsOfExperience': yearsOfExperience,
+    'providerRating': providerRating,
+    'reviewCount': reviewCount,
+    'customerReviews': customerReviews,
+    'verifiedBadges': verifiedBadges,
+    'submittedAt': submittedAt.toIso8601String(),
+  };
 
   factory CustomerPostQuotation.fromJson(Map<String, dynamic> json) {
     return CustomerPostQuotation(
+      id: json['id']?.toString(),
+      status: (json['status'] ?? 'pending').toString().toLowerCase(),
       postId: (json['postId'] ?? '').toString(),
-      proposedPrice: double.tryParse((json['proposedPrice'] ?? 0).toString()) ?? 0.0,
-      estimatedDuration: (json['estimatedDuration'] ?? '1 - 2 Hours').toString(),
-      warrantyMonths: int.tryParse((json['warrantyMonths'] ?? 3).toString()) ?? 3,
+      proposedPrice:
+          double.tryParse(
+            (json['proposedPrice'] ?? json['price'] ?? 0).toString(),
+          ) ??
+          0.0,
+      estimatedDuration: (json['estimatedDuration'] ?? '1 - 2 Hours')
+          .toString(),
+      warrantyMonths:
+          int.tryParse((json['warrantyMonths'] ?? 3).toString()) ?? 3,
       proposedDate: (json['proposedDate'] ?? '').toString(),
       proposedTime: (json['proposedTime'] ?? '').toString(),
-      message: (json['message'] ?? '').toString(),
+      message: (json['message'] ?? json['note'] ?? '').toString(),
       providerName: (json['providerName'] ?? 'Service Provider').toString(),
       yearsOfExperience: (json['yearsOfExperience'] ?? '5+ Years').toString(),
-      providerRating: double.tryParse((json['providerRating'] ?? 4.9).toString()) ?? 4.9,
+      providerRating:
+          double.tryParse((json['providerRating'] ?? 4.9).toString()) ?? 4.9,
       reviewCount: int.tryParse((json['reviewCount'] ?? 24).toString()) ?? 24,
       customerReviews: json['customerReviews'] is List
           ? (json['customerReviews'] as List).map((e) => e.toString()).toList()
@@ -123,22 +140,22 @@ class CustomerJobPost {
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'customerName': customerName,
-        'customerPhone': customerPhone,
-        'customerAvatar': customerAvatar,
-        'title': title,
-        'category': category,
-        'description': description,
-        'address': address,
-        'preferredDate': preferredDate,
-        'preferredTime': preferredTime,
-        'images': images,
-        'budgetEstimate': budgetEstimate,
-        'createdAt': createdAt.toIso8601String(),
-        'isQuoteSent': isQuoteSent,
-        'quotation': quotation?.toJson(),
-      };
+    'id': id,
+    'customerName': customerName,
+    'customerPhone': customerPhone,
+    'customerAvatar': customerAvatar,
+    'title': title,
+    'category': category,
+    'description': description,
+    'address': address,
+    'preferredDate': preferredDate,
+    'preferredTime': preferredTime,
+    'images': images,
+    'budgetEstimate': budgetEstimate,
+    'createdAt': createdAt.toIso8601String(),
+    'isQuoteSent': isQuoteSent,
+    'quotation': quotation?.toJson(),
+  };
 
   factory CustomerJobPost.fromJson(Map<String, dynamic> json) {
     return CustomerJobPost(
@@ -163,9 +180,10 @@ class CustomerJobPost {
           : DateTime.now(),
       isQuoteSent: json['isQuoteSent'] == true,
       quotation: json['quotation'] is Map<String, dynamic>
-          ? CustomerPostQuotation.fromJson(json['quotation'] as Map<String, dynamic>)
+          ? CustomerPostQuotation.fromJson(
+              json['quotation'] as Map<String, dynamic>,
+            )
           : null,
     );
   }
 }
-

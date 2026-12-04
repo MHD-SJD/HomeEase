@@ -21,8 +21,10 @@ class QuotationModel {
     return QuotationModel(
       orderId: (json['orderId'] ?? '').toString(),
       laborCost: double.tryParse((json['laborCost'] ?? 0).toString()) ?? 0.0,
-      materialsCost: double.tryParse((json['materialsCost'] ?? 0).toString()) ?? 0.0,
-      estimatedHours: int.tryParse((json['estimatedHours'] ?? 1).toString()) ?? 1,
+      materialsCost:
+          double.tryParse((json['materialsCost'] ?? 0).toString()) ?? 0.0,
+      estimatedHours:
+          int.tryParse((json['estimatedHours'] ?? 1).toString()) ?? 1,
       notes: (json['notes'] ?? '').toString(),
       createdAt: json['createdAt'] != null
           ? DateTime.tryParse(json['createdAt'].toString()) ?? DateTime.now()
@@ -87,7 +89,11 @@ class WarrantyModel {
     DateTime? issuedDate,
   }) {
     final now = issuedDate ?? DateTime.now();
-    final expiry = DateTime(now.year, now.month + warrantyDurationMonths, now.day);
+    final expiry = DateTime(
+      now.year,
+      now.month + warrantyDurationMonths,
+      now.day,
+    );
     final id = 'WAR-${now.millisecondsSinceEpoch.toString().substring(7)}';
     return WarrantyModel(
       id: id,
@@ -109,12 +115,17 @@ class WarrantyModel {
       orderId: (json['orderId'] ?? '').toString(),
       clientName: (json['clientName'] ?? '').toString(),
       serviceType: (json['serviceType'] ?? '').toString(),
-      warrantyDurationMonths: int.tryParse((json['warrantyDurationMonths'] ?? 3).toString()) ?? 3,
+      warrantyDurationMonths:
+          int.tryParse((json['warrantyDurationMonths'] ?? 3).toString()) ?? 3,
       partsReplaced: json['partsReplaced'] is List
-          ? List<String>.from((json['partsReplaced'] as List).map((e) => e.toString()))
+          ? List<String>.from(
+              (json['partsReplaced'] as List).map((e) => e.toString()),
+            )
           : [],
       coveredTasks: json['coveredTasks'] is List
-          ? List<String>.from((json['coveredTasks'] as List).map((e) => e.toString()))
+          ? List<String>.from(
+              (json['coveredTasks'] as List).map((e) => e.toString()),
+            )
           : [],
       terms: (json['terms'] ?? '').toString(),
       issuedDate: json['issuedDate'] != null
@@ -147,11 +158,7 @@ class InvoiceItem {
   double price;
   int quantity;
 
-  InvoiceItem({
-    required this.name,
-    required this.price,
-    this.quantity = 1,
-  });
+  InvoiceItem({required this.name, required this.price, this.quantity = 1});
 
   double get total => price * quantity;
 
@@ -180,7 +187,9 @@ class InvoiceModel {
   final List<InvoiceItem> partsItems;
   final String warrantyId;
   final String warrantyDuration;
-  final String paymentMethod;
+  String paymentMethod;
+  bool isPaid;
+  DateTime? paidAt;
   final String notes;
   final DateTime createdAt;
 
@@ -195,12 +204,15 @@ class InvoiceModel {
     required this.partsItems,
     this.warrantyId = '',
     this.warrantyDuration = '',
-    this.paymentMethod = 'In-App Online Payment',
+    this.paymentMethod = 'Cash Payment',
+    this.isPaid = false,
+    this.paidAt,
     this.notes = '',
     DateTime? createdAt,
   }) : createdAt = createdAt ?? DateTime.now();
 
-  double get partsTotal => partsItems.fold(0.0, (sum, item) => sum + item.total);
+  double get partsTotal =>
+      partsItems.fold(0.0, (sum, item) => sum + item.total);
   double get grandTotal => baseEstimatePrice + additionalLaborCost + partsTotal;
 
   factory InvoiceModel.fromJson(Map<String, dynamic> json) {
@@ -209,15 +221,22 @@ class InvoiceModel {
       orderId: (json['orderId'] ?? '').toString(),
       clientName: (json['clientName'] ?? '').toString(),
       serviceType: (json['serviceType'] ?? '').toString(),
-      baseEstimatePrice: double.tryParse((json['baseEstimatePrice'] ?? 0).toString()) ?? 0.0,
-      additionalLaborCost: double.tryParse((json['additionalLaborCost'] ?? 0).toString()) ?? 0.0,
+      baseEstimatePrice:
+          double.tryParse((json['baseEstimatePrice'] ?? 0).toString()) ?? 0.0,
+      additionalLaborCost:
+          double.tryParse((json['additionalLaborCost'] ?? 0).toString()) ?? 0.0,
       additionalCostReason: (json['additionalCostReason'] ?? '').toString(),
       partsItems: json['partsItems'] is List
-          ? (json['partsItems'] as List).map((i) => InvoiceItem.fromJson(i as Map<String, dynamic>)).toList()
+          ? (json['partsItems'] as List)
+                .map((i) => InvoiceItem.fromJson(i as Map<String, dynamic>))
+                .toList()
           : [],
       warrantyId: (json['warrantyId'] ?? '').toString(),
       warrantyDuration: (json['warrantyDuration'] ?? '').toString(),
-      paymentMethod: (json['paymentMethod'] ?? 'In-App Online Payment').toString(),
+      paymentMethod: (json['paymentMethod'] ?? 'In-App Online Payment')
+          .toString(),
+      isPaid: json['isPaid'] == true,
+      paidAt: DateTime.tryParse('${json['paidAt'] ?? ''}'),
       notes: (json['notes'] ?? '').toString(),
       createdAt: json['createdAt'] != null
           ? DateTime.tryParse(json['createdAt'].toString()) ?? DateTime.now()
@@ -240,10 +259,10 @@ class InvoiceModel {
       'warrantyId': warrantyId,
       'warrantyDuration': warrantyDuration,
       'paymentMethod': paymentMethod,
+      'isPaid': isPaid,
+      'paidAt': paidAt?.toIso8601String(),
       'notes': notes,
       'createdAt': createdAt.toIso8601String(),
     };
   }
 }
-
-

@@ -484,7 +484,6 @@ class ServiceCategoryDetailPage extends StatelessWidget {
   Widget build(BuildContext context) {
     const kDarkGreen = Color(0xFF1E5E3A);
     const kText = Color(0xFF1A3C5E);
-    const kSubtext = Color(0xFF8FA3B1);
 
     final details = kCategoryDetailsMap[service.id] ??
         CategoryDetailData(

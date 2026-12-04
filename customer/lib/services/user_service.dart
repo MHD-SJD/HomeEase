@@ -76,18 +76,42 @@ class RegisteredAccount {
 // ─────────────────────────────────────────────────────────────────────────────
 class UserService extends ChangeNotifier {
   static final UserService instance = UserService._();
-  UserService._();
+  UserService._() {
+    syncProfileFromDb();
+  }
 
   final Map<String, RegisteredAccount> _accounts = {};
-  UserProfile _profile = UserProfile(
-    fullName: 'Praveen Rathnayake',
-    email: 'customer@homeease.lk',
-    phone: '+94 77 555 4321',
-    streetNo: 'No. 42/B',
-    city: 'Colombo 07',
-    hometown: 'Kandy',
-    fullAddress: 'No. 42/B, Flower Road, Colombo 07',
-  );
+  UserProfile _profile = UserProfile();
+
+  /// Syncs the active customer's profile strictly from PostgreSQL (`/auth/me` & `/profiles/me`)
+  Future<void> syncProfileFromDb() async {
+    await ApiClient.instance.ensureInitialized();
+    if (!ApiClient.instance.isAuthenticated) return;
+    try {
+      final meRes = await ApiClient.instance.get('/auth/me');
+      final profileRes = await ApiClient.instance.get('/profiles/me');
+      if (meRes.isSuccess && meRes.data is Map) {
+        final u = meRes.data as Map;
+        final firstName = u['first_name']?.toString() ?? '';
+        final lastName = u['last_name']?.toString() ?? '';
+        final p = (profileRes.isSuccess && profileRes.data is Map)
+            ? profileRes.data as Map
+            : <String, dynamic>{};
+        _profile = UserProfile(
+          id: u['id']?.toString() ?? '',
+          fullName: '$firstName $lastName'.trim(),
+          email: u['email']?.toString() ?? '',
+          phone: u['phone']?.toString() ?? '',
+          streetNo: p['street_no']?.toString() ?? '',
+          city: p['city']?.toString() ?? 'Colombo',
+          hometown: p['hometown']?.toString() ?? '',
+          fullAddress: p['full_address']?.toString() ?? '',
+          avatarPath: p['avatar_url']?.toString() ?? u['avatar_url']?.toString() ?? '',
+        );
+        notifyListeners();
+      }
+    } catch (_) {}
+  }
 
   UserProfile get profile => _profile;
   bool get hasProfile => _profile.email.isNotEmpty;
@@ -440,6 +464,38 @@ class UserService extends ChangeNotifier {
     _profile = fallbackProfile;
     notifyListeners();
     return null;
+  }
+
+  /// Sets session from real OAuth response
+  Future<void> setSessionFromOAuth({
+    required String token,
+    required String email,
+    required String fullName,
+    String? phone,
+    String? avatarUrl,
+    String? refreshToken,
+  }) async {
+    final cleanEmail = email.trim().toLowerCase();
+    final cleanName = fullName.trim().isNotEmpty ? fullName.trim() : 'Customer';
+    await ApiClient.instance.setTokens(
+      accessToken: token,
+      refreshToken: refreshToken ?? '',
+    );
+
+    final profile = UserProfile(
+      fullName: cleanName,
+      email: cleanEmail,
+      phone: phone ?? '',
+      avatarPath: avatarUrl ?? '',
+    );
+
+    _accounts[cleanEmail] = RegisteredAccount(
+      email: cleanEmail,
+      password: 'oauth-session',
+      profile: profile,
+    );
+    _profile = profile;
+    notifyListeners();
   }
 
   /// Clear current active session on logout

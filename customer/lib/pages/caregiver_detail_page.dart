@@ -1119,16 +1119,6 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                 top: false,
                 child: Row(
                   children: [
-                    Container(
-                      width: 50,
-                      height: 50,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFEEECFF),
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: const Icon(Icons.chat_bubble_outline_rounded, color: Color(0xFF6C63FF), size: 22),
-                    ),
-                    const SizedBox(width: 14),
                     Expanded(
                       child: SizedBox(
                         height: 52,

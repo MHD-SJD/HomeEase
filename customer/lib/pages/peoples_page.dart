@@ -215,7 +215,6 @@ const kCaregiversList = [
   ),
 ];
 
-const _kCaregivers = kCaregiversList;
 
 class PeoplesPage extends StatefulWidget {
   final bool showBottomNav;
@@ -421,7 +420,7 @@ class _PeoplesPageState extends State<PeoplesPage>
   }
 
   List<CaregiverPerson> get _filteredCaregivers {
-    final base = _liveCaregivers.isNotEmpty ? _liveCaregivers : _kCaregivers;
+    final base = _liveCaregivers;
     return base.where((c) {
       final matchesCategory = _selectedCategory == 'All' ||
           c.category.toLowerCase().trim() == _selectedCategory.toLowerCase().trim() ||
@@ -664,7 +663,7 @@ class _PeoplesPageState extends State<PeoplesPage>
           Image.asset(
             'lib/images/image.png',
             fit: BoxFit.cover,
-            errorBuilder: (_, __, ___) => Container(
+            errorBuilder: (_, _, _) => Container(
               decoration: const BoxDecoration(
                 gradient: LinearGradient(
                   colors: [Color(0xFFE8F7F2), Color(0xFFCDEFE3)],
@@ -1048,39 +1047,25 @@ class _CaregiverCard extends StatelessWidget {
                     ),
                   ],
                 ),
-                Row(
-                  children: [
-                    Container(
-                      width: 36,
-                      height: 36,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFEEECFF),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: const Icon(Icons.chat_bubble_outline_rounded, color: Color(0xFF6C63FF), size: 18),
+                ElevatedButton.icon(
+                  onPressed: onTap,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: isRequested ? const Color(0xFF1A3C5E) : _kHeaderGreen,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
                     ),
-                    const SizedBox(width: 8),
-                    ElevatedButton.icon(
-                      onPressed: onTap,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: isRequested ? const Color(0xFF1A3C5E) : _kHeaderGreen,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        elevation: 0,
-                      ),
-                      icon: Icon(
-                        isRequested ? Icons.visibility_rounded : Icons.calendar_month_rounded,
-                        size: 14,
-                      ),
-                      label: Text(
-                        isRequested ? 'View' : 'Book Care',
-                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
-                      ),
-                    ),
-                  ],
+                    elevation: 0,
+                  ),
+                  icon: Icon(
+                    isRequested ? Icons.visibility_rounded : Icons.calendar_month_rounded,
+                    size: 14,
+                  ),
+                  label: Text(
+                    isRequested ? 'View' : 'Book Care',
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                  ),
                 ),
               ],
             ),

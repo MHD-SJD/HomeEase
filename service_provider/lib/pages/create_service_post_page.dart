@@ -1,4 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+
+import '../services/local_photo_service.dart';
+import '../components/local_photo_thumbnail.dart';
+
 import '../models/customer_order.dart';
 import '../models/service_post_model.dart';
 import '../services/order_service.dart';
@@ -63,10 +68,13 @@ class _CreateServicePostPageState extends State<CreateServicePostPage> {
     super.initState();
 
     final kycName = KycService().data.personal.fullName.trim();
-    _providerNameController.text = kycName.isNotEmpty ? kycName : 'Dilan Sandaruwan';
+    _providerNameController.text = kycName.isNotEmpty
+        ? kycName
+        : 'Dilan Sandaruwan';
 
     final kycSelected = KycService().data.skills.selectedCategories;
-    _selectedCategory = kycSelected.isNotEmpty && _categories.contains(kycSelected.first)
+    _selectedCategory =
+        kycSelected.isNotEmpty && _categories.contains(kycSelected.first)
         ? kycSelected.first
         : _categories.first;
 
@@ -77,7 +85,10 @@ class _CreateServicePostPageState extends State<CreateServicePostPage> {
       _serviceAreaController.text = s.serviceArea;
       if (s.serviceArea.isNotEmpty) {
         _selectedAreas.addAll(
-          s.serviceArea.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty),
+          s.serviceArea
+              .split(',')
+              .map((e) => e.trim())
+              .where((e) => e.isNotEmpty),
         );
       }
       _completedJobsCount = s.completedServicesCount;
@@ -85,7 +96,9 @@ class _CreateServicePostPageState extends State<CreateServicePostPage> {
       _priceController.text = s.price.toStringAsFixed(0);
       _descriptionController.text = s.description;
       _durationController.text = s.estimatedDuration;
-      _selectedCategory = _categories.contains(s.category) ? s.category : _categories.first;
+      _selectedCategory = _categories.contains(s.category)
+          ? s.category
+          : _categories.first;
       _pricingType = s.pricingType;
       _warrantyMonths = s.warrantyMonths;
       _rating = s.rating;
@@ -95,7 +108,9 @@ class _CreateServicePostPageState extends State<CreateServicePostPage> {
       if (_serviceProofs.isEmpty) {
         final kycCerts = KycService().data.skills.certificateDocs;
         for (final doc in kycCerts) {
-          final title = doc.title.trim().isNotEmpty ? doc.title.trim() : doc.fileName.trim();
+          final title = doc.title.trim().isNotEmpty
+              ? doc.title.trim()
+              : doc.fileName.trim();
           if (title.isNotEmpty && !_serviceProofs.contains(title)) {
             _serviceProofs.add(title);
           }
@@ -111,14 +126,23 @@ class _CreateServicePostPageState extends State<CreateServicePostPage> {
       if (s.recentReviews.isNotEmpty) {
         _recentReviews.addAll(s.recentReviews);
       } else {
-        final reviewedOrders = OrderService().orders.where(
-          (o) => o.status == OrderStatus.completed && o.review != null && o.review!.trim().isNotEmpty,
-        ).toList();
+        final reviewedOrders = OrderService().orders
+            .where(
+              (o) =>
+                  o.status == OrderStatus.completed &&
+                  o.review != null &&
+                  o.review!.trim().isNotEmpty,
+            )
+            .toList();
         for (final o in reviewedOrders) {
           final stars = (o.rating ?? 5.0).toStringAsFixed(1);
           final rawAddress = o.clientAddress.split(',');
-          final area = rawAddress.length > 1 ? rawAddress.last.trim() : o.clientAddress.trim();
-          _recentReviews.add('"${o.review!.trim()}" — ${o.clientName} ($area) ★$stars');
+          final area = rawAddress.length > 1
+              ? rawAddress.last.trim()
+              : o.clientAddress.trim();
+          _recentReviews.add(
+            '"${o.review!.trim()}" — ${o.clientName} ($area) ★$stars',
+          );
         }
       }
       _sampleImages.addAll(s.sampleImages);
@@ -126,21 +150,26 @@ class _CreateServicePostPageState extends State<CreateServicePostPage> {
       // Auto-fetch verified experience from KYC database
       final kycExp = KycService().data.skills.yearsOfExperience.trim();
       if (kycExp.isNotEmpty) {
-        _yearsOfExperience = kycExp.toLowerCase().contains('year') ? kycExp : '$kycExp Years';
+        _yearsOfExperience = kycExp.toLowerCase().contains('year')
+            ? kycExp
+            : '$kycExp Years';
       } else {
         _yearsOfExperience = '5+ Years';
       }
 
       // Auto-fetch completed jobs count from verified bookings database
-      final realCompletedCount =
-          OrderService().orders.where((o) => o.status == OrderStatus.completed).length;
+      final realCompletedCount = OrderService().orders
+          .where((o) => o.status == OrderStatus.completed)
+          .length;
       _completedJobsCount = realCompletedCount > 0 ? realCompletedCount : 35;
 
       // Auto-fetch verified service proofs & certifications from KYC database
       final kycCerts = KycService().data.skills.certificateDocs;
       if (kycCerts.isNotEmpty) {
         for (final doc in kycCerts) {
-          final title = doc.title.trim().isNotEmpty ? doc.title.trim() : doc.fileName.trim();
+          final title = doc.title.trim().isNotEmpty
+              ? doc.title.trim()
+              : doc.fileName.trim();
           if (title.isNotEmpty && !_serviceProofs.contains(title)) {
             _serviceProofs.add(title);
           }
@@ -164,20 +193,34 @@ class _CreateServicePostPageState extends State<CreateServicePostPage> {
       }
 
       // Auto-fetch verified customer reviews from bookings database
-      final reviewedOrders = OrderService().orders.where(
-        (o) => o.status == OrderStatus.completed && o.review != null && o.review!.trim().isNotEmpty,
-      ).toList();
+      final reviewedOrders = OrderService().orders
+          .where(
+            (o) =>
+                o.status == OrderStatus.completed &&
+                o.review != null &&
+                o.review!.trim().isNotEmpty,
+          )
+          .toList();
 
       if (reviewedOrders.isNotEmpty) {
         for (final o in reviewedOrders) {
           final stars = (o.rating ?? 5.0).toStringAsFixed(1);
           final rawAddress = o.clientAddress.split(',');
-          final area = rawAddress.length > 1 ? rawAddress.last.trim() : o.clientAddress.trim();
-          _recentReviews.add('"${o.review!.trim()}" — ${o.clientName} ($area) ★$stars');
+          final area = rawAddress.length > 1
+              ? rawAddress.last.trim()
+              : o.clientAddress.trim();
+          _recentReviews.add(
+            '"${o.review!.trim()}" — ${o.clientName} ($area) ★$stars',
+          );
         }
 
-        final totalRating = reviewedOrders.fold<double>(0.0, (sum, o) => sum + (o.rating ?? 5.0));
-        _rating = double.parse((totalRating / reviewedOrders.length).toStringAsFixed(1));
+        final totalRating = reviewedOrders.fold<double>(
+          0.0,
+          (sum, o) => sum + (o.rating ?? 5.0),
+        );
+        _rating = double.parse(
+          (totalRating / reviewedOrders.length).toStringAsFixed(1),
+        );
         _reviewCount = reviewedOrders.length;
       } else {
         _recentReviews.addAll([
@@ -194,11 +237,7 @@ class _CreateServicePostPageState extends State<CreateServicePostPage> {
         'Full initial diagnostic inspection',
         'Professional grade tooling & genuine spare parts',
         'Site cleanup after service completion',
-        '90-Day HomeEase Guarantee'
-      ]);
-      _sampleImages.addAll([
-        'Work_Installation_01.jpg',
-        'Before_After_Repair.jpg',
+        '90-Day HomeEase Guarantee',
       ]);
     }
   }
@@ -237,17 +276,53 @@ class _CreateServicePostPageState extends State<CreateServicePostPage> {
     }
   }
 
-  void _addSampleImage() {
-    setState(() {
-      final id = DateTime.now().millisecondsSinceEpoch % 1000;
-      _sampleImages.add('Service_Proof_$id.jpg');
-    });
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Service evidence photo added to listing!'),
-        duration: Duration(seconds: 1),
+  bool _pickingPhoto = false;
+  Future<void> _addSampleImage() async {
+    if (_pickingPhoto) return;
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              title: const Text('Take a photo'),
+              leading: const Icon(Icons.camera_alt_outlined),
+              onTap: () => Navigator.pop(ctx, ImageSource.camera),
+            ),
+            ListTile(
+              title: const Text('Choose from gallery'),
+              leading: const Icon(Icons.photo_library_outlined),
+              onTap: () => Navigator.pop(ctx, ImageSource.gallery),
+            ),
+          ],
+        ),
       ),
     );
+    if (source == null || !mounted) return;
+    setState(() => _pickingPhoto = true);
+    try {
+      final data = await LocalPhotoService.pick(
+        source: source,
+        owner: widget.existingService?.id ?? 'post-draft',
+        category: 'Portfolio',
+      );
+      if (data != null && mounted) {
+        setState(() => _sampleImages.add('data:image/jpeg;base64,$data'));
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Could not select a photo. Check camera/gallery permissions or choose a smaller image.',
+            ),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _pickingPhoto = false);
+    }
   }
 
   void _showAddCategoryDialog() {
@@ -269,7 +344,9 @@ class _CreateServicePostPageState extends State<CreateServicePostPage> {
             child: const Text('Cancel'),
           ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.primaryGreen),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primaryGreen,
+            ),
             onPressed: () {
               final newCat = _customCategoryController.text.trim();
               if (newCat.isNotEmpty) {
@@ -283,7 +360,10 @@ class _CreateServicePostPageState extends State<CreateServicePostPage> {
               }
               Navigator.pop(ctx);
             },
-            child: const Text('Add & Select', style: TextStyle(color: Colors.white)),
+            child: const Text(
+              'Add & Select',
+              style: TextStyle(color: Colors.white),
+            ),
           ),
         ],
       ),
@@ -291,12 +371,15 @@ class _CreateServicePostPageState extends State<CreateServicePostPage> {
   }
 
   Future<void> _handleSubmit() async {
+    if (_isSubmitting) return;
     if (!_formKey.currentState!.validate()) return;
 
     if (_selectedAreas.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Please add at least 1 service coverage area location.'),
+          content: Text(
+            'Please add at least 1 service coverage area location.',
+          ),
           backgroundColor: Colors.orange,
         ),
       );
@@ -316,7 +399,8 @@ class _CreateServicePostPageState extends State<CreateServicePostPage> {
     setState(() => _isSubmitting = true);
 
     final service = ServicePostModel(
-      id: widget.existingService?.id ??
+      id:
+          widget.existingService?.id ??
           'POST-${DateTime.now().millisecondsSinceEpoch.toString().substring(8)}',
       title: _titleController.text.trim(),
       category: _selectedCategory,
@@ -362,7 +446,9 @@ class _CreateServicePostPageState extends State<CreateServicePostPage> {
                 child: Text(
                   widget.existingService != null
                       ? 'Service post updated successfully!'
-                      : 'Service published! Customers can now view & book it.',
+                      : (ServicePostService().isDemo
+                            ? 'Post published in testing mode. Add a sample customer inquiry from My Posts.'
+                            : 'Service published! Customers can now send inquiries.'),
                 ),
               ),
             ],
@@ -416,7 +502,11 @@ class _CreateServicePostPageState extends State<CreateServicePostPage> {
                         color: Colors.white.withValues(alpha: 0.15),
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(Icons.post_add_rounded, color: AppColors.lightMint, size: 28),
+                      child: const Icon(
+                        Icons.post_add_rounded,
+                        color: AppColors.lightMint,
+                        size: 28,
+                      ),
                     ),
                     const SizedBox(width: 14),
                     const Expanded(
@@ -434,7 +524,11 @@ class _CreateServicePostPageState extends State<CreateServicePostPage> {
                           SizedBox(height: 3),
                           Text(
                             'Published services appear on Customer discovery feeds. Customers can book directly or request custom quotations.',
-                            style: TextStyle(color: Colors.white70, fontSize: 11.5, height: 1.3),
+                            style: TextStyle(
+                              color: Colors.white70,
+                              fontSize: 11.5,
+                              height: 1.3,
+                            ),
                           ),
                         ],
                       ),
@@ -455,13 +549,20 @@ class _CreateServicePostPageState extends State<CreateServicePostPage> {
                       controller: _providerNameController,
                       decoration: InputDecoration(
                         labelText: 'Provider / Business Name *',
-                        prefixIcon: const Icon(Icons.badge_outlined, color: AppColors.primaryGreen),
+                        prefixIcon: const Icon(
+                          Icons.badge_outlined,
+                          color: AppColors.primaryGreen,
+                        ),
                         filled: true,
                         fillColor: const Color(0xFFF9FAFB),
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
                       ),
                       validator: (val) {
-                        if (val == null || val.trim().isEmpty) return 'Enter your provider name';
+                        if (val == null || val.trim().isEmpty) {
+                          return 'Enter your provider name';
+                        }
                         return null;
                       },
                     ),
@@ -474,26 +575,41 @@ class _CreateServicePostPageState extends State<CreateServicePostPage> {
                             initialValue: _selectedCategory,
                             decoration: InputDecoration(
                               labelText: 'Service Category *',
-                              prefixIcon: const Icon(Icons.category_outlined, color: AppColors.primaryGreen),
+                              prefixIcon: const Icon(
+                                Icons.category_outlined,
+                                color: AppColors.primaryGreen,
+                              ),
                               filled: true,
                               fillColor: const Color(0xFFF9FAFB),
-                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
                             ),
                             items: _categories.map((cat) {
-                              return DropdownMenuItem(value: cat, child: Text(cat));
+                              return DropdownMenuItem(
+                                value: cat,
+                                child: Text(cat),
+                              );
                             }).toList(),
                             onChanged: (val) {
-                              if (val != null) setState(() => _selectedCategory = val);
+                              if (val != null) {
+                                setState(() => _selectedCategory = val);
+                              }
                             },
                           ),
                         ),
                         const SizedBox(width: 8),
                         IconButton.filledTonal(
-                          icon: const Icon(Icons.add, color: AppColors.primaryGreen),
+                          icon: const Icon(
+                            Icons.add,
+                            color: AppColors.primaryGreen,
+                          ),
                           tooltip: 'Add Custom Category',
                           style: IconButton.styleFrom(
                             backgroundColor: AppColors.lightMint,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
                             padding: const EdgeInsets.all(12),
                           ),
                           onPressed: _showAddCategoryDialog,
@@ -518,13 +634,23 @@ class _CreateServicePostPageState extends State<CreateServicePostPage> {
                           child: TextField(
                             controller: _areaInputController,
                             decoration: InputDecoration(
-                              labelText: 'Locations / Areas you provide service',
-                              hintText: 'e.g., Colombo 01-15, Maharagama, Gampaha...',
-                              prefixIcon: const Icon(Icons.add_location_alt_outlined, color: AppColors.primaryGreen),
+                              labelText:
+                                  'Locations / Areas you provide service',
+                              hintText:
+                                  'e.g., Colombo 01-15, Maharagama, Gampaha...',
+                              prefixIcon: const Icon(
+                                Icons.add_location_alt_outlined,
+                                color: AppColors.primaryGreen,
+                              ),
                               filled: true,
                               fillColor: const Color(0xFFF9FAFB),
-                              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 14,
+                              ),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
                             ),
                             onSubmitted: (_) => _addAreaFromInput(),
                           ),
@@ -534,12 +660,20 @@ class _CreateServicePostPageState extends State<CreateServicePostPage> {
                           style: ElevatedButton.styleFrom(
                             backgroundColor: AppColors.primaryGreen,
                             foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 14,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
                             elevation: 1,
                           ),
                           icon: const Icon(Icons.add, size: 18),
-                          label: const Text('Add', style: TextStyle(fontWeight: FontWeight.bold)),
+                          label: const Text(
+                            'Add',
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
                           onPressed: _addAreaFromInput,
                         ),
                       ],
@@ -550,7 +684,11 @@ class _CreateServicePostPageState extends State<CreateServicePostPage> {
                     if (_selectedAreas.isNotEmpty) ...[
                       const Text(
                         'Added Service Location Chips:',
-                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.darkForest),
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.darkForest,
+                        ),
                       ),
                       const SizedBox(height: 6),
                       Wrap(
@@ -558,7 +696,11 @@ class _CreateServicePostPageState extends State<CreateServicePostPage> {
                         runSpacing: 8,
                         children: _selectedAreas.map((area) {
                           return Chip(
-                            avatar: const Icon(Icons.location_on, size: 15, color: AppColors.primaryGreen),
+                            avatar: const Icon(
+                              Icons.location_on,
+                              size: 15,
+                              color: AppColors.primaryGreen,
+                            ),
                             label: Text(
                               area,
                               style: const TextStyle(
@@ -568,8 +710,14 @@ class _CreateServicePostPageState extends State<CreateServicePostPage> {
                               ),
                             ),
                             backgroundColor: AppColors.lightMint,
-                            side: BorderSide(color: AppColors.softSage.withValues(alpha: 0.8)),
-                            deleteIcon: const Icon(Icons.close_rounded, size: 15, color: Colors.grey),
+                            side: BorderSide(
+                              color: AppColors.softSage.withValues(alpha: 0.8),
+                            ),
+                            deleteIcon: const Icon(
+                              Icons.close_rounded,
+                              size: 15,
+                              color: Colors.grey,
+                            ),
                             onDeleted: () {
                               setState(() => _selectedAreas.remove(area));
                             },
@@ -587,12 +735,19 @@ class _CreateServicePostPageState extends State<CreateServicePostPage> {
                         ),
                         child: const Row(
                           children: [
-                            Icon(Icons.info_outline, size: 16, color: Colors.red),
+                            Icon(
+                              Icons.info_outline,
+                              size: 16,
+                              color: Colors.red,
+                            ),
                             SizedBox(width: 8),
                             Expanded(
                               child: Text(
                                 'No location chips added yet. Type a service area/city above and tap "Add".',
-                                style: TextStyle(fontSize: 11.5, color: Colors.red),
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  color: Colors.red,
+                                ),
                               ),
                             ),
                           ],
@@ -616,7 +771,10 @@ class _CreateServicePostPageState extends State<CreateServicePostPage> {
                         // 1. Experience Card (Read-Only from KYC Database)
                         Expanded(
                           child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 12,
+                            ),
                             decoration: BoxDecoration(
                               color: const Color(0xFFF3F4F6),
                               borderRadius: BorderRadius.circular(12),
@@ -626,7 +784,8 @@ class _CreateServicePostPageState extends State<CreateServicePostPage> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
                                   children: [
                                     Text(
                                       'Experience',
@@ -638,9 +797,20 @@ class _CreateServicePostPageState extends State<CreateServicePostPage> {
                                     ),
                                     const Row(
                                       children: [
-                                        Icon(Icons.lock_outline_rounded, size: 11, color: Colors.grey),
+                                        Icon(
+                                          Icons.lock_outline_rounded,
+                                          size: 11,
+                                          color: Colors.grey,
+                                        ),
                                         SizedBox(width: 2),
-                                        Text('KYC', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: Colors.grey)),
+                                        Text(
+                                          'KYC',
+                                          style: TextStyle(
+                                            fontSize: 9.5,
+                                            fontWeight: FontWeight.bold,
+                                            color: Colors.grey,
+                                          ),
+                                        ),
                                       ],
                                     ),
                                   ],
@@ -677,7 +847,10 @@ class _CreateServicePostPageState extends State<CreateServicePostPage> {
                         // 2. Jobs Done Count Card (Read-Only from Bookings Database)
                         Expanded(
                           child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 12,
+                            ),
                             decoration: BoxDecoration(
                               color: const Color(0xFFF3F4F6),
                               borderRadius: BorderRadius.circular(12),
@@ -687,7 +860,8 @@ class _CreateServicePostPageState extends State<CreateServicePostPage> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
                                   children: [
                                     Text(
                                       'Jobs Delivered',
@@ -699,9 +873,20 @@ class _CreateServicePostPageState extends State<CreateServicePostPage> {
                                     ),
                                     const Row(
                                       children: [
-                                        Icon(Icons.lock_outline_rounded, size: 11, color: Colors.grey),
+                                        Icon(
+                                          Icons.lock_outline_rounded,
+                                          size: 11,
+                                          color: Colors.grey,
+                                        ),
                                         SizedBox(width: 2),
-                                        Text('System', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: Colors.grey)),
+                                        Text(
+                                          'System',
+                                          style: TextStyle(
+                                            fontSize: 9.5,
+                                            fontWeight: FontWeight.bold,
+                                            color: Colors.grey,
+                                          ),
+                                        ),
                                       ],
                                     ),
                                   ],
@@ -734,12 +919,20 @@ class _CreateServicePostPageState extends State<CreateServicePostPage> {
                     const SizedBox(height: 8),
                     Row(
                       children: [
-                        const Icon(Icons.verified_user_rounded, size: 13, color: AppColors.primaryGreen),
+                        const Icon(
+                          Icons.verified_user_rounded,
+                          size: 13,
+                          color: AppColors.primaryGreen,
+                        ),
                         const SizedBox(width: 5),
                         Expanded(
                           child: Text(
                             'Experience & jobs completed are securely loaded from your profile & verified booking history (read-only).',
-                            style: TextStyle(fontSize: 10.5, color: Colors.grey.shade600, height: 1.25),
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              color: Colors.grey.shade600,
+                              height: 1.25,
+                            ),
                           ),
                         ),
                       ],
@@ -760,14 +953,21 @@ class _CreateServicePostPageState extends State<CreateServicePostPage> {
                       controller: _titleController,
                       decoration: InputDecoration(
                         labelText: 'Service Post Title *',
-                        hintText: 'e.g., Complete Bathroom Plumbing & Leak Repair',
+                        hintText:
+                            'e.g., Complete Bathroom Plumbing & Leak Repair',
                         filled: true,
                         fillColor: const Color(0xFFF9FAFB),
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
                       ),
                       validator: (val) {
-                        if (val == null || val.trim().isEmpty) return 'Please enter a service title';
-                        if (val.trim().length < 8) return 'Title should be at least 8 characters';
+                        if (val == null || val.trim().isEmpty) {
+                          return 'Please enter a service title';
+                        }
+                        if (val.trim().length < 8) {
+                          return 'Title should be at least 8 characters';
+                        }
                         return null;
                       },
                     ),
@@ -782,15 +982,28 @@ class _CreateServicePostPageState extends State<CreateServicePostPage> {
                               labelText: 'Pricing Model',
                               filled: true,
                               fillColor: const Color(0xFFF9FAFB),
-                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
                             ),
                             items: const [
-                              DropdownMenuItem(value: 'Starting At', child: Text('Starting At')),
-                              DropdownMenuItem(value: 'Fixed Price', child: Text('Fixed Price')),
-                              DropdownMenuItem(value: 'Hourly Rate', child: Text('Hourly Rate')),
+                              DropdownMenuItem(
+                                value: 'Starting At',
+                                child: Text('Starting At'),
+                              ),
+                              DropdownMenuItem(
+                                value: 'Fixed Price',
+                                child: Text('Fixed Price'),
+                              ),
+                              DropdownMenuItem(
+                                value: 'Hourly Rate',
+                                child: Text('Hourly Rate'),
+                              ),
                             ],
                             onChanged: (val) {
-                              if (val != null) setState(() => _pricingType = val);
+                              if (val != null) {
+                                setState(() => _pricingType = val);
+                              }
                             },
                           ),
                         ),
@@ -798,17 +1011,25 @@ class _CreateServicePostPageState extends State<CreateServicePostPage> {
                         Expanded(
                           child: TextFormField(
                             controller: _priceController,
-                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                            keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true,
+                            ),
                             decoration: InputDecoration(
                               labelText: 'Price (Rs. / LKR) *',
                               prefixText: 'Rs. ',
                               filled: true,
                               fillColor: const Color(0xFFF9FAFB),
-                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
                             ),
                             validator: (val) {
-                              if (val == null || val.trim().isEmpty) return 'Enter rate in LKR';
-                              if (double.tryParse(val) == null) return 'Invalid amount';
+                              if (val == null || val.trim().isEmpty) {
+                                return 'Enter rate in LKR';
+                              }
+                              if (double.tryParse(val) == null) {
+                                return 'Invalid amount';
+                              }
                               return null;
                             },
                           ),
@@ -827,7 +1048,9 @@ class _CreateServicePostPageState extends State<CreateServicePostPage> {
                               hintText: 'e.g., 2 - 3 Hours',
                               filled: true,
                               fillColor: const Color(0xFFF9FAFB),
-                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
                             ),
                           ),
                         ),
@@ -839,17 +1062,36 @@ class _CreateServicePostPageState extends State<CreateServicePostPage> {
                               labelText: 'Warranty Period',
                               filled: true,
                               fillColor: const Color(0xFFF9FAFB),
-                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
                             ),
                             items: const [
-                              DropdownMenuItem(value: 0, child: Text('No Warranty')),
-                              DropdownMenuItem(value: 1, child: Text('1 Month')),
-                              DropdownMenuItem(value: 3, child: Text('3 Months')),
-                              DropdownMenuItem(value: 6, child: Text('6 Months')),
-                              DropdownMenuItem(value: 12, child: Text('1 Year')),
+                              DropdownMenuItem(
+                                value: 0,
+                                child: Text('No Warranty'),
+                              ),
+                              DropdownMenuItem(
+                                value: 1,
+                                child: Text('1 Month'),
+                              ),
+                              DropdownMenuItem(
+                                value: 3,
+                                child: Text('3 Months'),
+                              ),
+                              DropdownMenuItem(
+                                value: 6,
+                                child: Text('6 Months'),
+                              ),
+                              DropdownMenuItem(
+                                value: 12,
+                                child: Text('1 Year'),
+                              ),
                             ],
                             onChanged: (val) {
-                              if (val != null) setState(() => _warrantyMonths = val);
+                              if (val != null) {
+                                setState(() => _warrantyMonths = val);
+                              }
                             },
                           ),
                         ),
@@ -865,11 +1107,17 @@ class _CreateServicePostPageState extends State<CreateServicePostPage> {
                         hintText: 'Describe procedures you carry out, tools used, and special skills...',
                         filled: true,
                         fillColor: const Color(0xFFF9FAFB),
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
                       ),
                       validator: (val) {
-                        if (val == null || val.trim().isEmpty) return 'Please write a description';
-                        if (val.trim().length < 15) return 'Must be at least 15 characters';
+                        if (val == null || val.trim().isEmpty) {
+                          return 'Please write a description';
+                        }
+                        if (val.trim().length < 15) {
+                          return 'Must be at least 15 characters';
+                        }
                         return null;
                       },
                     ),
@@ -897,7 +1145,10 @@ class _CreateServicePostPageState extends State<CreateServicePostPage> {
                           ),
                         ),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
                           decoration: BoxDecoration(
                             color: const Color(0xFFF3F4F6),
                             borderRadius: BorderRadius.circular(6),
@@ -906,7 +1157,11 @@ class _CreateServicePostPageState extends State<CreateServicePostPage> {
                           child: const Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Icons.lock_outline_rounded, size: 11, color: Colors.grey),
+                              Icon(
+                                Icons.lock_outline_rounded,
+                                size: 11,
+                                color: Colors.grey,
+                              ),
                               SizedBox(width: 3),
                               Text(
                                 'KYC Database',
@@ -924,7 +1179,10 @@ class _CreateServicePostPageState extends State<CreateServicePostPage> {
                     const SizedBox(height: 6),
                     Text(
                       'Official certifications and trade qualifications loaded directly from your verified profile documents:',
-                      style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Colors.grey.shade600,
+                      ),
                     ),
                     const SizedBox(height: 12),
 
@@ -936,18 +1194,25 @@ class _CreateServicePostPageState extends State<CreateServicePostPage> {
                         separatorBuilder: (_, _) => const SizedBox(height: 8),
                         itemBuilder: (context, index) {
                           return Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 10,
+                            ),
                             decoration: BoxDecoration(
                               color: const Color(0xFFF0FDF4),
                               borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: const Color(0xFFBBF7D0)),
+                              border: Border.all(
+                                color: const Color(0xFFBBF7D0),
+                              ),
                             ),
                             child: Row(
                               children: [
                                 Container(
                                   padding: const EdgeInsets.all(6),
                                   decoration: BoxDecoration(
-                                    color: AppColors.primaryGreen.withValues(alpha: 0.12),
+                                    color: AppColors.primaryGreen.withValues(
+                                      alpha: 0.12,
+                                    ),
                                     shape: BoxShape.circle,
                                   ),
                                   child: const Icon(
@@ -959,7 +1224,8 @@ class _CreateServicePostPageState extends State<CreateServicePostPage> {
                                 const SizedBox(width: 10),
                                 Expanded(
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       Text(
                                         _serviceProofs[index],
@@ -983,16 +1249,25 @@ class _CreateServicePostPageState extends State<CreateServicePostPage> {
                                 ),
                                 const SizedBox(width: 6),
                                 Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 7,
+                                    vertical: 3,
+                                  ),
                                   decoration: BoxDecoration(
                                     color: const Color(0xFFDCFCE7),
                                     borderRadius: BorderRadius.circular(6),
-                                    border: Border.all(color: const Color(0xFF86EFAC)),
+                                    border: Border.all(
+                                      color: const Color(0xFF86EFAC),
+                                    ),
                                   ),
                                   child: const Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      Icon(Icons.verified_rounded, size: 12, color: Color(0xFF16A34A)),
+                                      Icon(
+                                        Icons.verified_rounded,
+                                        size: 12,
+                                        color: Color(0xFF16A34A),
+                                      ),
                                       SizedBox(width: 3),
                                       Text(
                                         'Verified',
@@ -1020,12 +1295,19 @@ class _CreateServicePostPageState extends State<CreateServicePostPage> {
                         ),
                         child: Row(
                           children: [
-                            const Icon(Icons.info_outline_rounded, size: 18, color: Colors.grey),
+                            const Icon(
+                              Icons.info_outline_rounded,
+                              size: 18,
+                              color: Colors.grey,
+                            ),
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
                                 'No certifications on record yet. Complete your KYC Verification to display official badges.',
-                                style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: Colors.grey.shade600,
+                                ),
                               ),
                             ),
                           ],
@@ -1034,12 +1316,20 @@ class _CreateServicePostPageState extends State<CreateServicePostPage> {
                     const SizedBox(height: 10),
                     Row(
                       children: [
-                        const Icon(Icons.lock_rounded, size: 13, color: Colors.grey),
+                        const Icon(
+                          Icons.lock_rounded,
+                          size: 13,
+                          color: Colors.grey,
+                        ),
                         const SizedBox(width: 5),
                         Expanded(
                           child: Text(
                             'Certificates & service proofs are securely linked to your KYC profile and cannot be edited manually (read-only).',
-                            style: TextStyle(fontSize: 10.5, color: Colors.grey.shade600, height: 1.25),
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              color: Colors.grey.shade600,
+                              height: 1.25,
+                            ),
                           ),
                         ),
                       ],
@@ -1062,19 +1352,32 @@ class _CreateServicePostPageState extends State<CreateServicePostPage> {
                         Row(
                           children: [
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 6,
+                              ),
                               decoration: BoxDecoration(
                                 color: const Color(0xFFFEF3C7),
                                 borderRadius: BorderRadius.circular(8),
-                                border: Border.all(color: const Color(0xFFFCD34D)),
+                                border: Border.all(
+                                  color: const Color(0xFFFCD34D),
+                                ),
                               ),
                               child: Row(
                                 children: [
-                                  const Icon(Icons.star_rounded, color: Color(0xFFD97706), size: 18),
+                                  const Icon(
+                                    Icons.star_rounded,
+                                    color: Color(0xFFD97706),
+                                    size: 18,
+                                  ),
                                   const SizedBox(width: 4),
                                   Text(
                                     '$_rating Rating',
-                                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF92400E)),
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 13,
+                                      color: Color(0xFF92400E),
+                                    ),
                                   ),
                                 ],
                               ),
@@ -1082,12 +1385,19 @@ class _CreateServicePostPageState extends State<CreateServicePostPage> {
                             const SizedBox(width: 8),
                             Text(
                               '($_reviewCount verified reviews)',
-                              style: TextStyle(fontSize: 11.5, color: Colors.grey.shade700, fontWeight: FontWeight.w500),
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                color: Colors.grey.shade700,
+                                fontWeight: FontWeight.w500,
+                              ),
                             ),
                           ],
                         ),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
                           decoration: BoxDecoration(
                             color: const Color(0xFFF3F4F6),
                             borderRadius: BorderRadius.circular(6),
@@ -1096,7 +1406,11 @@ class _CreateServicePostPageState extends State<CreateServicePostPage> {
                           child: const Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Icons.lock_outline_rounded, size: 11, color: Colors.grey),
+                              Icon(
+                                Icons.lock_outline_rounded,
+                                size: 11,
+                                color: Colors.grey,
+                              ),
                               SizedBox(width: 3),
                               Text(
                                 'Order Database',
@@ -1114,7 +1428,10 @@ class _CreateServicePostPageState extends State<CreateServicePostPage> {
                     const SizedBox(height: 8),
                     Text(
                       'Authentic feedback received from verified customers upon job completion:',
-                      style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Colors.grey.shade600,
+                      ),
                     ),
                     const SizedBox(height: 12),
 
@@ -1131,42 +1448,66 @@ class _CreateServicePostPageState extends State<CreateServicePostPage> {
                             decoration: BoxDecoration(
                               color: const Color(0xFFFFFBEB),
                               borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: const Color(0xFFFDE68A)),
+                              border: Border.all(
+                                color: const Color(0xFFFDE68A),
+                              ),
                             ),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
                                   children: [
                                     Row(
                                       children: [
                                         ...List.generate(
                                           5,
-                                          (_) => const Icon(Icons.star_rounded, color: Color(0xFFF59E0B), size: 15),
+                                          (_) => const Icon(
+                                            Icons.star_rounded,
+                                            color: Color(0xFFF59E0B),
+                                            size: 15,
+                                          ),
                                         ),
                                         const SizedBox(width: 6),
                                         const Text(
                                           '5.0',
-                                          style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Color(0xFF92400E)),
+                                          style: TextStyle(
+                                            fontSize: 11.5,
+                                            fontWeight: FontWeight.bold,
+                                            color: Color(0xFF92400E),
+                                          ),
                                         ),
                                       ],
                                     ),
                                     Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 6,
+                                        vertical: 2,
+                                      ),
                                       decoration: BoxDecoration(
                                         color: const Color(0xFFDCFCE7),
                                         borderRadius: BorderRadius.circular(4),
-                                        border: Border.all(color: const Color(0xFF86EFAC)),
+                                        border: Border.all(
+                                          color: const Color(0xFF86EFAC),
+                                        ),
                                       ),
                                       child: const Row(
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
-                                          Icon(Icons.check_circle_rounded, size: 11, color: Color(0xFF16A34A)),
+                                          Icon(
+                                            Icons.check_circle_rounded,
+                                            size: 11,
+                                            color: Color(0xFF16A34A),
+                                          ),
                                           SizedBox(width: 3),
                                           Text(
                                             'Verified Customer',
-                                            style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: Color(0xFF15803D)),
+                                            style: TextStyle(
+                                              fontSize: 9.5,
+                                              fontWeight: FontWeight.bold,
+                                              color: Color(0xFF15803D),
+                                            ),
                                           ),
                                         ],
                                       ),
@@ -1198,12 +1539,19 @@ class _CreateServicePostPageState extends State<CreateServicePostPage> {
                         ),
                         child: Row(
                           children: [
-                            const Icon(Icons.info_outline_rounded, size: 18, color: Colors.grey),
+                            const Icon(
+                              Icons.info_outline_rounded,
+                              size: 18,
+                              color: Colors.grey,
+                            ),
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
                                 'No customer reviews recorded yet. Reviews will automatically appear once orders are completed.',
-                                style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: Colors.grey.shade600,
+                                ),
                               ),
                             ),
                           ],
@@ -1212,12 +1560,20 @@ class _CreateServicePostPageState extends State<CreateServicePostPage> {
                     const SizedBox(height: 10),
                     Row(
                       children: [
-                        const Icon(Icons.lock_rounded, size: 13, color: Colors.grey),
+                        const Icon(
+                          Icons.lock_rounded,
+                          size: 13,
+                          color: Colors.grey,
+                        ),
                         const SizedBox(width: 5),
                         Expanded(
                           child: Text(
                             'Customer reviews and ratings are authentic feedback from completed jobs and cannot be edited manually (read-only).',
-                            style: TextStyle(fontSize: 10.5, color: Colors.grey.shade600, height: 1.25),
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              color: Colors.grey.shade600,
+                              height: 1.25,
+                            ),
                           ),
                         ),
                       ],
@@ -1241,11 +1597,19 @@ class _CreateServicePostPageState extends State<CreateServicePostPage> {
                             controller: _inclusionInputController,
                             decoration: InputDecoration(
                               hintText: 'e.g., Free pipe pressure test, Site clean-up...',
-                              hintStyle: TextStyle(color: Colors.grey.shade400, fontSize: 13),
+                              hintStyle: TextStyle(
+                                color: Colors.grey.shade400,
+                                fontSize: 13,
+                              ),
                               filled: true,
                               fillColor: const Color(0xFFF9FAFB),
-                              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 10,
+                              ),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
                             ),
                             onSubmitted: (_) => _addInclusion(),
                           ),
@@ -1255,8 +1619,13 @@ class _CreateServicePostPageState extends State<CreateServicePostPage> {
                           style: ElevatedButton.styleFrom(
                             backgroundColor: AppColors.primaryGreen,
                             foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 12,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
                           ),
                           icon: const Icon(Icons.add, size: 18),
                           label: const Text('Add'),
@@ -1273,27 +1642,47 @@ class _CreateServicePostPageState extends State<CreateServicePostPage> {
                         separatorBuilder: (_, _) => const SizedBox(height: 6),
                         itemBuilder: (context, index) {
                           return Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 8,
+                            ),
                             decoration: BoxDecoration(
                               color: AppColors.lightMint.withValues(alpha: 0.4),
                               borderRadius: BorderRadius.circular(8),
-                              border: Border.all(color: AppColors.softSage.withValues(alpha: 0.5)),
+                              border: Border.all(
+                                color: AppColors.softSage.withValues(
+                                  alpha: 0.5,
+                                ),
+                              ),
                             ),
                             child: Row(
                               children: [
-                                const Icon(Icons.check_circle_rounded, color: AppColors.primaryGreen, size: 16),
+                                const Icon(
+                                  Icons.check_circle_rounded,
+                                  color: AppColors.primaryGreen,
+                                  size: 16,
+                                ),
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Text(
                                     _inclusions[index],
-                                    style: const TextStyle(fontSize: 13, color: AppColors.darkForest),
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      color: AppColors.darkForest,
+                                    ),
                                   ),
                                 ),
                                 IconButton(
-                                  icon: const Icon(Icons.close, size: 16, color: Colors.grey),
+                                  icon: const Icon(
+                                    Icons.close,
+                                    size: 16,
+                                    color: Colors.grey,
+                                  ),
                                   padding: EdgeInsets.zero,
                                   constraints: const BoxConstraints(),
-                                  onPressed: () => setState(() => _inclusions.removeAt(index)),
+                                  onPressed: () => setState(
+                                    () => _inclusions.removeAt(index),
+                                  ),
                                 ),
                               ],
                             ),
@@ -1303,7 +1692,10 @@ class _CreateServicePostPageState extends State<CreateServicePostPage> {
                     else
                       Text(
                         'Add 2-4 items so homeowners know exactly what you provide.',
-                        style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Colors.grey.shade600,
+                        ),
                       ),
                   ],
                 ),
@@ -1333,25 +1725,14 @@ class _CreateServicePostPageState extends State<CreateServicePostPage> {
                                   borderRadius: BorderRadius.circular(10),
                                   border: Border.all(color: AppColors.softSage),
                                 ),
-                                child: Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    const Icon(Icons.camera_alt_rounded, color: AppColors.primaryGreen, size: 26),
-                                    const SizedBox(height: 4),
-                                    Padding(
-                                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                                      child: Text(
-                                        _sampleImages[index],
-                                        style: const TextStyle(fontSize: 9, fontWeight: FontWeight.bold),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ),
-                                  ],
+                                child: LocalPhotoThumbnail(
+                                  value: _sampleImages[index],
                                 ),
                               ),
                               GestureDetector(
-                                onTap: () => setState(() => _sampleImages.removeAt(index)),
+                                onTap: () => setState(
+                                  () => _sampleImages.removeAt(index),
+                                ),
                                 child: Container(
                                   margin: const EdgeInsets.all(2),
                                   padding: const EdgeInsets.all(2),
@@ -1359,7 +1740,11 @@ class _CreateServicePostPageState extends State<CreateServicePostPage> {
                                     color: Colors.red,
                                     shape: BoxShape.circle,
                                   ),
-                                  child: const Icon(Icons.close, size: 12, color: Colors.white),
+                                  child: const Icon(
+                                    Icons.close,
+                                    size: 12,
+                                    color: Colors.white,
+                                  ),
                                 ),
                               ),
                             ],
@@ -1371,7 +1756,10 @@ class _CreateServicePostPageState extends State<CreateServicePostPage> {
                         padding: const EdgeInsets.only(bottom: 8.0),
                         child: Text(
                           'Upload quality photos of past installations, repairs or tools to build immediate booking trust.',
-                          style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Colors.grey.shade600,
+                          ),
                         ),
                       ),
                     const SizedBox(height: 10),
@@ -1379,11 +1767,16 @@ class _CreateServicePostPageState extends State<CreateServicePostPage> {
                       style: OutlinedButton.styleFrom(
                         foregroundColor: AppColors.primaryGreen,
                         side: const BorderSide(color: AppColors.primaryGreen),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
                       ),
-                      icon: const Icon(Icons.add_photo_alternate_outlined, size: 18),
+                      icon: const Icon(
+                        Icons.add_photo_alternate_outlined,
+                        size: 18,
+                      ),
                       label: const Text('Add Service Work Photo'),
-                      onPressed: _addSampleImage,
+                      onPressed: _pickingPhoto ? null : _addSampleImage,
                     ),
                   ],
                 ),
@@ -1398,21 +1791,31 @@ class _CreateServicePostPageState extends State<CreateServicePostPage> {
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primaryGreen,
                     foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
                     elevation: 2,
                   ),
                   icon: _isSubmitting
                       ? const SizedBox(
                           width: 20,
                           height: 20,
-                          child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                          child: CircularProgressIndicator(
+                            color: Colors.white,
+                            strokeWidth: 2,
+                          ),
                         )
                       : const Icon(Icons.publish_rounded),
                   label: Text(
                     _isSubmitting
                         ? 'Publishing Service...'
-                        : (isEditing ? 'Save Changes' : 'Publish Service to Marketplace'),
-                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                        : (isEditing
+                              ? 'Save Changes'
+                              : 'Publish Service to Marketplace'),
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   onPressed: _isSubmitting ? null : _handleSubmit,
                 ),

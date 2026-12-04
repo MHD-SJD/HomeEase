@@ -11,6 +11,17 @@ The **HomeEase Service Provider App** is a full-featured Flutter mobile applicat
 
 This repository currently contains the **complete frontend UI/UX and service layer**. This document outlines the existing frontend features and provides a detailed **Backend Development Specification** for the backend engineering team (Database schemas, REST API endpoints, and payload formats).
 
+## Customer Messaging
+
+The provider app includes a Messages tab for customer conversations. Messages are persisted by the unified backend and refreshed while a conversation is open. The authenticated API is available under both `/api` and `/api/v1`:
+
+- `POST /messages/conversations` — customers create or retrieve a conversation using `provider_profile_id`.
+- `GET /messages/conversations` — list conversations for the authenticated customer or provider.
+- `GET /messages/conversations/{conversation_id}` — read the latest messages and mark incoming messages as read.
+- `POST /messages/conversations/{conversation_id}` — send a message with a `content` field (up to 2,000 characters).
+
+Only the customer and the linked service provider can access a conversation.
+
 ---
 
 ## 🚀 2. Frontend Features Already Implemented

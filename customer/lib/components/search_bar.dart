@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../pages/peoples_page.dart';
 import '../pages/caregiver_detail_page.dart';
+import '../services/api_client.dart';
 import '../services/theme_service.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -141,18 +142,19 @@ class _ServiceSearchModal extends StatefulWidget {
 class _ServiceSearchModalState extends State<_ServiceSearchModal> {
   late final TextEditingController _queryCtrl;
   String _query = '';
+  List<CaregiverPerson> _liveProviders = [];
 
   final List<String> _quickCategories = [
     'Home Cleaning',
-    'Deep Cleaning',
-    'Kitchen Cleaning',
-    'Bathroom Cleaning',
-    'Sofa Cleaning',
-    'Carpet Cleaning',
-    'Window Cleaning',
-    'Office Cleaning',
-    'Mattress Cleaning',
-    'Move-in / Move-out',
+    'Plumber',
+    'Electrician',
+    'Carpenter',
+    'Home Nurse',
+    'Elderly Care',
+    'Baby Care',
+    'Painter',
+    'AC Servicing',
+    'Landscaping',
   ];
 
   @override
@@ -160,6 +162,55 @@ class _ServiceSearchModalState extends State<_ServiceSearchModal> {
     super.initState();
     _query = widget.initialQuery;
     _queryCtrl = TextEditingController(text: widget.initialQuery);
+    _loadProvidersFromDb();
+  }
+
+  Future<void> _loadProvidersFromDb() async {
+    try {
+      final res = await ApiClient.instance.get('/profiles/providers', authenticated: false);
+      if (res.isSuccess && res.data is List) {
+        final list = res.data as List;
+        final parsed = <CaregiverPerson>[];
+        for (final item in list) {
+          if (item is Map) {
+            final firstName = item['first_name']?.toString() ?? '';
+            final lastName = item['last_name']?.toString() ?? '';
+            final name = '$firstName $lastName'.trim();
+            final headline = item['headline']?.toString() ?? 'Home Specialist';
+            final cat = item['category']?.toString() ?? 'General';
+            final city = item['city']?.toString() ?? 'Colombo';
+            final rating = (item['rating'] as num?)?.toDouble() ?? 5.0;
+            final reviews = (item['review_count'] as num?)?.toInt() ?? 0;
+            final exp = (item['years_of_experience'] as num?)?.toInt() ?? 3;
+            final rate = (item['hourly_rate'] as num?)?.toDouble() ?? 3500.0;
+            final isBusy = item['is_busy'] == true;
+            parsed.add(
+              CaregiverPerson(
+                profileId: item['profile_id']?.toString(),
+                name: name,
+                role: headline,
+                category: cat,
+                rating: rating,
+                reviewsCount: reviews,
+                experience: '$exp+ yrs exp',
+                location: city,
+                rate: 'LKR ${rate.toStringAsFixed(0)}/session',
+                isAvailable: !isBusy,
+                tags: const ['Verified', 'Top Rated'],
+                avatarIcon: Icons.verified_user_rounded,
+                avatarGradient: const [Color(0xFF2BAAAA), Color(0xFF1A3C5E)],
+                isBusy: isBusy,
+                busyReason: item['busy_reason']?.toString(),
+                availabilityStatus: item['availability_status']?.toString() ?? 'Free',
+              ),
+            );
+          }
+        }
+        if (mounted) {
+          setState(() => _liveProviders = parsed);
+        }
+      }
+    } catch (_) {}
   }
 
   @override
@@ -170,11 +221,11 @@ class _ServiceSearchModalState extends State<_ServiceSearchModal> {
 
   List<CaregiverPerson> get _matchedMembers {
     if (_query.trim().isEmpty) {
-      return kCaregiversList;
+      return _liveProviders;
     }
 
     final q = _query.trim().toLowerCase();
-    return kCaregiversList.where((p) {
+    return _liveProviders.where((p) {
       final nameMatch = p.name.toLowerCase().contains(q);
       final categoryMatch = p.category.toLowerCase().contains(q);
       final roleMatch = p.role.toLowerCase().contains(q);

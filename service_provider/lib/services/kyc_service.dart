@@ -24,6 +24,21 @@ class KycService extends ChangeNotifier {
   KycStatus get status => _data.status;
 
   void _initDefault() {
+    if (!ApiConfig.frontendDemoMode) {
+      _data = KycFormData(
+        status: KycStatus.notStarted,
+        currentStep: 1,
+        personal: PersonalDetails(),
+        address: AddressDetails(),
+        skills: ServiceSkillsDetails(
+          selectedCategories: [],
+          specializations: [],
+          bio: '',
+        ),
+        bank: BankDetails(),
+      );
+      return;
+    }
     _data = KycFormData(
       status: KycStatus.approved,
       currentStep: 6,
@@ -83,6 +98,7 @@ class KycService extends ChangeNotifier {
 
   /// Fetch KYC profile and verification status from backend (`GET /api/kyc`)
   Future<KycFormData> fetchKycProfile() async {
+    if (ApiConfig.frontendDemoMode) return _data;
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();

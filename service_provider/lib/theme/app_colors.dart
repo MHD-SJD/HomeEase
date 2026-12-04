@@ -8,6 +8,7 @@ class AppColors {
   static const Color primaryGreen = Color(0xFF235347); // #235347 (Main Primary Brand)
   static const Color softSage = Color(0xFF8EB69B);     // #8EB69B (Secondary Accent / Border)
   static const Color lightMint = Color(0xFFDAF1DE);    // #DAF1DE (Surface / Active Background)
+  static const Color mutedText = Color(0xFF4B5563);    // Secondary / Muted Text Color
 
   // Gradients
   static const LinearGradient welcomeGradient = LinearGradient(

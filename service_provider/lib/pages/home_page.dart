@@ -16,9 +16,8 @@ import '../components/language_selection_dialog.dart';
 import '../theme/app_colors.dart';
 import 'job_details_page.dart';
 import 'order_list_detail_page.dart';
-import 'submit_quotation_page.dart';
 import 'kyc/verified_profile_page.dart';
-import 'services_page.dart';
+import 'post_inquiries_page.dart';
 import 'jobs_page.dart';
 import '../components/quick_booking_alert_dialog.dart';
 import '../services/quick_booking_service.dart';
@@ -53,15 +52,12 @@ class _HomePageState extends State<HomePage> {
 
   final OrderService _orderService = OrderService();
   bool get _isOnline => _orderService.isOnline;
-  String _orderFilter = 'All';
   final WalletService _walletService = WalletService.instance;
   String _earningsHistoryFilter = 'All';
   final QuickBookingService _quickBookingService = QuickBookingService();
   bool _isAlertModalOpen = false;
 
   final ServicePostService _servicePostService = ServicePostService();
-  int _servicesInitialSegment = 0;
-  int _servicesNavKey = 0;
   String _inquiryFilter = 'All';
 
   List<CustomerOrder> get _orders => _orderService.orders;
@@ -77,6 +73,8 @@ class _HomePageState extends State<HomePage> {
     _servicePostService.addListener(_onServiceChange);
     OrderService().fetchOrders();
     KycService().fetchKycProfile();
+    WalletService.instance.fetchWallet();
+    _servicePostService.fetchInquiries();
   }
 
   @override
@@ -147,460 +145,15 @@ class _HomePageState extends State<HomePage> {
             o.status == OrderStatus.inProgress,
       )
       .length;
-  // ignore: unused_element
-  int get _pendingRequests =>
-      _orders.where((o) => o.status == OrderStatus.pending).length;
-  // ignore: unused_element
-  int get _immediatePendingRequests => _orders
-      .where((o) => o.status == OrderStatus.pending && o.isImmediate)
-      .length;
-  // ignore: unused_element
-  List<CustomerOrder> get _todayAndImmediateOrders {
-    final now = DateTime.now();
-    return _orders.where((order) {
-      final isToday =
-          order.time.toLowerCase().contains('today') ||
-          order.isScheduledOn(now);
-      return isToday || order.isImmediate;
-    }).toList();
-  }
 
   String get _earnings {
     final completedTotal = _orders
         .where((o) => o.status == OrderStatus.completed)
         .fold(0.0, (sum, o) => sum + o.numericAmount);
-    return '\$${(completedTotal > 0 ? completedTotal : 1420.0).toStringAsFixed(0)}';
-  }
-
-  void _acceptOrder(CustomerOrder order) async {
-    await OrderService().acceptOrder(order);
-    if (!mounted) return;
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          'Order from ${order.clientName} accepted! Added to Today\'s Schedule.',
-        ),
-        backgroundColor: Colors.green.shade700,
-        behavior: SnackBarBehavior.floating,
-        duration: const Duration(seconds: 3),
-        action: SnackBarAction(
-          label: 'UNDO',
-          textColor: Colors.white,
-          onPressed: () {
-            OrderService().updateOrderStatus(order, OrderStatus.pending);
-          },
-        ),
-      ),
-    );
-  }
-
-  void _declineOrder(CustomerOrder order) {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Decline Request?'),
-        content: Text(
-          'Are you sure you want to decline the request from ${order.clientName}?',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
-            onPressed: () async {
-              Navigator.pop(ctx);
-              await OrderService().declineOrder(order);
-              if (!mounted) return;
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text('Order from ${order.clientName} declined.'),
-                  backgroundColor: Colors.redAccent,
-                  behavior: SnackBarBehavior.floating,
-                ),
-              );
-            },
-            child: const Text('Decline', style: TextStyle(color: Colors.white)),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // ignore: unused_element
-  void _showOrderDetails(CustomerOrder order) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) {
-        return Container(
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-          ),
-          padding: EdgeInsets.only(
-            top: 16,
-            left: 20,
-            right: 20,
-            bottom: MediaQuery.of(ctx).viewInsets.bottom + 24,
-          ),
-          child: SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Center(
-                  child: Container(
-                    width: 44,
-                    height: 5,
-                    decoration: BoxDecoration(
-                      color: Colors.grey.shade300,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      'Order ID: #${order.id}',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.grey.shade600,
-                      ),
-                    ),
-                    _buildStatusBadge(order.status),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  order.serviceType,
-                  style: const TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 16),
-
-                // Customer Information Card
-                Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: Colors.grey.shade50,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: Colors.grey.shade200),
-                  ),
-                  child: Column(
-                    children: [
-                      Row(
-                        children: [
-                          CircleAvatar(
-                            radius: 22,
-                            backgroundColor: Colors.indigo.shade100,
-                            child: Text(
-                              order.clientName.substring(0, 1),
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                color: Colors.indigo.shade800,
-                                fontSize: 16,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  order.clientName,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 16,
-                                  ),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  order.clientPhone,
-                                  style: TextStyle(
-                                    color: Colors.grey.shade700,
-                                    fontSize: 13,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                      const Divider(height: 20),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Icon(
-                            Icons.location_on_outlined,
-                            size: 18,
-                            color: Colors.indigo,
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              order.clientAddress,
-                              style: TextStyle(
-                                color: Colors.grey.shade800,
-                                fontSize: 13,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          const Icon(
-                            Icons.access_time_rounded,
-                            size: 18,
-                            color: Colors.indigo,
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            order.time,
-                            style: TextStyle(
-                              color: Colors.grey.shade800,
-                              fontSize: 13,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 16),
-
-                // Problem / Requirements Description
-                const Text(
-                  'Customer Problem & Notes',
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-                ),
-                const SizedBox(height: 6),
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: Colors.indigo.shade50.withValues(alpha: 0.35),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: Colors.indigo.shade100),
-                  ),
-                  child: Text(
-                    order.description,
-                    style: TextStyle(
-                      color: Colors.grey.shade800,
-                      fontSize: 13,
-                      height: 1.4,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-
-                // Amount
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Text(
-                      'Estimated Fee',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    Text(
-                      order.amount,
-                      style: const TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.primaryGreen,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 20),
-
-                // Action Buttons
-                if (order.status == OrderStatus.pending) ...[
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton(
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: Colors.redAccent,
-                            side: const BorderSide(color: Colors.redAccent),
-                            padding: const EdgeInsets.symmetric(vertical: 13),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
-                          onPressed: () {
-                            Navigator.pop(ctx);
-                            _declineOrder(order);
-                          },
-                          child: const Text('Decline'),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: OutlinedButton(
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: AppColors.primaryGreen,
-                            side: const BorderSide(
-                              color: AppColors.primaryGreen,
-                            ),
-                            padding: const EdgeInsets.symmetric(vertical: 13),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
-                          onPressed: () {
-                            Navigator.pop(ctx);
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) =>
-                                    SubmitQuotationPage(order: order),
-                              ),
-                            ).then((_) => setState(() {}));
-                          },
-                          child: const Text('Quote'),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: ElevatedButton(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.primaryGreen,
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(vertical: 13),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
-                          onPressed: () {
-                            Navigator.pop(ctx);
-                            _acceptOrder(order);
-                          },
-                          child: const Text('Accept'),
-                        ),
-                      ),
-                    ],
-                  ),
-                ] else ...[
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: AppColors.primaryGreen,
-                            side: const BorderSide(
-                              color: AppColors.primaryGreen,
-                            ),
-                            padding: const EdgeInsets.symmetric(vertical: 13),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
-                          icon: const Icon(
-                            Icons.manage_accounts_rounded,
-                            size: 18,
-                          ),
-                          label: const Text('Job Lifecycle'),
-                          onPressed: () {
-                            Navigator.pop(ctx);
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => JobDetailsPage(order: order),
-                              ),
-                            ).then((_) => setState(() {}));
-                          },
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: ElevatedButton(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.primaryGreen,
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(vertical: 13),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
-                          onPressed: () => Navigator.pop(ctx),
-                          child: const Text('Close'),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildStatusBadge(OrderStatus status) {
-    Color bg;
-    Color text;
-    String label;
-
-    switch (status) {
-      case OrderStatus.pending:
-        bg = const Color(0xFFFEF3C7);
-        text = const Color(0xFFB45309);
-        label = 'Pending Request';
-        break;
-      case OrderStatus.accepted:
-        bg = AppColors.lightMint;
-        text = AppColors.primaryGreen;
-        label = 'Accepted';
-        break;
-      case OrderStatus.inProgress:
-        bg = AppColors.softSage.withValues(alpha: 0.25);
-        text = AppColors.richForest;
-        label = 'In Progress';
-        break;
-      case OrderStatus.completed:
-        bg = AppColors.lightMint;
-        text = AppColors.primaryGreen;
-        label = 'Completed';
-        break;
-      case OrderStatus.declined:
-        bg = Colors.red.shade50;
-        text = Colors.red.shade800;
-        label = 'Declined';
-        break;
-    }
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: text.withValues(alpha: 0.3)),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          color: text,
-          fontSize: 11,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-    );
+    final displayAmt = _walletService.pendingPayout > 0
+        ? _walletService.pendingPayout
+        : completedTotal;
+    return 'LKR ${displayAmt.toStringAsFixed(0)}';
   }
 
   @override
@@ -663,15 +216,6 @@ class _HomePageState extends State<HomePage> {
                     setState(() {});
                   },
                 ),
-                ServicesPage(
-                  key: ValueKey(_servicesNavKey),
-                  orders: _orders,
-                  showAppBar: false,
-                  initialSegment: _servicesInitialSegment,
-                  onOrderUpdated: (order) {
-                    setState(() {});
-                  },
-                ),
                 _buildEarningsTab(theme),
                 _buildProfileTab(theme),
               ],
@@ -699,10 +243,8 @@ class _HomePageState extends State<HomePage> {
       case 1:
         return LanguageService.tr('nav_jobs');
       case 2:
-        return LanguageService.tr('nav_services');
-      case 3:
         return LanguageService.tr('nav_earnings');
-      case 4:
+      case 3:
         return LanguageService.tr('nav_profile');
       case 0:
       default:
@@ -712,6 +254,14 @@ class _HomePageState extends State<HomePage> {
 
   // Tab 0: Home Dashboard
   Widget _buildHomeDashboard(ThemeData theme) {
+    final activeExecutionOrders = _orders
+        .where(
+          (o) =>
+              o.status == OrderStatus.inProgress ||
+              (o.status == OrderStatus.accepted &&
+                  (o.isImmediate || o.isEnRoute || o.hasArrived)),
+        )
+        .toList();
 
     final allInquiries = _servicePostService.inquiries;
     final pendingInquiries = allInquiries
@@ -749,7 +299,7 @@ class _HomePageState extends State<HomePage> {
                 verified: KycService().data.status == KycStatus.approved,
                 online: _isOnline,
                 immediate: _orderService.isImmediateWorkActive,
-                onProfile: () => setState(() => _currentIndex = 4),
+                onProfile: () => setState(() => _currentIndex = 3),
                 onManage: () =>
                     Navigator.pushNamed(context, AppRoutes.availability),
                 onLanguage: () => LanguageSelectionModal.show(context),
@@ -763,6 +313,16 @@ class _HomePageState extends State<HomePage> {
                 },
                 onImmediateChanged: (value) {
                   setState(() => _orderService.toggleImmediateWork(value));
+                  if (value) {
+                    _quickBookingService.simulateIncomingQuickBooking(
+                      appOpen: true,
+                    );
+                  }
+                },
+                onSimulateQuickJob: () {
+                  _quickBookingService.simulateIncomingQuickBooking(
+                    appOpen: true,
+                  );
                 },
               ),
               const SizedBox(height: 18),
@@ -770,6 +330,12 @@ class _HomePageState extends State<HomePage> {
               if (KycService().data.status != KycStatus.approved) ...[
                 _buildKycStatusBanner(theme),
                 const SizedBox(height: 20),
+              ],
+
+              // Active Quick / Ongoing Job Live Execution Banner
+              if (activeExecutionOrders.isNotEmpty) ...[
+                _buildActiveExecutionOrderCard(activeExecutionOrders.first),
+                const SizedBox(height: 18),
               ],
 
               // 2. Quick Actions & Performance Hub (Full Screen Modern UI)
@@ -825,11 +391,12 @@ class _HomePageState extends State<HomePage> {
                     label: 'Inquiries',
                     icon: Icons.mark_email_unread_rounded,
                     color: const Color(0xFFDB6507),
-                    onTap: () => setState(() {
-                      _servicesInitialSegment = 1;
-                      _servicesNavKey++;
-                      _currentIndex = 2;
-                    }),
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const PostInquiriesPage(),
+                      ),
+                    ),
                   ),
                   DashboardShortcut(
                     label: 'Schedule',
@@ -848,7 +415,7 @@ class _HomePageState extends State<HomePage> {
                     label: 'Earnings',
                     icon: Icons.account_balance_wallet_outlined,
                     color: const Color(0xFF00A47D),
-                    onTap: () => setState(() => _currentIndex = 3),
+                    onTap: () => setState(() => _currentIndex = 2),
                   ),
                   DashboardShortcut(
                     label: 'Reports',
@@ -870,11 +437,12 @@ class _HomePageState extends State<HomePage> {
                 borderRadius: BorderRadius.circular(16),
                 child: InkWell(
                   onTap: () {
-                    setState(() {
-                      _servicesInitialSegment = 1;
-                      _servicesNavKey++;
-                      _currentIndex = 2; // Direct jump to Services -> Inquiries Tab
-                    });
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const PostInquiriesPage(),
+                      ),
+                    );
                   },
                   borderRadius: BorderRadius.circular(16),
                   child: Container(
@@ -1043,12 +611,12 @@ class _HomePageState extends State<HomePage> {
                               ),
                             ),
                             onPressed: () {
-                              setState(() {
-                                _servicesInitialSegment = 1;
-                                _servicesNavKey++;
-                                _currentIndex =
-                                    2; // Direct jump to Services -> Inquiries Tab
-                              });
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => const PostInquiriesPage(),
+                                ),
+                              );
                             },
                             icon: const Icon(
                               Icons.mark_email_unread_outlined,
@@ -1162,7 +730,7 @@ class _HomePageState extends State<HomePage> {
                       iconBgColor: const Color(0xFFD1FAE5),
                       onTap: () {
                         setState(() {
-                          _currentIndex = 3; // Direct jump to Earnings Tab with payout amounts
+                          _currentIndex = 2; // Direct jump to Earnings Tab
                         });
                       },
                     ),
@@ -1209,11 +777,12 @@ class _HomePageState extends State<HomePage> {
                   ),
                   TextButton(
                     onPressed: () {
-                      setState(() {
-                        _servicesInitialSegment = 1;
-                        _servicesNavKey++;
-                        _currentIndex = 2; // Jump to Services -> Inquiries Tab
-                      });
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const PostInquiriesPage(),
+                        ),
+                      );
                     },
                     style: TextButton.styleFrom(
                       foregroundColor: AppColors.primaryGreen,
@@ -1314,11 +883,12 @@ class _HomePageState extends State<HomePage> {
                         ),
                       ),
                       onPressed: () {
-                        setState(() {
-                          _servicesInitialSegment = 1;
-                          _servicesNavKey++;
-                          _currentIndex = 2; // Jump to Services -> Inquiries Tab
-                        });
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const PostInquiriesPage(),
+                          ),
+                        );
                       },
                       icon: const Icon(Icons.arrow_forward_rounded, size: 16),
                       label: Text(
@@ -1759,6 +1329,7 @@ class _HomePageState extends State<HomePage> {
         text = 'Declined';
         break;
       case InquiryStatus.accepted:
+      default:
         bg = const Color(0xFFDBEAFE);
         fg = const Color(0xFF1D4ED8);
         text = 'Accepted';
@@ -2684,7 +2255,7 @@ class _HomePageState extends State<HomePage> {
                       ),
                       onPressed: () {
                         setState(() {
-                          _currentIndex = 4;
+                          _currentIndex = 3;
                         });
                       },
                       child: const Text(
@@ -2798,54 +2369,172 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  // ignore: unused_element
-  Widget _buildFilterChip(String label, int count) {
-    final isSelected = _orderFilter == label;
-    return GestureDetector(
-      onTap: () {
-        setState(() {
-          _orderFilter = label;
-        });
-      },
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? AppColors.lightMint
-              : Colors.white.withValues(alpha: 0.85),
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: isSelected ? AppColors.primaryGreen : Colors.white,
-            width: isSelected ? 1.4 : 1.0,
+  Widget _buildActiveExecutionOrderCard(CustomerOrder order) {
+    final isInProgress = order.status == OrderStatus.inProgress;
+    final hasArrived = order.hasArrived;
+    final isEnRoute = order.isEnRoute;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: isInProgress
+              ? [AppColors.deepEvergreen, AppColors.primaryGreen]
+              : isEnRoute
+              ? [const Color(0xFF0F766E), const Color(0xFF0D9488)]
+              : [const Color(0xFF1E3A8A), const Color(0xFF2563EB)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.primaryGreen.withValues(alpha: 0.22),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
           ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.02),
-              blurRadius: 6,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (isSelected) ...[
-              const Icon(Icons.check, size: 14, color: AppColors.primaryGreen),
-              const SizedBox(width: 4),
-            ],
-            Text(
-              '$label ($count)',
-              style: TextStyle(
-                color: isSelected
-                    ? AppColors.darkForest
-                    : const Color(0xFF4B5563),
-                fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                fontSize: 12,
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Row(
+                children: [
+                  Icon(
+                    isInProgress
+                        ? Icons.construction_rounded
+                        : hasArrived
+                        ? Icons.where_to_vote_rounded
+                        : Icons.directions_car_filled_rounded,
+                    color: Colors.white,
+                    size: 18,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    isInProgress
+                        ? 'LIVE WORK IN PROGRESS'
+                        : hasArrived
+                        ? 'ARRIVED • UPLOAD BEFORE PHOTOS'
+                        : isEnRoute
+                        ? 'EN ROUTE TO WORKPLACE (දැන් එන ගමන්)'
+                        : 'ACCEPTED QUICK JOB • READY TO GO',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 0.6,
+                    ),
+                  ),
+                ],
               ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.2),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  order.amount,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            '${order.clientName} • ${order.serviceType}',
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 15,
+              fontWeight: FontWeight.w800,
             ),
-          ],
-        ),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            order.clientAddress,
+            style: TextStyle(
+              color: Colors.white.withValues(alpha: 0.9),
+              fontSize: 12,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              if (!isInProgress && !isEnRoute) ...[
+                Expanded(
+                  child: ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.white,
+                      foregroundColor: const Color(0xFF1E3A8A),
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                    icon: const Icon(Icons.directions_car_rounded, size: 17),
+                    label: const Text(
+                      "I'm On My Way Now (දැන් එනවා)",
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 12,
+                      ),
+                    ),
+                    onPressed: () {
+                      OrderService().markEnRoute(order);
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => JobDetailsPage(order: order),
+                        ),
+                      ).then((_) => setState(() {}));
+                    },
+                  ),
+                ),
+              ] else ...[
+                Expanded(
+                  child: ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.white,
+                      foregroundColor: AppColors.deepEvergreen,
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                    icon: const Icon(Icons.open_in_new_rounded, size: 17),
+                    label: Text(
+                      isInProgress
+                          ? 'Open Active Work & Complete Job'
+                          : hasArrived
+                          ? 'Upload Before Photos & Start Work'
+                          : 'Arrived at Workplace / Manage Job',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 12,
+                      ),
+                    ),
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => JobDetailsPage(order: order),
+                        ),
+                      ).then((_) => setState(() {}));
+                    },
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -3031,7 +2720,7 @@ class _HomePageState extends State<HomePage> {
 
           const SizedBox(height: 14),
 
-          // ── Quick Deposit Channels (eZ Cash, Reload, Bank Card, Slip) ──
+          // ── Quick Deposit Channels (eZ Cash, Bank Card, Bank Slip) ──
           Row(
             children: [
               Expanded(
@@ -3042,17 +2731,6 @@ class _HomePageState extends State<HomePage> {
                   color: const Color(0xFFF59E0B),
                   onTap: () =>
                       TopUpWalletModal.show(context, initialMethod: 'ezCash'),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _buildQuickTopUpChannel(
-                  title: 'Reload',
-                  subtitle: 'Carrier SIM',
-                  icon: Icons.phone_android_rounded,
-                  color: const Color(0xFF0284C7),
-                  onTap: () =>
-                      TopUpWalletModal.show(context, initialMethod: 'reload'),
                 ),
               ),
               const SizedBox(width: 8),
@@ -3140,7 +2818,7 @@ class _HomePageState extends State<HomePage> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'LKR ${(pendingPayout > 0 ? pendingPayout : 1278.0).toStringAsFixed(2)}',
+                  'LKR ${(wallet.pendingPayout > 0 ? wallet.pendingPayout : pendingPayout).toStringAsFixed(2)}',
                   style: const TextStyle(
                     color: Colors.white,
                     fontSize: 34,
@@ -3164,7 +2842,7 @@ class _HomePageState extends State<HomePage> {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          'LKR ${(totalRevenue > 0 ? totalRevenue : 1420.0).toStringAsFixed(2)}',
+                          'LKR ${(wallet.lifetimeGross > 0 ? wallet.lifetimeGross : totalRevenue).toStringAsFixed(2)}',
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 16,
@@ -3220,8 +2898,8 @@ class _HomePageState extends State<HomePage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        children: const [
+                      const Row(
+                        children: [
                           Icon(
                             Icons.check_circle_rounded,
                             color: Color(0xFF10B981),
@@ -3256,11 +2934,11 @@ class _HomePageState extends State<HomePage> {
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(color: Colors.grey.shade200),
                   ),
-                  child: Column(
+                  child: const Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
-                        children: const [
+                        children: [
                           Icon(
                             Icons.percent_rounded,
                             color: Color(0xFF3B82F6),
@@ -3273,8 +2951,8 @@ class _HomePageState extends State<HomePage> {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 6),
-                      const Text(
+                      SizedBox(height: 6),
+                      Text(
                         '10% per job',
                         style: TextStyle(
                           fontSize: 15,
@@ -3821,21 +3499,37 @@ class _HomePageState extends State<HomePage> {
                 width: double.infinity,
                 height: 48,
                 child: ElevatedButton(
-                  onPressed: () {
+                  onPressed: () async {
                     final amt = double.tryParse(payoutCtrl.text.trim()) ?? 0;
                     if (amt <= 0) return;
-                    _walletService.requestPayout(
+                    final bank = KycService().data.bank;
+                    final ok = await _walletService.requestPayout(
                       amount: amt,
-                      bankName: 'Commercial Bank of Ceylon',
-                      accountNumber: '•••• 9102',
+                      bankName: bank.bankName.isNotEmpty
+                          ? bank.bankName
+                          : 'Commercial Bank of Ceylon',
+                      accountNumber: bank.accountNumber.isNotEmpty
+                          ? bank.accountNumber
+                          : '•••• 0000',
+                      accountName: bank.accountHolderName.isNotEmpty
+                          ? bank.accountHolderName
+                          : _providerName,
+                      branch: bank.branchName.isNotEmpty
+                          ? bank.branchName
+                          : 'Main',
                     );
+                    if (!context.mounted) return;
                     Navigator.pop(ctx);
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
                         content: Text(
-                          'Payout request of LKR ${amt.toStringAsFixed(2)} submitted! Funds will transfer within 24 hours.',
+                          ok
+                              ? 'Payout request of LKR ${amt.toStringAsFixed(2)} saved to database!'
+                              : 'Payout failed: insufficient available payout balance.',
                         ),
-                        backgroundColor: AppColors.primaryGreen,
+                        backgroundColor: ok
+                            ? AppColors.primaryGreen
+                            : Colors.redAccent,
                         behavior: SnackBarBehavior.floating,
                       ),
                     );

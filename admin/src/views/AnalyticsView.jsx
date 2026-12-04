@@ -26,11 +26,25 @@ import {
 } from 'recharts';
 
 export default function AnalyticsView({
-  monthlyFinancialData,
-  categoryData,
-  topDistricts,
+  stats,
+  topUpRequests = [],
+  monthlyFinancialData = [],
+  categoryData = [],
+  topDistricts = [],
 }) {
   const COLORS = ['#1B4D3E', '#2D6A4F', '#2BAAAA', '#00838F', '#E53935', '#E09000', '#6C63FF'];
+  const totalEscrowThroughput = monthlyFinancialData.reduce(
+    (sum, item) => sum + Number(item.escrowVolume || 0),
+    0
+  ) || Number(stats?.escrowBalance || 0);
+  const totalCommission = monthlyFinancialData.reduce(
+    (sum, item) => sum + Number(item.revenue || 0),
+    0
+  ) || Number(stats?.monthlyRevenue || 0);
+  const totalTopupsHandled = topUpRequests.reduce(
+    (sum, item) => sum + Number(item.amount || 0),
+    0
+  );
 
   return (
     <div className="p-8 space-y-8 max-w-7xl mx-auto">
@@ -49,26 +63,26 @@ export default function AnalyticsView({
         </button>
       </div>
 
-      {/* Top 3 High Level Summary Cards */}
+      {/* Top 3 High Level Summary Cards (Live PostgreSQL Totals) */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
         <div className="p-6 rounded-2xl bg-white border border-slate-200/90 shadow-xs">
-          <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">YTD Escrow Throughput</span>
-          <div className="text-2xl font-black text-[#1B4D3E] mt-1">LKR 9,630,000</div>
+          <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Total Booking & Escrow Throughput</span>
+          <div className="text-2xl font-black text-[#1B4D3E] mt-1">LKR {totalEscrowThroughput.toLocaleString()}</div>
           <span className="text-xs text-emerald-600 font-medium mt-1 flex items-center gap-1">
-            <TrendingUp className="w-3.5 h-3.5" /> +28.5% quarter-over-quarter
+            <TrendingUp className="w-3.5 h-3.5" /> Live Database Volume
           </span>
         </div>
 
         <div className="p-6 rounded-2xl bg-white border border-slate-200/90 shadow-xs">
-          <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Platform Commission (10%)</span>
-          <div className="text-2xl font-black text-teal-700 mt-1">LKR 1,849,600</div>
-          <span className="text-xs text-slate-400 mt-1 block">Net revenue retained</span>
+          <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Platform Commission Earned</span>
+          <div className="text-2xl font-black text-teal-700 mt-1">LKR {totalCommission.toLocaleString()}</div>
+          <span className="text-xs text-slate-400 mt-1 block">Net revenue retained from DB</span>
         </div>
 
         <div className="p-6 rounded-2xl bg-white border border-slate-200/90 shadow-xs">
           <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Total Wallet Top-ups Handled</span>
-          <div className="text-2xl font-black text-amber-600 mt-1">LKR 1,515,000</div>
-          <span className="text-xs text-slate-400 mt-1 block">Admin audited and credited</span>
+          <div className="text-2xl font-black text-amber-600 mt-1">LKR {totalTopupsHandled.toLocaleString()}</div>
+          <span className="text-xs text-slate-400 mt-1 block">{topUpRequests.length} top-up records in DB</span>
         </div>
       </div>
 

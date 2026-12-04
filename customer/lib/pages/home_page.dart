@@ -10,12 +10,9 @@ import '../services/booking_service.dart';
 import '../services/post_service.dart';
 import '../services/user_service.dart';
 import '../services/inbox_service.dart';
-import '../services/sos_service.dart';
 import '../services/language_service.dart';
 import '../services/theme_service.dart';
-import '../components/appearance_selection.dart';
 import '../components/sos_safety_sheet.dart';
-import '../components/language_selection_dialog.dart';
 import '../components/quotations_modal.dart';
 import 'peoples_page.dart';
 import 'schedule_page.dart';
@@ -45,6 +42,8 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage>
     with SingleTickerProviderStateMixin {
   int _navIndex = 0;
+  int _promoPage = 0;
+  final PageController _promoCtrl = PageController();
   late AnimationController _ctrl;
   late Animation<double> _fade;
   late Animation<Offset> _slide;
@@ -79,6 +78,7 @@ class _HomePageState extends State<HomePage>
 
   @override
   void dispose() {
+    _promoCtrl.dispose();
     _ctrl.dispose();
     super.dispose();
   }
@@ -278,7 +278,7 @@ class _HomePageState extends State<HomePage>
                   children: [
                     _buildPromoBanner(),
                     Padding(
-                      padding: const EdgeInsets.only(top: 8),
+                      padding: const EdgeInsets.only(top: 10),
                       child: ServicesSection(
                         onActionTap: () => setState(() => _navIndex = 1),
                         onServiceTap: (s) {
@@ -292,6 +292,7 @@ class _HomePageState extends State<HomePage>
                         },
                       ),
                     ),
+                    _buildBookAServiceSection(),
                     _buildSafetyProtectionBanner(),
                     _buildRecentPostsSection(),
                     _buildTasksSection(),
@@ -325,7 +326,7 @@ class _HomePageState extends State<HomePage>
               'lib/images/homeease_header_background.png',
               fit: BoxFit.cover,
               alignment: Alignment.centerRight,
-              errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+              errorBuilder: (_, _, _) => const SizedBox.shrink(),
             ),
           ),
           // Subtle green gradient overlay on the left to ensure high contrast & clarity
@@ -364,7 +365,6 @@ class _HomePageState extends State<HomePage>
                           animation: InboxService.instance,
                           builder: (context, _) {
                             final unread = InboxService.instance.unreadCount;
-                            final badgeCount = unread > 0 ? unread : 3;
                             return Stack(
                               clipBehavior: Clip.none,
                               children: [
@@ -382,31 +382,32 @@ class _HomePageState extends State<HomePage>
                                     size: 22,
                                   ),
                                 ),
-                                Positioned(
-                                  top: 0,
-                                  right: 0,
-                                  child: Container(
-                                    padding: const EdgeInsets.all(2.5),
-                                    constraints: const BoxConstraints(
-                                      minWidth: 17,
-                                      minHeight: 17,
-                                    ),
-                                    decoration: const BoxDecoration(
-                                      color: Color(0xFFE53935),
-                                      shape: BoxShape.circle,
-                                    ),
-                                    alignment: Alignment.center,
-                                    child: Text(
-                                      badgeCount > 99 ? '99+' : '$badgeCount',
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 10,
-                                        fontWeight: FontWeight.w800,
-                                        height: 1.0,
+                                if (unread > 0)
+                                  Positioned(
+                                    top: 0,
+                                    right: 0,
+                                    child: Container(
+                                      padding: const EdgeInsets.all(2.5),
+                                      constraints: const BoxConstraints(
+                                        minWidth: 17,
+                                        minHeight: 17,
+                                      ),
+                                      decoration: const BoxDecoration(
+                                        color: Color(0xFFE53935),
+                                        shape: BoxShape.circle,
+                                      ),
+                                      alignment: Alignment.center,
+                                      child: Text(
+                                        unread > 99 ? '99+' : '$unread',
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w800,
+                                          height: 1.0,
+                                        ),
                                       ),
                                     ),
                                   ),
-                                ),
                               ],
                             );
                           },
@@ -447,105 +448,23 @@ class _HomePageState extends State<HomePage>
                         ],
                       ),
 
-                      // Right: Multi-Language Selector & Profile Avatar
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          GestureDetector(
-                            onTap: () => LanguageSelectionModal.show(context),
-                            child: AnimatedBuilder(
-                              animation: LanguageService.instance,
-                              builder: (context, _) {
-                                final lang = LanguageService.instance.currentLanguage;
-                                return Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 6,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: Colors.white.withValues(alpha: 0.18),
-                                    borderRadius: BorderRadius.circular(18),
-                                    border: Border.all(
-                                      color: Colors.white.withValues(alpha: 0.25),
-                                    ),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      const Icon(
-                                        Icons.language_rounded,
-                                        color: Colors.white,
-                                        size: 14,
-                                      ),
-                                      const SizedBox(width: 4),
-                                      Text(
-                                        lang.label,
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                );
-                              },
-                            ),
+                      // Right: Single Profile Avatar Circle (matching reference UI)
+                      GestureDetector(
+                        onTap: () => setState(() => _navIndex = 3),
+                        child: Container(
+                          width: 42,
+                          height: 42,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: Colors.white.withValues(alpha: 0.16),
                           ),
-                          const SizedBox(width: 8),
-
-                          // Theme Toggle Button (Moon / Sun)
-                          AnimatedBuilder(
-                            animation: ThemeService.instance,
-                            builder: (context, _) {
-                              final isDark = ThemeService.instance.isDarkMode;
-                              return GestureDetector(
-                                onTap: () {
-                                  HapticFeedback.lightImpact();
-                                  ThemeService.instance.toggleTheme();
-                                },
-                                onLongPress: () => AppearanceSelectionModal.show(context),
-                                child: Container(
-                                  width: 38,
-                                  height: 38,
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    color: Colors.black.withValues(alpha: 0.25),
-                                    border: Border.all(
-                                      color: isDark ? const Color(0xFFFACC15) : const Color(0xFF86EFAC),
-                                      width: 1.6,
-                                    ),
-                                  ),
-                                  alignment: Alignment.center,
-                                  child: Icon(
-                                    isDark ? Icons.light_mode_rounded : Icons.nightlight_round,
-                                    color: isDark ? const Color(0xFFFDE047) : const Color(0xFFFDE047),
-                                    size: 19,
-                                  ),
-                                ),
-                              );
-                            },
+                          alignment: Alignment.center,
+                          child: const Icon(
+                            Icons.person,
+                            color: Colors.white,
+                            size: 22,
                           ),
-
-                          const SizedBox(width: 8),
-                          GestureDetector(
-                            onTap: () => setState(() => _navIndex = 3),
-                            child: Container(
-                              width: 38,
-                              height: 38,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: Colors.white.withValues(alpha: 0.16),
-                              ),
-                              alignment: Alignment.center,
-                              child: const Icon(
-                                Icons.person,
-                                color: Colors.white,
-                                size: 20,
-                              ),
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
                     ],
                   ),
@@ -573,8 +492,8 @@ class _HomePageState extends State<HomePage>
                             style: const TextStyle(
                               color: Colors.white,
                               fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                              letterSpacing: 0.2,
+                              fontWeight: FontWeight.w500,
+                              letterSpacing: 0.1,
                             ),
                           ),
                           const SizedBox(height: 6),
@@ -588,21 +507,30 @@ class _HomePageState extends State<HomePage>
                                   color: Colors.white,
                                   size: 20,
                                 ),
-                                const SizedBox(width: 4),
+                                const SizedBox(width: 5),
                                 Text(
                                   location,
                                   style: const TextStyle(
                                     color: Colors.white,
                                     fontSize: 19,
                                     fontWeight: FontWeight.w800,
-                                    letterSpacing: 0.2,
+                                    letterSpacing: 0.1,
                                   ),
                                 ),
-                                const SizedBox(width: 4),
-                                const Icon(
-                                  Icons.keyboard_arrow_down_rounded,
-                                  color: Colors.white,
-                                  size: 22,
+                                const SizedBox(width: 7),
+                                Container(
+                                  width: 22,
+                                  height: 22,
+                                  decoration: BoxDecoration(
+                                    color: Colors.black.withValues(alpha: 0.24),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  alignment: Alignment.center,
+                                  child: const Icon(
+                                    Icons.keyboard_arrow_down_rounded,
+                                    color: Colors.white,
+                                    size: 16,
+                                  ),
                                 ),
                               ],
                             ),
@@ -692,117 +620,236 @@ class _HomePageState extends State<HomePage>
     );
   }
 
-  // ── Promo Banner ───────────────────────────────────────────────
+  // ── Promo Banner Carousel with Dots ────────────────────────────
   Widget _buildPromoBanner() {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(18, 16, 18, 8),
-      child: GestureDetector(
+    final slides = [
+      (
+        topLines: 'Reliable\nHome Services\n',
+        accentLine: 'for a Better Home',
+        btnLabel: 'Book a Service',
         onTap: () => setState(() => _navIndex = 1),
-        child: Container(
-          height: 155,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.06),
-                blurRadius: 14,
-                offset: const Offset(0, 4),
-              ),
-            ],
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              // Background image: customer/lib/images/homeease_promo_banner.png
-              Image.asset(
-                'lib/images/homeease_promo_banner.png',
-                fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => Container(
-                  decoration: const BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [
-                        Color(0xFFD6F5EC),
-                        Color(0xFFE8F8F5),
+      ),
+      (
+        topLines: 'Instant Free\nVerified Experts\n',
+        accentLine: 'Available Today',
+        btnLabel: 'Quick Booking',
+        onTap: () => Navigator.pushNamed(context, AppRoutes.quickBooking),
+      ),
+      (
+        topLines: 'Post Any Home\nRepair Need &\n',
+        accentLine: 'Compare Quotes',
+        btnLabel: 'Post a Request',
+        onTap: () => Navigator.pushNamed(context, AppRoutes.addPost),
+      ),
+    ];
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 4),
+      child: Column(
+        children: [
+          SizedBox(
+            height: 152,
+            child: PageView.builder(
+              controller: _promoCtrl,
+              itemCount: slides.length,
+              onPageChanged: (idx) => setState(() => _promoPage = idx),
+              itemBuilder: (context, idx) {
+                final slide = slides[idx];
+                return GestureDetector(
+                  onTap: slide.onTap,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(20),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.06),
+                          blurRadius: 14,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        Image.asset(
+                          'lib/images/homeease_promo_banner.png',
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => Container(
+                            decoration: const BoxDecoration(
+                              gradient: LinearGradient(
+                                colors: [
+                                  Color(0xFFD6F5EC),
+                                  Color(0xFFE8F8F5),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              RichText(
+                                text: TextSpan(
+                                  style: const TextStyle(
+                                    fontFamily: 'Inter',
+                                    fontSize: 17,
+                                    height: 1.2,
+                                    color: Color(0xFF0F2D1F),
+                                    fontWeight: FontWeight.w900,
+                                    letterSpacing: -0.3,
+                                  ),
+                                  children: [
+                                    TextSpan(
+                                      text: slide.topLines,
+                                      style: const TextStyle(color: Color(0xFF0F2D1F)),
+                                    ),
+                                    TextSpan(
+                                      text: slide.accentLine,
+                                      style: const TextStyle(
+                                        color: Color(0xFF1B6B4A),
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7.5),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFF145339),
+                                  borderRadius: BorderRadius.circular(24),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: const Color(0xFF145339).withValues(alpha: 0.30),
+                                      blurRadius: 8,
+                                      offset: const Offset(0, 3),
+                                    ),
+                                  ],
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      slide.btnLabel,
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w700,
+                                        letterSpacing: 0.1,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 5),
+                                    const Icon(
+                                      Icons.arrow_forward_rounded,
+                                      color: Colors.white,
+                                      size: 13.5,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ],
                     ),
                   ),
-                ),
-              ),
-              // Text & Button overlay on the left
-              Padding(
-                padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    RichText(
-                      text: const TextSpan(
-                        style: TextStyle(
-                          fontFamily: 'Inter',
-                          fontSize: 17,
-                          height: 1.2,
-                          color: Color(0xFF0F2D1F),
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: -0.3,
-                        ),
-                        children: [
-                          TextSpan(
-                            text: 'Reliable\nHome Services\n',
-                            style: TextStyle(color: Color(0xFF0F2D1F)),
-                          ),
-                          TextSpan(
-                            text: 'for a Better Home',
-                            style: TextStyle(
-                              color: Color(0xFF1B6B4A),
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    // "Book a Service ->" Pill Button
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF144D37),
-                        borderRadius: BorderRadius.circular(24),
-                        boxShadow: [
-                          BoxShadow(
-                            color: const Color(0xFF144D37).withValues(alpha: 0.35),
-                            blurRadius: 8,
-                            offset: const Offset(0, 3),
-                          ),
-                        ],
-                      ),
-                      child: const Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            'Book a Service',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 0.1,
-                            ),
-                          ),
-                          SizedBox(width: 5),
-                          Icon(
-                            Icons.arrow_forward_rounded,
-                            color: Colors.white,
-                            size: 14,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+                );
+              },
+            ),
           ),
-        ),
+          const SizedBox(height: 10),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: List.generate(slides.length, (idx) {
+              final active = idx == _promoPage;
+              return AnimatedContainer(
+                duration: const Duration(milliseconds: 220),
+                margin: const EdgeInsets.symmetric(horizontal: 3),
+                width: active ? 15 : 8,
+                height: 5.5,
+                decoration: BoxDecoration(
+                  color: active ? const Color(0xFF1B5E3F) : const Color(0xFFD1D8E0),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              );
+            }),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ── "Book a Service" 3-Card Action Row (matching reference UI) ──
+  Widget _buildBookAServiceSection() {
+    final isDark = ThemeService.instance.isDarkMode;
+    final titleColor = isDark ? Colors.white : const Color(0xFF0F1E36);
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(18, 2, 18, 22),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Book a Service'.tr,
+            style: TextStyle(
+              color: titleColor,
+              fontSize: 18,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.2,
+            ),
+          ),
+          const SizedBox(height: 12),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: _ServiceActionCard(
+                    bgColor: isDark ? const Color(0xFF112C23) : const Color(0xFFF0FDF4),
+                    borderColor: isDark ? const Color(0xFF1E4D3B) : const Color(0xFFDCFCE7),
+                    iconBgColor: isDark ? const Color(0xFF1A4333) : const Color(0xFFDCFCE7),
+                    icon: Icons.bolt_rounded,
+                    iconColor: const Color(0xFF22C55E),
+                    title: 'Quick Booking\nRequest',
+                    subtitle: 'Get instant service\nfrom available providers',
+                    onTap: () => Navigator.pushNamed(context, AppRoutes.quickBooking),
+                  ),
+                ),
+                const SizedBox(width: 9),
+                Expanded(
+                  child: _ServiceActionCard(
+                    bgColor: isDark ? const Color(0xFF1B1932) : const Color(0xFFF6F4FF),
+                    borderColor: isDark ? const Color(0xFF2E2A54) : const Color(0xFFEDE9FE),
+                    iconBgColor: isDark ? const Color(0xFF28244A) : const Color(0xFFEDE9FE),
+                    icon: Icons.assignment_outlined,
+                    iconColor: const Color(0xFF7C3AED),
+                    title: 'Service Post',
+                    subtitle: 'Post your need and\nreceive quotations',
+                    onTap: () => Navigator.pushNamed(context, AppRoutes.addPost),
+                  ),
+                ),
+                const SizedBox(width: 9),
+                Expanded(
+                  child: _ServiceActionCard(
+                    bgColor: isDark ? const Color(0xFF2B2214) : const Color(0xFFFFFAF0),
+                    borderColor: isDark ? const Color(0xFF47371E) : const Color(0xFFFEF3C7),
+                    iconBgColor: isDark ? const Color(0xFF3E301A) : const Color(0xFFFEF3C7),
+                    icon: Icons.calendar_month_outlined,
+                    iconColor: const Color(0xFFD97706),
+                    title: 'Normal Service\nRequest',
+                    subtitle: 'Schedule a service\nfor a preferred date',
+                    onTap: () => setState(() => _navIndex = 1),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -916,118 +963,41 @@ class _HomePageState extends State<HomePage>
     );
   }
 
-  // ── Recent Care Posts Section ────────────────────────────
+  // ── Recent Care Posts Section (shown when customer has active posts) ────
   Widget _buildRecentPostsSection() {
     return AnimatedBuilder(
       animation: PostService.instance,
       builder: (context, _) {
         final posts = PostService.instance.posts;
+        if (posts.isEmpty) {
+          return const SizedBox.shrink();
+        }
 
         return Padding(
-          padding: const EdgeInsets.fromLTRB(0, 0, 0, 24),
+          padding: const EdgeInsets.fromLTRB(0, 0, 0, 22),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _sectionHeader(
                 'Care Requests & Posts'.tr,
-                posts.isEmpty ? 'Add Post'.tr : '${'Add Post'.tr} (${posts.length})',
+                '${'Add Post'.tr} (${posts.length})',
                 onTap: () => Navigator.pushNamed(context, AppRoutes.addPost),
               ),
               const SizedBox(height: 14),
-              if (posts.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: GestureDetector(
-                    onTap: () =>
-                        Navigator.pushNamed(context, AppRoutes.addPost),
-                    child: Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(18),
-                      decoration: BoxDecoration(
-                        color: _kCard,
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(
-                          color: _kHeaderGreen.withValues(alpha: 0.22),
-                          width: 1.2,
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.03),
-                            blurRadius: 10,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
-                      ),
-                      child: Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              color: _kHeaderGreen.withValues(alpha: 0.1),
-                              borderRadius: BorderRadius.circular(16),
-                            ),
-                            child: const Icon(
-                              Icons.post_add_rounded,
-                              color: _kHeaderGreen,
-                              size: 26,
-                            ),
-                          ),
-                          const SizedBox(width: 14),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Post a Care Need'.tr,
-                                  style: TextStyle(
-                                    color: _kText,
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                                const SizedBox(height: 3),
-                                Text(
-                                  'Need a plumber, nurse, or carpenter? Tap to add.'.tr,
-                                  style: TextStyle(
-                                    color: _kSubtext,
-                                    fontSize: 12,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          Container(
-                            padding: const EdgeInsets.all(6),
-                            decoration: BoxDecoration(
-                              color: _kHeaderGreen.withValues(alpha: 0.1),
-                              shape: BoxShape.circle,
-                            ),
-                            child: const Icon(
-                              Icons.add_rounded,
-                              color: _kHeaderGreen,
-                              size: 20,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                )
-              else
-                SizedBox(
-                  height: 175,
-                  child: ListView.separated(
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    scrollDirection: Axis.horizontal,
-                    physics: const BouncingScrollPhysics(),
-                    itemCount: posts.length,
-                    separatorBuilder: (_, s) => const SizedBox(width: 14),
-                    itemBuilder: (ctx, i) {
-                      final post = posts[i];
-                      return _PostCard(post: post);
-                    },
-                  ),
+              SizedBox(
+                height: 175,
+                child: ListView.separated(
+                  padding: const EdgeInsets.symmetric(horizontal: 18),
+                  scrollDirection: Axis.horizontal,
+                  physics: const BouncingScrollPhysics(),
+                  itemCount: posts.length,
+                  separatorBuilder: (_, _) => const SizedBox(width: 14),
+                  itemBuilder: (ctx, i) {
+                    final post = posts[i];
+                    return _PostCard(post: post);
+                  },
                 ),
+              ),
             ],
           ),
         );
@@ -1035,19 +1005,20 @@ class _HomePageState extends State<HomePage>
     );
   }
 
-  // ── Active Service Bookings Section ────────────────────────────
+  // ── My Bookings Section ────────────────────────────────────────
   Widget _buildTasksSection() {
     return AnimatedBuilder(
       animation: BookingService.instance,
       builder: (context, _) {
         final bookings = BookingService.instance.bookings;
+        final isDark = ThemeService.instance.isDarkMode;
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _sectionHeader(
-              'Active & Scheduled Bookings'.tr,
-              '${'See all'.tr} (${bookings.length})',
+              'My Bookings'.tr,
+              '${'See All'.tr} (${bookings.length})',
               onTap: () {
                 Navigator.push(
                   context,
@@ -1055,10 +1026,10 @@ class _HomePageState extends State<HomePage>
                 );
               },
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 12),
             if (bookings.isEmpty)
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
+                padding: const EdgeInsets.symmetric(horizontal: 18),
                 child: GestureDetector(
                   onTap: () {
                     Navigator.push(
@@ -1071,44 +1042,49 @@ class _HomePageState extends State<HomePage>
                   child: Container(
                     width: double.infinity,
                     padding: const EdgeInsets.symmetric(
-                      vertical: 22,
+                      vertical: 24,
                       horizontal: 20,
                     ),
                     decoration: BoxDecoration(
                       color: _kCard,
                       borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: isDark
+                            ? Colors.white.withValues(alpha: 0.06)
+                            : const Color(0xFFEDF2F7),
+                      ),
                       boxShadow: [
                         BoxShadow(
                           color: Colors.black.withValues(alpha: 0.03),
-                          blurRadius: 10,
+                          blurRadius: 12,
                           offset: const Offset(0, 4),
                         ),
                       ],
                     ),
                     child: Column(
                       children: [
-                        Icon(
+                        const Icon(
                           Icons.calendar_month_outlined,
-                          size: 38,
-                          color: _kSubtext.withValues(alpha: 0.7),
+                          size: 36,
+                          color: Color(0xFF94A3B8),
                         ),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 10),
                         Text(
                           'No Active Bookings'.tr,
                           style: TextStyle(
-                            color: _kText,
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
+                            color: isDark ? Colors.white : const Color(0xFF0F1E36),
+                            fontSize: 15.5,
+                            fontWeight: FontWeight.w800,
                           ),
                         ),
-                        const SizedBox(height: 4),
+                        const SizedBox(height: 5),
                         Text(
-                          'Select a caregiver from Caregivers Team and tap "Book Care Now" to create your booking request.'.tr,
+                          'Your booking requests and scheduled services will appear here.'.tr,
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             color: _kSubtext,
                             fontSize: 12,
-                            height: 1.3,
+                            height: 1.35,
                           ),
                         ),
                       ],
@@ -1119,10 +1095,10 @@ class _HomePageState extends State<HomePage>
             else
               ListView.separated(
                 shrinkWrap: true,
-                padding: const EdgeInsets.symmetric(horizontal: 20),
+                padding: const EdgeInsets.symmetric(horizontal: 18),
                 physics: const NeverScrollableScrollPhysics(),
                 itemCount: bookings.length,
-                separatorBuilder: (_, s) => const SizedBox(height: 10),
+                separatorBuilder: (_, _) => const SizedBox(height: 10),
                 itemBuilder: (_, i) => GestureDetector(
                   onTap: () {
                     Navigator.push(
@@ -1141,34 +1117,148 @@ class _HomePageState extends State<HomePage>
     );
   }
 
-  Widget _sectionHeader(String title, String action, {VoidCallback? onTap}) =>
-      Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+  Widget _sectionHeader(String title, String action, {VoidCallback? onTap}) {
+    final isDark = ThemeService.instance.isDarkMode;
+    final titleColor = isDark ? Colors.white : const Color(0xFF0F1E36);
+    final actionColor = isDark ? const Color(0xFF52B788) : const Color(0xFF1B5E3F);
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 18),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            title,
+            style: TextStyle(
+              color: titleColor,
+              fontSize: 18,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.2,
+            ),
+          ),
+          GestureDetector(
+            onTap: onTap,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  action,
+                  style: TextStyle(
+                    color: actionColor,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(width: 3),
+                Icon(
+                  Icons.arrow_forward_ios_rounded,
+                  color: actionColor,
+                  size: 11.5,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────
+//  "Book a Service" Pastel Action Card
+// ─────────────────────────────────────────────
+class _ServiceActionCard extends StatelessWidget {
+  final Color bgColor;
+  final Color borderColor;
+  final Color iconBgColor;
+  final IconData icon;
+  final Color iconColor;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  const _ServiceActionCard({
+    required this.bgColor,
+    required this.borderColor,
+    required this.iconBgColor,
+    required this.icon,
+    required this.iconColor,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = ThemeService.instance.isDarkMode;
+    final textColor = isDark ? Colors.white : const Color(0xFF0F1E36);
+    final subColor = isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
+
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(11, 12, 10, 13),
+        decoration: BoxDecoration(
+          color: bgColor,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: borderColor, width: 1.1),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.03),
+              blurRadius: 10,
+              offset: const Offset(0, 3),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    color: iconBgColor,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  alignment: Alignment.center,
+                  child: Icon(icon, color: iconColor, size: 20),
+                ),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  size: 18,
+                  color: subColor,
+                ),
+              ],
+            ),
+            const SizedBox(height: 11),
             Text(
               title,
               style: TextStyle(
-                color: _kText,
-                fontSize: 17,
-                fontWeight: FontWeight.w700,
+                color: textColor,
+                fontSize: 12.2,
+                fontWeight: FontWeight.w800,
+                height: 1.2,
+                letterSpacing: -0.2,
               ),
             ),
-            GestureDetector(
-              onTap: onTap,
-              child: Text(
-                action,
-                style: const TextStyle(
-                  color: _kHeaderGreen,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                ),
+            const SizedBox(height: 5),
+            Text(
+              subtitle,
+              style: TextStyle(
+                color: subColor,
+                fontSize: 9.8,
+                fontWeight: FontWeight.w500,
+                height: 1.28,
               ),
             ),
           ],
         ),
-      );
+      ),
+    );
+  }
 }
 
 // ─────────────────────────────────────────────

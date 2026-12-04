@@ -40,7 +40,7 @@ export default function ComplaintsView({
         <div className="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-xs">
           <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Under Investigation</span>
           <span className="text-2xl font-black text-amber-600 mt-1 block">
-            {complaints.filter((c) => c.status === 'Under Investigation').length} Active
+            {complaints.filter((c) => c.status !== 'Resolved').length} Active
           </span>
           <span className="text-xs text-amber-700 font-medium">Escrow protection holds active</span>
         </div>

@@ -49,6 +49,7 @@ class BookingService extends ChangeNotifier {
 
   /// Fetch bookings from backend
   Future<void> fetchBookings() async {
+    await ApiClient.instance.ensureInitialized();
     if (!ApiClient.instance.isAuthenticated) return;
     _isLoading = true;
 

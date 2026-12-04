@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../pages/service_category_detail_page.dart';
+import '../services/api_client.dart';
 import '../services/language_service.dart';
 import '../services/theme_service.dart';
 
@@ -63,7 +64,10 @@ class CareService {
       case ServiceIconType.cleaning:
         return Icon(Icons.auto_awesome_rounded, color: fg, size: size * 1.02);
       case ServiceIconType.gardening:
-        return Icon(Icons.eco_rounded, color: fg, size: size * 1.05);
+        return CustomPaint(
+          size: Size(size, size),
+          painter: _PlantSproutPainter(fg),
+        );
       case ServiceIconType.ac:
         return CustomPaint(
           size: Size(size, size),
@@ -90,9 +94,9 @@ const List<CareService> kDefaultServices = [
     label: 'Plumbing',
     displayLabel: 'Plumbing',
     description: 'Certified emergency leak repairs, pipe fitting & installations',
-    priceEstimate: 'Rs. 3,500',
-    bg: Color(0xFFE2F7F6),
-    fg: Color(0xFF009EA0),
+    priceEstimate: 'LKR 3,500',
+    bg: Color(0xFFDCFCE7),
+    fg: Color(0xFF10B981),
     icon: Icons.plumbing_rounded,
     iconType: ServiceIconType.faucet,
   ),
@@ -101,8 +105,8 @@ const List<CareService> kDefaultServices = [
     label: 'Electrical',
     displayLabel: 'Electrical',
     description: 'Wiring, switchboard repairs, breaker fixes & electrical safety',
-    priceEstimate: 'Rs. 3,200',
-    bg: Color(0xFFFEF5D8),
+    priceEstimate: 'LKR 3,200',
+    bg: Color(0xFFFEF3C7),
     fg: Color(0xFFF59E0B),
     icon: Icons.electrical_services_rounded,
     iconType: ServiceIconType.electrical,
@@ -112,9 +116,9 @@ const List<CareService> kDefaultServices = [
     label: 'Carpentry',
     displayLabel: 'Carpentry',
     description: 'Furniture woodwork, door locks, hinges & timber repairs',
-    priceEstimate: 'Rs. 3,000',
-    bg: Color(0xFFFDEAEF),
-    fg: Color(0xFFE84E67),
+    priceEstimate: 'LKR 3,000',
+    bg: Color(0xFFFFE4E6),
+    fg: Color(0xFFE11D48),
     icon: Icons.carpenter_rounded,
     iconType: ServiceIconType.carpentry,
   ),
@@ -123,9 +127,9 @@ const List<CareService> kDefaultServices = [
     label: 'Painting',
     displayLabel: 'Painting',
     description: 'Interior & exterior wall painting, waterproof coats & touchups',
-    priceEstimate: 'Rs. 4,500',
-    bg: Color(0xFFFFF0DE),
-    fg: Color(0xFFF97316),
+    priceEstimate: 'LKR 4,500',
+    bg: Color(0xFFFFEDD5),
+    fg: Color(0xFFF59E0B),
     icon: Icons.format_paint_rounded,
     iconType: ServiceIconType.painting,
   ),
@@ -134,8 +138,8 @@ const List<CareService> kDefaultServices = [
     label: 'Cleaning',
     displayLabel: 'Cleaning',
     description: 'Comprehensive house sanitization, dusting & deep cleaning',
-    priceEstimate: 'Rs. 3,800',
-    bg: Color(0xFFF0ECFD),
+    priceEstimate: 'LKR 3,800',
+    bg: Color(0xFFEDE9FE),
     fg: Color(0xFF8B5CF6),
     icon: Icons.cleaning_services_rounded,
     iconType: ServiceIconType.cleaning,
@@ -145,9 +149,9 @@ const List<CareService> kDefaultServices = [
     label: 'Gardening',
     displayLabel: 'Gardening',
     description: 'Lawn mowing, tree trimming, garden weed cleanup & landscaping',
-    priceEstimate: 'Rs. 2,800',
-    bg: Color(0xFFEBF7ED),
-    fg: Color(0xFF2E7D32),
+    priceEstimate: 'LKR 2,800',
+    bg: Color(0xFFDCFCE7),
+    fg: Color(0xFF22C55E),
     icon: Icons.yard_rounded,
     iconType: ServiceIconType.gardening,
   ),
@@ -156,9 +160,9 @@ const List<CareService> kDefaultServices = [
     label: 'AC Services',
     displayLabel: 'AC Services',
     description: 'Air conditioner chemical wash, gas refill, filter clean & repairs',
-    priceEstimate: 'Rs. 4,200',
+    priceEstimate: 'LKR 4,200',
     bg: Color(0xFFE0F2FE),
-    fg: Color(0xFF0288D1),
+    fg: Color(0xFF0EA5E9),
     icon: Icons.ac_unit_rounded,
     iconType: ServiceIconType.ac,
   ),
@@ -167,9 +171,9 @@ const List<CareService> kDefaultServices = [
     label: 'Appliance Repair',
     displayLabel: 'Appliance\nRepair',
     description: 'Washing machines, refrigerators, microwave & cooker servicing',
-    priceEstimate: 'Rs. 3,500',
-    bg: Color(0xFFEEF0FD),
-    fg: Color(0xFF6366F1),
+    priceEstimate: 'LKR 3,500',
+    bg: Color(0xFFEDE9FE),
+    fg: Color(0xFF8B5CF6),
     icon: Icons.local_laundry_service_rounded,
     iconType: ServiceIconType.appliance,
   ),
@@ -178,9 +182,9 @@ const List<CareService> kDefaultServices = [
     label: 'Masonry & Tiling',
     displayLabel: 'Masonry &\nTiling',
     description: 'Tile floor replacement, bathroom grouting & brick masonry fixes',
-    priceEstimate: 'Rs. 4,000',
-    bg: Color(0xFFFFECEB),
-    fg: Color(0xFFDC2626),
+    priceEstimate: 'LKR 4,000',
+    bg: Color(0xFFFFE4DE),
+    fg: Color(0xFFEF4444),
     icon: Icons.grid_view_rounded,
     iconType: ServiceIconType.masonry,
   ),
@@ -189,87 +193,180 @@ const List<CareService> kDefaultServices = [
     label: 'Caregiving',
     displayLabel: 'Caregiving',
     description: 'Compassionate elderly companion assistance & daily living care',
-    priceEstimate: 'Rs. 3,600',
-    bg: Color(0xFFFDEBF2),
-    fg: Color(0xFFE11D48),
+    priceEstimate: 'LKR 3,600',
+    bg: Color(0xFFFFE4E8),
+    fg: Color(0xFFF43F5E),
     icon: Icons.volunteer_activism_rounded,
     iconType: ServiceIconType.caregiving,
   ),
-  CareService(
-    id: 'other',
-    label: 'Other',
-    displayLabel: 'Other',
-    description: 'Custom home tasks, miscellaneous fixes & specialized service requests',
-    priceEstimate: 'Custom',
-    bg: Color(0xFFF1F5F9),
-    fg: Color(0xFF475569),
-    icon: Icons.category_rounded,
-    iconType: ServiceIconType.other,
-  ),
 ];
 
-class ServicesSection extends StatelessWidget {
+class ServicesSection extends StatefulWidget {
   final String title;
   final String actionLabel;
-  final List<CareService> services;
+  final List<CareService>? services;
   final ValueChanged<CareService>? onServiceTap;
   final VoidCallback? onActionTap;
 
   const ServicesSection({
     super.key,
-    this.title = 'Services',
-    this.actionLabel = 'See All (11)',
-    this.services = kDefaultServices,
+    this.title = 'Service Categories',
+    this.actionLabel = 'See All',
+    this.services,
     this.onServiceTap,
     this.onActionTap,
   });
 
-  void _showAllServicesModal(BuildContext context) {
+  @override
+  State<ServicesSection> createState() => _ServicesSectionState();
+}
+
+class _ServicesSectionState extends State<ServicesSection> {
+  List<CareService> _liveCategories = List<CareService>.from(kDefaultServices);
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.services != null) {
+      _liveCategories = widget.services!;
+    } else {
+      _fetchCategoriesFromDb();
+    }
+  }
+
+  static Color _hexColor(String? hex, Color fallback) {
+    if (hex == null || hex.isEmpty) return fallback;
+    final clean = hex.replaceAll('#', '');
+    if (clean.length == 6) {
+      final val = int.tryParse('FF$clean', radix: 16);
+      if (val != null) return Color(val);
+    }
+    return fallback;
+  }
+
+  static ServiceIconType _detectIconType(String name, String? iconName) {
+    final s = '${name.toLowerCase()} ${(iconName ?? '').toLowerCase()}';
+    if (s.contains('plumb')) return ServiceIconType.faucet;
+    if (s.contains('electr')) return ServiceIconType.electrical;
+    if (s.contains('carpent') || s.contains('wood')) return ServiceIconType.carpentry;
+    if (s.contains('paint')) return ServiceIconType.painting;
+    if (s.contains('clean')) return ServiceIconType.cleaning;
+    if (s.contains('garden') || s.contains('landscap') || s.contains('park')) return ServiceIconType.gardening;
+    if (s.contains('ac') || s.contains('air')) return ServiceIconType.ac;
+    if (s.contains('appliance')) return ServiceIconType.appliance;
+    if (s.contains('mason') || s.contains('tile')) return ServiceIconType.masonry;
+    if (s.contains('nurse') || s.contains('elder') || s.contains('baby') || s.contains('care')) {
+      return ServiceIconType.caregiving;
+    }
+    return ServiceIconType.other;
+  }
+
+  Future<void> _fetchCategoriesFromDb() async {
+    try {
+      final res = await ApiClient.instance.get('/services/categories', authenticated: false);
+      if (res.isSuccess && res.data is List) {
+        final list = res.data as List;
+        final merged = List<CareService>.from(kDefaultServices);
+        const builtInAliases = [
+          'plumb',
+          'electr',
+          'carpent',
+          'paint',
+          'clean',
+          'garden',
+          'landscap',
+          'ac ',
+          'ac_',
+          'air cond',
+          'appliance',
+          'mason',
+          'nurse',
+          'elder',
+          'baby',
+          'caregiv',
+        ];
+        for (final item in list) {
+          if (item is Map) {
+            final name = item['name']?.toString() ?? '';
+            if (name.isEmpty) continue;
+            final lower = name.toLowerCase();
+            final alreadyCovered = builtInAliases.any((a) => lower.contains(a)) ||
+                merged.any((m) => m.label.toLowerCase() == lower);
+            if (!alreadyCovered) {
+              final desc = item['description']?.toString() ?? 'Professional home care service';
+              final iconName = item['icon_name']?.toString();
+              final fg = _hexColor(item['color']?.toString(), const Color(0xFF2BAAAA));
+              final bg = _hexColor(item['bg']?.toString(), const Color(0xFFE8F8F8));
+              merged.add(
+                CareService(
+                  id: item['id']?.toString() ?? lower.replaceAll(' ', '_'),
+                  label: name,
+                  displayLabel: name,
+                  description: desc,
+                  priceEstimate: 'LKR 3,500',
+                  bg: bg,
+                  fg: fg,
+                  iconType: _detectIconType(name, iconName),
+                ),
+              );
+            }
+          }
+        }
+        if (mounted) {
+          setState(() => _liveCategories = merged);
+        }
+      }
+    } catch (_) {}
+  }
+
+  void _showAllServicesModal(BuildContext context, List<CareService> activeServices) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (ctx) => _AllServicesSheet(services: services, onSelect: onServiceTap),
+      builder: (ctx) => _AllServicesSheet(services: activeServices, onSelect: widget.onServiceTap),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final services = widget.services ?? _liveCategories;
+    final gridItems = services.take(10).toList();
     final isDark = ThemeService.instance.isDarkMode;
-    final textColor = ThemeService.instance.text;
-    final accentColor = isDark ? const Color(0xFF52B788) : const Color(0xFF2D6A4F);
+    final textColor = isDark ? Colors.white : const Color(0xFF0F1E36);
+    final accentColor = isDark ? const Color(0xFF52B788) : const Color(0xFF1B5E3F);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
+          padding: const EdgeInsets.symmetric(horizontal: 18),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                title.tr,
+                widget.title.tr,
                 style: TextStyle(
                   color: textColor,
                   fontSize: 18,
                   fontWeight: FontWeight.w800,
-                  letterSpacing: 0.2,
+                  letterSpacing: -0.2,
                 ),
               ),
               GestureDetector(
-                onTap: onActionTap ?? () => _showAllServicesModal(context),
+                onTap: widget.onActionTap ?? () => _showAllServicesModal(context, services),
                 child: Row(
                   children: [
                     Text(
-                      actionLabel.tr,
+                      '${widget.actionLabel.tr} (${services.length})',
                       style: TextStyle(
                         color: accentColor,
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                    const SizedBox(width: 4),
-                    Icon(Icons.arrow_forward_ios_rounded, color: accentColor, size: 12),
+                    const SizedBox(width: 3),
+                    Icon(Icons.arrow_forward_ios_rounded, color: accentColor, size: 11.5),
                   ],
                 ),
               ),
@@ -285,29 +382,31 @@ class ServicesSection extends StatelessWidget {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  for (int i = 0; i < 5 && i < services.length; i++)
+                  for (int i = 0; i < 5 && i < gridItems.length; i++)
                     Expanded(
-                      child: _buildServiceItem(context, services[i]),
+                      child: _buildServiceItem(context, gridItems[i]),
                     ),
                 ],
               ),
-              const SizedBox(height: 14),
-              // Row 2: Next 6 services (or wrapping/flexible row)
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  for (int i = 5; i < 11 && i < services.length; i++)
-                    Expanded(
-                      child: _buildServiceItem(context, services[i]),
-                    ),
-                  if (services.length < 11)
-                    const Spacer(),
-                ],
-              ),
+              if (gridItems.length > 5) ...[
+                const SizedBox(height: 14),
+                // Row 2: Next 5 services (2x5 = 10 items)
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (int i = 5; i < 10 && i < gridItems.length; i++)
+                      Expanded(
+                        child: _buildServiceItem(context, gridItems[i]),
+                      ),
+                    for (int k = gridItems.length; k < 10; k++)
+                      const Expanded(child: SizedBox.shrink()),
+                  ],
+                ),
+              ],
             ],
           ),
         ),
-        const SizedBox(height: 22),
+        const SizedBox(height: 20),
       ],
     );
   }
@@ -316,8 +415,8 @@ class ServicesSection extends StatelessWidget {
     return _ServiceItemWidget(
       service: service,
       onTap: () {
-        if (onServiceTap != null) {
-          onServiceTap!(service);
+        if (widget.onServiceTap != null) {
+          widget.onServiceTap!(service);
         } else {
           Navigator.push(
             context,
@@ -327,85 +426,6 @@ class ServicesSection extends StatelessWidget {
           );
         }
       },
-    );
-  }
-
-  static void _showServiceDetailDialog(BuildContext context, CareService service) {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        title: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: service.bg,
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: service.buildIcon(24),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                service.label,
-                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Color(0xFF1A3C5E)),
-              ),
-            ),
-          ],
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              service.description,
-              style: const TextStyle(fontSize: 14, color: Color(0xFF8FA3B1), height: 1.4),
-            ),
-            const SizedBox(height: 16),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF4F7FB),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text('Estimated Rate:', style: TextStyle(color: Color(0xFF8FA3B1), fontSize: 13)),
-                  Text(
-                    service.priceEstimate,
-                    style: TextStyle(color: service.fg, fontSize: 15, fontWeight: FontWeight.w800),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Close', style: TextStyle(color: Color(0xFF8FA3B1))),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              Navigator.pop(ctx);
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text('Selected ${service.label} service! Request sent.'),
-                  backgroundColor: const Color(0xFF2D6A4F),
-                ),
-              );
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF2D6A4F),
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            ),
-            child: const Text('Book Service'),
-          ),
-        ],
-      ),
     );
   }
 }
@@ -449,7 +469,6 @@ class _ServiceItemWidgetState extends State<_ServiceItemWidget>
   Widget build(BuildContext context) {
     final s = widget.service;
     final isDark = ThemeService.instance.isDarkMode;
-    final textColor = isDark ? Colors.white : const Color(0xFF1A3C5E);
     final cardBg = isDark ? const Color(0xFF132F27) : s.bg;
 
     return GestureDetector(
@@ -465,11 +484,11 @@ class _ServiceItemWidgetState extends State<_ServiceItemWidget>
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             Container(
-              width: 52,
-              height: 52,
+              width: 58,
+              height: 58,
               decoration: BoxDecoration(
                 color: cardBg,
-                borderRadius: BorderRadius.circular(18),
+                borderRadius: BorderRadius.circular(16),
                 boxShadow: isDark
                     ? [
                         BoxShadow(
@@ -481,23 +500,24 @@ class _ServiceItemWidgetState extends State<_ServiceItemWidget>
                     : null,
               ),
               alignment: Alignment.center,
-              child: s.buildIcon(26),
+              child: s.buildIcon(28),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 7),
             SizedBox(
-              height: 28,
-              child: Center(
+              height: 30,
+              child: Align(
+                alignment: Alignment.topCenter,
                 child: Text(
                   s.displayLabel.tr,
                   textAlign: TextAlign.center,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    color: textColor,
-                    fontSize: 10.5,
+                    color: isDark ? Colors.white : const Color(0xFF0F1E36),
+                    fontSize: 11,
                     fontWeight: FontWeight.w700,
                     letterSpacing: -0.2,
-                    height: 1.15,
+                    height: 1.18,
                   ),
                 ),
               ),
@@ -906,4 +926,58 @@ class _BrickWallPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _BrickWallPainter oldDelegate) => oldDelegate.color != color;
+}
+
+class _PlantSproutPainter extends CustomPainter {
+  final Color color;
+  _PlantSproutPainter(this.color);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+
+    final fillPaint = Paint()
+      ..color = color
+      ..style = PaintingStyle.fill;
+
+    final strokePaint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = w * 0.085
+      ..strokeCap = StrokeCap.round;
+
+    // Curved soil mound at bottom
+    final soilPath = Path()
+      ..moveTo(w * 0.22, h * 0.84)
+      ..quadraticBezierTo(w * 0.50, h * 0.72, w * 0.78, h * 0.84);
+    canvas.drawPath(soilPath, strokePaint);
+
+    // Stem
+    canvas.drawLine(
+      Offset(w * 0.50, h * 0.78),
+      Offset(w * 0.50, h * 0.36),
+      strokePaint,
+    );
+
+    // Left leaf
+    final leftLeaf = Path()
+      ..moveTo(w * 0.50, h * 0.54)
+      ..cubicTo(w * 0.20, h * 0.52, w * 0.14, h * 0.24, w * 0.24, h * 0.18)
+      ..cubicTo(w * 0.42, h * 0.20, w * 0.50, h * 0.38, w * 0.50, h * 0.54)
+      ..close();
+    canvas.drawPath(leftLeaf, fillPaint);
+
+    // Right leaf
+    final rightLeaf = Path()
+      ..moveTo(w * 0.50, h * 0.46)
+      ..cubicTo(w * 0.52, h * 0.24, w * 0.66, h * 0.14, w * 0.82, h * 0.20)
+      ..cubicTo(w * 0.86, h * 0.38, w * 0.68, h * 0.50, w * 0.50, h * 0.46)
+      ..close();
+    canvas.drawPath(rightLeaf, fillPaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _PlantSproutPainter oldDelegate) =>
+      oldDelegate.color != color;
 }

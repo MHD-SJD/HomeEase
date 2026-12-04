@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../models/post_inquiry_model.dart';
 import '../services/service_post_service.dart';
 import '../services/customer_job_post_service.dart';
@@ -9,14 +10,17 @@ import '../theme/app_colors.dart';
 
 class SendInquiryQuotationPage extends StatefulWidget {
   final PostInquiryModel inquiry;
+  final ServicePostService? service;
 
   const SendInquiryQuotationPage({
     super.key,
     required this.inquiry,
+    this.service,
   });
 
   @override
-  State<SendInquiryQuotationPage> createState() => _SendInquiryQuotationPageState();
+  State<SendInquiryQuotationPage> createState() =>
+      _SendInquiryQuotationPageState();
 }
 
 class _SendInquiryQuotationPageState extends State<SendInquiryQuotationPage> {
@@ -46,10 +50,15 @@ class _SendInquiryQuotationPageState extends State<SendInquiryQuotationPage> {
     super.initState();
 
     // Default price from customer estimated budget or baseline
-    final rawBudget = widget.inquiry.estimatedBudget.replaceAll(RegExp(r'[^0-9]'), '');
+    final rawBudget = widget.inquiry.estimatedBudget.replaceAll(
+      RegExp(r'[^0-9]'),
+      '',
+    );
     if (rawBudget.isNotEmpty && rawBudget.length >= 4) {
       final parsed = double.tryParse(rawBudget.substring(0, 4));
-      _priceController.text = parsed != null ? parsed.toStringAsFixed(0) : '4500';
+      _priceController.text = parsed != null
+          ? parsed.toStringAsFixed(0)
+          : '4500';
     } else {
       _priceController.text = '4500';
     }
@@ -68,19 +77,31 @@ class _SendInquiryQuotationPageState extends State<SendInquiryQuotationPage> {
         : '5+ Years';
 
     // 2. Auto-fetch ratings and customer reviews from Order database
-    final completedOrders = OrderService().orders.where(
-      (o) => o.status == OrderStatus.completed && o.review != null && o.review!.trim().isNotEmpty,
-    ).toList();
+    final completedOrders = OrderService().orders
+        .where(
+          (o) =>
+              o.status == OrderStatus.completed &&
+              o.review != null &&
+              o.review!.trim().isNotEmpty,
+        )
+        .toList();
 
     if (completedOrders.isNotEmpty) {
-      final total = completedOrders.fold<double>(0.0, (sum, o) => sum + (o.rating ?? 5.0));
-      _rating = double.parse((total / completedOrders.length).toStringAsFixed(1));
+      final total = completedOrders.fold<double>(
+        0.0,
+        (sum, o) => sum + (o.rating ?? 5.0),
+      );
+      _rating = double.parse(
+        (total / completedOrders.length).toStringAsFixed(1),
+      );
       _reviewCount = completedOrders.length;
 
       for (final o in completedOrders.take(2)) {
         final stars = (o.rating ?? 5.0).toStringAsFixed(1);
         final city = o.clientAddress.split(',').last.trim();
-        _attachedReviews.add('"${o.review!.trim()}" — ${o.clientName} ($city) ★$stars');
+        _attachedReviews.add(
+          '"${o.review!.trim()}" — ${o.clientName} ($city) ★$stars',
+        );
       }
     } else {
       _rating = 4.9;
@@ -122,11 +143,25 @@ class _SendInquiryQuotationPageState extends State<SendInquiryQuotationPage> {
       },
     );
     if (picked != null) {
-      final months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      final months = [
+        'Jan',
+        'Feb',
+        'Mar',
+        'Apr',
+        'May',
+        'Jun',
+        'Jul',
+        'Aug',
+        'Sep',
+        'Oct',
+        'Nov',
+        'Dec',
+      ];
       final days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
       final dayName = days[picked.weekday - 1];
       final monthName = months[picked.month - 1];
-      final formatted = '$dayName, ${picked.day.toString().padLeft(2, '0')} $monthName ${picked.year}';
+      final formatted =
+          '$dayName, ${picked.day.toString().padLeft(2, '0')} $monthName ${picked.year}';
       setState(() {
         _dateController.text = formatted;
       });
@@ -155,7 +190,8 @@ class _SendInquiryQuotationPageState extends State<SendInquiryQuotationPage> {
       final minute = picked.minute.toString().padLeft(2, '0');
       final period = picked.period == DayPeriod.am ? 'AM' : 'PM';
       final endHour = (hour % 12) + 2;
-      final formatted = '${hour.toString().padLeft(2, '0')}:$minute $period - ${endHour.toString().padLeft(2, '0')}:$minute $period';
+      final formatted =
+          '${hour.toString().padLeft(2, '0')}:$minute $period - ${endHour.toString().padLeft(2, '0')}:$minute $period';
       setState(() {
         _timeController.text = formatted;
       });
@@ -163,25 +199,38 @@ class _SendInquiryQuotationPageState extends State<SendInquiryQuotationPage> {
   }
 
   void _handleSubmitQuotation() {
+    if (_isSubmitting) return;
     if (!_formKey.currentState!.validate()) return;
 
     final price = double.tryParse(_priceController.text.trim()) ?? 0.0;
 
     setState(() => _isSubmitting = true);
 
-    final quotation = CustomerJobPostService().buildQuotationWithDatabaseCredentials(
-      postId: widget.inquiry.postId,
-      proposedPrice: price,
-      estimatedDuration: _estimatedDuration,
-      warrantyMonths: _warrantyMonths,
-      proposedDate: _dateController.text.trim(),
-      proposedTime: _timeController.text.trim(),
-      message: _messageController.text.trim(),
-    );
+    final quotation = CustomerJobPostService()
+        .buildQuotationWithDatabaseCredentials(
+          postId: widget.inquiry.postId,
+          proposedPrice: price,
+          estimatedDuration: _estimatedDuration,
+          warrantyMonths: _warrantyMonths,
+          proposedDate: _dateController.text.trim(),
+          proposedTime: _timeController.text.trim(),
+          message: _messageController.text.trim(),
+        );
 
-    ServicePostService().submitQuotationForInquiry(widget.inquiry.id, price, quotation);
+    final success = (widget.service ?? ServicePostService())
+        .submitQuotationForInquiry(widget.inquiry.id, price, quotation);
 
     setState(() => _isSubmitting = false);
+    if (!success) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Enter a valid amount or refresh this inquiry before quoting.',
+          ),
+        ),
+      );
+      return;
+    }
 
     showDialog(
       context: context,
@@ -190,7 +239,11 @@ class _SendInquiryQuotationPageState extends State<SendInquiryQuotationPage> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Row(
           children: const [
-            Icon(Icons.check_circle_rounded, color: AppColors.primaryGreen, size: 28),
+            Icon(
+              Icons.check_circle_rounded,
+              color: AppColors.primaryGreen,
+              size: 28,
+            ),
             SizedBox(width: 8),
             Text('Quotation Sent!'),
           ],
@@ -203,7 +256,9 @@ class _SendInquiryQuotationPageState extends State<SendInquiryQuotationPage> {
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.primaryGreen,
               foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
             ),
             onPressed: () {
               Navigator.pop(ctx);
@@ -234,10 +289,18 @@ class _SendInquiryQuotationPageState extends State<SendInquiryQuotationPage> {
                 children: [
                   const Text(
                     'Customer Damage Photo',
-                    style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 13,
+                    ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close, color: Colors.white, size: 20),
+                    icon: const Icon(
+                      Icons.close,
+                      color: Colors.white,
+                      size: 20,
+                    ),
                     onPressed: () => Navigator.pop(ctx),
                     padding: EdgeInsets.zero,
                     constraints: const BoxConstraints(),
@@ -252,14 +315,25 @@ class _SendInquiryQuotationPageState extends State<SendInquiryQuotationPage> {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Icon(Icons.broken_image_rounded, size: 48, color: Colors.white70),
+                    const Icon(
+                      Icons.broken_image_rounded,
+                      size: 48,
+                      color: Colors.white70,
+                    ),
                     const SizedBox(height: 10),
                     Text(
                       photoName,
-                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 13,
+                      ),
                     ),
                     const SizedBox(height: 4),
-                    const Text('Inspection photo sent with inquiry', style: TextStyle(color: Colors.white60, fontSize: 11)),
+                    const Text(
+                      'Inspection photo sent with inquiry',
+                      style: TextStyle(color: Colors.white60, fontSize: 11),
+                    ),
                   ],
                 ),
               ),
@@ -267,7 +341,10 @@ class _SendInquiryQuotationPageState extends State<SendInquiryQuotationPage> {
             Padding(
               padding: const EdgeInsets.all(12),
               child: ElevatedButton(
-                style: ElevatedButton.styleFrom(backgroundColor: AppColors.primaryGreen, foregroundColor: Colors.white),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primaryGreen,
+                  foregroundColor: Colors.white,
+                ),
                 onPressed: () => Navigator.pop(ctx),
                 child: const Text('Close'),
               ),
@@ -320,7 +397,10 @@ class _SendInquiryQuotationPageState extends State<SendInquiryQuotationPage> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
                           decoration: BoxDecoration(
                             color: AppColors.lightMint,
                             borderRadius: BorderRadius.circular(6),
@@ -329,7 +409,11 @@ class _SendInquiryQuotationPageState extends State<SendInquiryQuotationPage> {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(Icons.storefront_rounded, size: 13, color: AppColors.deepEvergreen),
+                              const Icon(
+                                Icons.storefront_rounded,
+                                size: 13,
+                                color: AppColors.deepEvergreen,
+                              ),
                               const SizedBox(width: 4),
                               Text(
                                 'Post: ${widget.inquiry.postTitle}',
@@ -343,14 +427,21 @@ class _SendInquiryQuotationPageState extends State<SendInquiryQuotationPage> {
                           ),
                         ),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 3,
+                          ),
                           decoration: BoxDecoration(
                             color: const Color(0xFFFEF3C7),
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: const Text(
                             'Direct Inquiry',
-                            style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF92400E)),
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                              color: Color(0xFF92400E),
+                            ),
                           ),
                         ),
                       ],
@@ -360,10 +451,17 @@ class _SendInquiryQuotationPageState extends State<SendInquiryQuotationPage> {
                       children: [
                         CircleAvatar(
                           radius: 18,
-                          backgroundColor: AppColors.primaryGreen.withValues(alpha: 0.12),
+                          backgroundColor: AppColors.primaryGreen.withValues(
+                            alpha: 0.12,
+                          ),
                           child: Text(
-                            widget.inquiry.customerName.isNotEmpty ? widget.inquiry.customerName[0] : 'C',
-                            style: const TextStyle(fontWeight: FontWeight.bold, color: AppColors.primaryGreen),
+                            widget.inquiry.customerName.isNotEmpty
+                                ? widget.inquiry.customerName[0]
+                                : 'C',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.primaryGreen,
+                            ),
                           ),
                         ),
                         const SizedBox(width: 10),
@@ -373,11 +471,18 @@ class _SendInquiryQuotationPageState extends State<SendInquiryQuotationPage> {
                             children: [
                               Text(
                                 widget.inquiry.customerName,
-                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: AppColors.darkForest),
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 14,
+                                  color: AppColors.darkForest,
+                                ),
                               ),
                               Text(
                                 '${widget.inquiry.customerAddress} • ${widget.inquiry.customerPhone}',
-                                style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600),
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  color: Colors.grey.shade600,
+                                ),
                               ),
                             ],
                           ),
@@ -407,7 +512,11 @@ class _SendInquiryQuotationPageState extends State<SendInquiryQuotationPage> {
                     const SizedBox(height: 6),
                     Text(
                       widget.inquiry.description,
-                      style: TextStyle(fontSize: 12.5, color: Colors.grey.shade700, height: 1.35),
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: Colors.grey.shade700,
+                        height: 1.35,
+                      ),
                     ),
                     const SizedBox(height: 10),
 
@@ -415,7 +524,10 @@ class _SendInquiryQuotationPageState extends State<SendInquiryQuotationPage> {
                     Row(
                       children: [
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
                           decoration: BoxDecoration(
                             color: const Color(0xFFEFF6FF),
                             borderRadius: BorderRadius.circular(6),
@@ -424,18 +536,29 @@ class _SendInquiryQuotationPageState extends State<SendInquiryQuotationPage> {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(Icons.event_rounded, size: 12, color: Color(0xFF2563EB)),
+                              const Icon(
+                                Icons.event_rounded,
+                                size: 12,
+                                color: Color(0xFF2563EB),
+                              ),
                               const SizedBox(width: 4),
                               Text(
                                 '${widget.inquiry.preferredDate} (${widget.inquiry.preferredTime})',
-                                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF1E3A8A)),
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: Color(0xFF1E3A8A),
+                                ),
                               ),
                             ],
                           ),
                         ),
                         const SizedBox(width: 8),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
                           decoration: BoxDecoration(
                             color: const Color(0xFFFEF3C7),
                             borderRadius: BorderRadius.circular(6),
@@ -444,11 +567,19 @@ class _SendInquiryQuotationPageState extends State<SendInquiryQuotationPage> {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(Icons.payments_rounded, size: 12, color: Color(0xFFD97706)),
+                              const Icon(
+                                Icons.payments_rounded,
+                                size: 12,
+                                color: Color(0xFFD97706),
+                              ),
                               const SizedBox(width: 4),
                               Text(
                                 'Budget: ${widget.inquiry.estimatedBudget}',
-                                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF92400E)),
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                  color: Color(0xFF92400E),
+                                ),
                               ),
                             ],
                           ),
@@ -461,7 +592,11 @@ class _SendInquiryQuotationPageState extends State<SendInquiryQuotationPage> {
                       const SizedBox(height: 12),
                       Text(
                         'Customer Defect Photos (${widget.inquiry.photos.length}):',
-                        style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Colors.grey.shade700),
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.grey.shade700,
+                        ),
                       ),
                       const SizedBox(height: 6),
                       SizedBox(
@@ -480,14 +615,26 @@ class _SendInquiryQuotationPageState extends State<SendInquiryQuotationPage> {
                                 decoration: BoxDecoration(
                                   color: Colors.grey.shade100,
                                   borderRadius: BorderRadius.circular(8),
-                                  border: Border.all(color: Colors.grey.shade300),
+                                  border: Border.all(
+                                    color: Colors.grey.shade300,
+                                  ),
                                 ),
                                 child: Column(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
-                                    const Icon(Icons.image_outlined, size: 20, color: AppColors.primaryGreen),
+                                    const Icon(
+                                      Icons.image_outlined,
+                                      size: 20,
+                                      color: AppColors.primaryGreen,
+                                    ),
                                     const SizedBox(height: 2),
-                                    Text('Photo ${i + 1}', style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold)),
+                                    Text(
+                                      'Photo ${i + 1}',
+                                      style: const TextStyle(
+                                        fontSize: 9.5,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
                                   ],
                                 ),
                               ),
@@ -510,18 +657,27 @@ class _SendInquiryQuotationPageState extends State<SendInquiryQuotationPage> {
                   children: [
                     TextFormField(
                       controller: _priceController,
-                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
                       decoration: InputDecoration(
                         labelText: 'Proposed Price (Rs. / LKR) *',
                         prefixText: 'Rs. ',
                         filled: true,
                         fillColor: const Color(0xFFF9FAFB),
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                        helperText: 'Target Budget: ${widget.inquiry.estimatedBudget}',
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        helperText:
+                            'Target Budget: ${widget.inquiry.estimatedBudget}',
                       ),
                       validator: (val) {
-                        if (val == null || val.trim().isEmpty) return 'Enter price in LKR';
-                        if (double.tryParse(val.trim()) == null) return 'Enter a valid amount';
+                        if (val == null || val.trim().isEmpty) {
+                          return 'Enter price in LKR';
+                        }
+                        if (double.tryParse(val.trim()) == null) {
+                          return 'Enter a valid amount';
+                        }
                         return null;
                       },
                     ),
@@ -540,7 +696,10 @@ class _SendInquiryQuotationPageState extends State<SendInquiryQuotationPage> {
                           ),
                         ),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 3,
+                          ),
                           decoration: BoxDecoration(
                             color: _proposeAlternativeSchedule
                                 ? const Color(0xFFFEF3C7)
@@ -593,36 +752,59 @@ class _SendInquiryQuotationPageState extends State<SendInquiryQuotationPage> {
                       style: TextStyle(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w600,
-                        color: _proposeAlternativeSchedule ? AppColors.darkForest : Colors.grey.shade800,
+                        color: _proposeAlternativeSchedule
+                            ? AppColors.darkForest
+                            : Colors.grey.shade800,
                       ),
                       decoration: InputDecoration(
                         isDense: true,
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 12,
+                        ),
                         labelText: 'Service Date *',
                         filled: true,
-                        fillColor: _proposeAlternativeSchedule ? Colors.white : const Color(0xFFF3F4F6),
+                        fillColor: _proposeAlternativeSchedule
+                            ? Colors.white
+                            : const Color(0xFFF3F4F6),
                         prefixIcon: Icon(
                           Icons.calendar_today_rounded,
                           size: 18,
-                          color: _proposeAlternativeSchedule ? AppColors.primaryGreen : Colors.grey,
+                          color: _proposeAlternativeSchedule
+                              ? AppColors.primaryGreen
+                              : Colors.grey,
                         ),
                         suffixIcon: _proposeAlternativeSchedule
                             ? IconButton(
-                                icon: const Icon(Icons.edit_calendar_rounded, size: 18, color: AppColors.primaryGreen),
+                                icon: const Icon(
+                                  Icons.edit_calendar_rounded,
+                                  size: 18,
+                                  color: AppColors.primaryGreen,
+                                ),
                                 onPressed: _pickDate,
                                 tooltip: 'Select Alternative Date',
                               )
-                            : const Icon(Icons.lock_rounded, size: 15, color: Colors.grey),
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                            : const Icon(
+                                Icons.lock_rounded,
+                                size: 15,
+                                color: Colors.grey,
+                              ),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(10),
                           borderSide: BorderSide(
-                            color: _proposeAlternativeSchedule ? AppColors.primaryGreen : Colors.grey.shade300,
+                            color: _proposeAlternativeSchedule
+                                ? AppColors.primaryGreen
+                                : Colors.grey.shade300,
                           ),
                         ),
                       ),
                       validator: (val) {
-                        if (val == null || val.trim().isEmpty) return 'Enter service date';
+                        if (val == null || val.trim().isEmpty) {
+                          return 'Enter service date';
+                        }
                         return null;
                       },
                     ),
@@ -637,36 +819,59 @@ class _SendInquiryQuotationPageState extends State<SendInquiryQuotationPage> {
                       style: TextStyle(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w600,
-                        color: _proposeAlternativeSchedule ? AppColors.darkForest : Colors.grey.shade800,
+                        color: _proposeAlternativeSchedule
+                            ? AppColors.darkForest
+                            : Colors.grey.shade800,
                       ),
                       decoration: InputDecoration(
                         isDense: true,
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 12,
+                        ),
                         labelText: 'Service Time *',
                         filled: true,
-                        fillColor: _proposeAlternativeSchedule ? Colors.white : const Color(0xFFF3F4F6),
+                        fillColor: _proposeAlternativeSchedule
+                            ? Colors.white
+                            : const Color(0xFFF3F4F6),
                         prefixIcon: Icon(
                           Icons.access_time_rounded,
                           size: 18,
-                          color: _proposeAlternativeSchedule ? AppColors.primaryGreen : Colors.grey,
+                          color: _proposeAlternativeSchedule
+                              ? AppColors.primaryGreen
+                              : Colors.grey,
                         ),
                         suffixIcon: _proposeAlternativeSchedule
                             ? IconButton(
-                                icon: const Icon(Icons.schedule_rounded, size: 18, color: AppColors.primaryGreen),
+                                icon: const Icon(
+                                  Icons.schedule_rounded,
+                                  size: 18,
+                                  color: AppColors.primaryGreen,
+                                ),
                                 onPressed: _pickTime,
                                 tooltip: 'Select Alternative Time',
                               )
-                            : const Icon(Icons.lock_rounded, size: 15, color: Colors.grey),
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                            : const Icon(
+                                Icons.lock_rounded,
+                                size: 15,
+                                color: Colors.grey,
+                              ),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(10),
                           borderSide: BorderSide(
-                            color: _proposeAlternativeSchedule ? AppColors.primaryGreen : Colors.grey.shade300,
+                            color: _proposeAlternativeSchedule
+                                ? AppColors.primaryGreen
+                                : Colors.grey.shade300,
                           ),
                         ),
                       ),
                       validator: (val) {
-                        if (val == null || val.trim().isEmpty) return 'Enter service time';
+                        if (val == null || val.trim().isEmpty) {
+                          return 'Enter service time';
+                        }
                         return null;
                       },
                     ),
@@ -674,7 +879,10 @@ class _SendInquiryQuotationPageState extends State<SendInquiryQuotationPage> {
 
                     // Tick box underneath to toggle change/request alternative date & time
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
                       decoration: BoxDecoration(
                         color: _proposeAlternativeSchedule
                             ? const Color(0xFFFFFBEB)
@@ -689,10 +897,13 @@ class _SendInquiryQuotationPageState extends State<SendInquiryQuotationPage> {
                       child: InkWell(
                         onTap: () {
                           setState(() {
-                            _proposeAlternativeSchedule = !_proposeAlternativeSchedule;
+                            _proposeAlternativeSchedule =
+                                !_proposeAlternativeSchedule;
                             if (!_proposeAlternativeSchedule) {
-                              _dateController.text = widget.inquiry.preferredDate;
-                              _timeController.text = widget.inquiry.preferredTime;
+                              _dateController.text =
+                                  widget.inquiry.preferredDate;
+                              _timeController.text =
+                                  widget.inquiry.preferredTime;
                             }
                           });
                         },
@@ -705,13 +916,17 @@ class _SendInquiryQuotationPageState extends State<SendInquiryQuotationPage> {
                               child: Checkbox(
                                 value: _proposeAlternativeSchedule,
                                 activeColor: AppColors.primaryGreen,
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(4),
+                                ),
                                 onChanged: (val) {
                                   setState(() {
                                     _proposeAlternativeSchedule = val ?? false;
                                     if (!_proposeAlternativeSchedule) {
-                                      _dateController.text = widget.inquiry.preferredDate;
-                                      _timeController.text = widget.inquiry.preferredTime;
+                                      _dateController.text =
+                                          widget.inquiry.preferredDate;
+                                      _timeController.text =
+                                          widget.inquiry.preferredTime;
                                     }
                                   });
                                 },
@@ -734,7 +949,10 @@ class _SendInquiryQuotationPageState extends State<SendInquiryQuotationPage> {
                                     _proposeAlternativeSchedule
                                         ? 'Editable: Select an alternative service schedule above.'
                                         : 'Default is locked to Customer\'s preferred schedule. Tick to customize.',
-                                    style: TextStyle(fontSize: 10.5, color: Colors.grey.shade600),
+                                    style: TextStyle(
+                                      fontSize: 10.5,
+                                      color: Colors.grey.shade600,
+                                    ),
                                   ),
                                 ],
                               ),
@@ -754,16 +972,32 @@ class _SendInquiryQuotationPageState extends State<SendInquiryQuotationPage> {
                               labelText: 'Estimated Time',
                               filled: true,
                               fillColor: const Color(0xFFF9FAFB),
-                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
                             ),
                             items: const [
-                              DropdownMenuItem(value: '1 - 2 Hours', child: Text('1 - 2 Hours')),
-                              DropdownMenuItem(value: '2 - 3 Hours', child: Text('2 - 3 Hours')),
-                              DropdownMenuItem(value: 'Half Day (4h)', child: Text('Half Day (4h)')),
-                              DropdownMenuItem(value: 'Full Day', child: Text('Full Day')),
+                              DropdownMenuItem(
+                                value: '1 - 2 Hours',
+                                child: Text('1 - 2 Hours'),
+                              ),
+                              DropdownMenuItem(
+                                value: '2 - 3 Hours',
+                                child: Text('2 - 3 Hours'),
+                              ),
+                              DropdownMenuItem(
+                                value: 'Half Day (4h)',
+                                child: Text('Half Day (4h)'),
+                              ),
+                              DropdownMenuItem(
+                                value: 'Full Day',
+                                child: Text('Full Day'),
+                              ),
                             ],
                             onChanged: (val) {
-                              if (val != null) setState(() => _estimatedDuration = val);
+                              if (val != null) {
+                                setState(() => _estimatedDuration = val);
+                              }
                             },
                           ),
                         ),
@@ -775,17 +1009,36 @@ class _SendInquiryQuotationPageState extends State<SendInquiryQuotationPage> {
                               labelText: 'Warranty Period',
                               filled: true,
                               fillColor: const Color(0xFFF9FAFB),
-                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
                             ),
                             items: const [
-                              DropdownMenuItem(value: 0, child: Text('No Warranty')),
-                              DropdownMenuItem(value: 1, child: Text('1 Month')),
-                              DropdownMenuItem(value: 3, child: Text('3 Months')),
-                              DropdownMenuItem(value: 6, child: Text('6 Months')),
-                              DropdownMenuItem(value: 12, child: Text('1 Year')),
+                              DropdownMenuItem(
+                                value: 0,
+                                child: Text('No Warranty'),
+                              ),
+                              DropdownMenuItem(
+                                value: 1,
+                                child: Text('1 Month'),
+                              ),
+                              DropdownMenuItem(
+                                value: 3,
+                                child: Text('3 Months'),
+                              ),
+                              DropdownMenuItem(
+                                value: 6,
+                                child: Text('6 Months'),
+                              ),
+                              DropdownMenuItem(
+                                value: 12,
+                                child: Text('1 Year'),
+                              ),
                             ],
                             onChanged: (val) {
-                              if (val != null) setState(() => _warrantyMonths = val);
+                              if (val != null) {
+                                setState(() => _warrantyMonths = val);
+                              }
                             },
                           ),
                         ),
@@ -801,11 +1054,17 @@ class _SendInquiryQuotationPageState extends State<SendInquiryQuotationPage> {
                         hintText: 'Describe procedures, diagnostic steps, tools and spares used...',
                         filled: true,
                         fillColor: const Color(0xFFF9FAFB),
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
                       ),
                       validator: (val) {
-                        if (val == null || val.trim().isEmpty) return 'Please add a message';
-                        if (val.trim().length < 15) return 'Message should be at least 15 chars';
+                        if (val == null || val.trim().isEmpty) {
+                          return 'Please add a message';
+                        }
+                        if (val.trim().length < 15) {
+                          return 'Message should be at least 15 chars';
+                        }
                         return null;
                       },
                     ),
@@ -826,10 +1085,17 @@ class _SendInquiryQuotationPageState extends State<SendInquiryQuotationPage> {
                       children: [
                         const Text(
                           'Included with Quotation',
-                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.darkForest),
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.darkForest,
+                          ),
                         ),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
                           decoration: BoxDecoration(
                             color: const Color(0xFFF0FDF4),
                             borderRadius: BorderRadius.circular(6),
@@ -838,11 +1104,19 @@ class _SendInquiryQuotationPageState extends State<SendInquiryQuotationPage> {
                           child: const Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Icons.lock_rounded, size: 11, color: Color(0xFF16A34A)),
+                              Icon(
+                                Icons.lock_rounded,
+                                size: 11,
+                                color: Color(0xFF16A34A),
+                              ),
                               SizedBox(width: 3),
                               Text(
                                 'Database Verified',
-                                style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF15803D)),
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                  color: Color(0xFF15803D),
+                                ),
                               ),
                             ],
                           ),
@@ -852,7 +1126,10 @@ class _SendInquiryQuotationPageState extends State<SendInquiryQuotationPage> {
                     const SizedBox(height: 8),
                     Text(
                       'Your verified credentials from KYC and completed orders are automatically sent to the customer:',
-                      style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600),
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: Colors.grey.shade600,
+                      ),
                     ),
                     const SizedBox(height: 12),
 
@@ -860,25 +1137,45 @@ class _SendInquiryQuotationPageState extends State<SendInquiryQuotationPage> {
                       children: [
                         Expanded(
                           child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 10,
+                            ),
                             decoration: BoxDecoration(
                               color: const Color(0xFFEFF6FF),
                               borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: const Color(0xFFBFDBFE)),
+                              border: Border.all(
+                                color: const Color(0xFFBFDBFE),
+                              ),
                             ),
                             child: Row(
                               children: [
-                                const Icon(Icons.history_toggle_off_rounded, size: 20, color: Color(0xFF2563EB)),
+                                const Icon(
+                                  Icons.history_toggle_off_rounded,
+                                  size: 20,
+                                  color: Color(0xFF2563EB),
+                                ),
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       Text(
                                         _yearsOfExperience,
-                                        style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: Color(0xFF1E3A8A)),
+                                        style: const TextStyle(
+                                          fontSize: 13.5,
+                                          fontWeight: FontWeight.bold,
+                                          color: Color(0xFF1E3A8A),
+                                        ),
                                       ),
-                                      const Text('Trade Experience', style: TextStyle(fontSize: 10, color: Color(0xFF3B82F6))),
+                                      const Text(
+                                        'Trade Experience',
+                                        style: TextStyle(
+                                          fontSize: 10,
+                                          color: Color(0xFF3B82F6),
+                                        ),
+                                      ),
                                     ],
                                   ),
                                 ),
@@ -889,25 +1186,45 @@ class _SendInquiryQuotationPageState extends State<SendInquiryQuotationPage> {
                         const SizedBox(width: 10),
                         Expanded(
                           child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 10,
+                            ),
                             decoration: BoxDecoration(
                               color: const Color(0xFFFEF3C7),
                               borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: const Color(0xFFFCD34D)),
+                              border: Border.all(
+                                color: const Color(0xFFFCD34D),
+                              ),
                             ),
                             child: Row(
                               children: [
-                                const Icon(Icons.star_rounded, size: 20, color: Color(0xFFD97706)),
+                                const Icon(
+                                  Icons.star_rounded,
+                                  size: 20,
+                                  color: Color(0xFFD97706),
+                                ),
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       Text(
                                         '$_rating ★ Rating',
-                                        style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: Color(0xFF92400E)),
+                                        style: const TextStyle(
+                                          fontSize: 13.5,
+                                          fontWeight: FontWeight.bold,
+                                          color: Color(0xFF92400E),
+                                        ),
                                       ),
-                                      Text('$_reviewCount Customer Reviews', style: const TextStyle(fontSize: 10, color: Color(0xFFB45309))),
+                                      Text(
+                                        '$_reviewCount Customer Reviews',
+                                        style: const TextStyle(
+                                          fontSize: 10,
+                                          color: Color(0xFFB45309),
+                                        ),
+                                      ),
                                     ],
                                   ),
                                 ),
@@ -921,13 +1238,20 @@ class _SendInquiryQuotationPageState extends State<SendInquiryQuotationPage> {
 
                     const Text(
                       'Attached Customer Reviews from Database:',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.darkForest),
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.darkForest,
+                      ),
                     ),
                     const SizedBox(height: 6),
                     ..._attachedReviews.map((rev) {
                       return Container(
                         margin: const EdgeInsets.only(bottom: 6),
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 8,
+                        ),
                         decoration: BoxDecoration(
                           color: const Color(0xFFFFFBEB),
                           borderRadius: BorderRadius.circular(8),
@@ -936,12 +1260,20 @@ class _SendInquiryQuotationPageState extends State<SendInquiryQuotationPage> {
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Icon(Icons.format_quote_rounded, size: 14, color: Color(0xFFD97706)),
+                            const Icon(
+                              Icons.format_quote_rounded,
+                              size: 14,
+                              color: Color(0xFFD97706),
+                            ),
                             const SizedBox(width: 6),
                             Expanded(
                               child: Text(
                                 rev,
-                                style: const TextStyle(fontSize: 11.5, fontStyle: FontStyle.italic, color: Color(0xFF374151)),
+                                style: const TextStyle(
+                                  fontSize: 11.5,
+                                  fontStyle: FontStyle.italic,
+                                  color: Color(0xFF374151),
+                                ),
                               ),
                             ),
                           ],
@@ -955,7 +1287,10 @@ class _SendInquiryQuotationPageState extends State<SendInquiryQuotationPage> {
                       runSpacing: 6,
                       children: _verifiedBadges.map((b) {
                         return Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
                           decoration: BoxDecoration(
                             color: const Color(0xFFF0FDF4),
                             borderRadius: BorderRadius.circular(6),
@@ -964,9 +1299,20 @@ class _SendInquiryQuotationPageState extends State<SendInquiryQuotationPage> {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(Icons.verified_rounded, size: 12, color: Color(0xFF16A34A)),
+                              const Icon(
+                                Icons.verified_rounded,
+                                size: 12,
+                                color: Color(0xFF16A34A),
+                              ),
                               const SizedBox(width: 4),
-                              Text(b, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF15803D))),
+                              Text(
+                                b,
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: Color(0xFF15803D),
+                                ),
+                              ),
                             ],
                           ),
                         );
@@ -985,15 +1331,29 @@ class _SendInquiryQuotationPageState extends State<SendInquiryQuotationPage> {
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primaryGreen,
                     foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                     elevation: 2,
                   ),
                   icon: _isSubmitting
-                      ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            color: Colors.white,
+                            strokeWidth: 2,
+                          ),
+                        )
                       : const Icon(Icons.send_rounded, size: 20),
                   label: Text(
-                    _isSubmitting ? 'Sending Quotation...' : 'Send Quotation to Customer',
-                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                    _isSubmitting
+                        ? 'Sending Quotation...'
+                        : 'Send Quotation to Customer',
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   onPressed: _isSubmitting ? null : _handleSubmitQuotation,
                 ),
@@ -1049,4 +1409,3 @@ class _SendInquiryQuotationPageState extends State<SendInquiryQuotationPage> {
     );
   }
 }
-

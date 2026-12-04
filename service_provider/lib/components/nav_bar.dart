@@ -37,11 +37,6 @@ class CustomBottomNavBar extends StatelessWidget {
       label: LanguageService.tr('nav_jobs'),
     ),
     _NavItemData(
-      icon: Icons.home_repair_service_outlined,
-      selectedIcon: Icons.home_repair_service_rounded,
-      label: LanguageService.tr('nav_services'),
-    ),
-    _NavItemData(
       icon: Icons.account_balance_wallet_outlined,
       selectedIcon: Icons.account_balance_wallet_rounded,
       label: LanguageService.tr('nav_earnings'),

@@ -360,4 +360,15 @@ export const AdminApi = {
     }
     return null;
   },
+
+  // 13. Live Analytics & Aggregated Charts from PostgreSQL
+  async getAnalytics() {
+    try {
+      const res = await fetch(`${API_BASE}/analytics`);
+      if (res.ok) return await res.json();
+    } catch (e) {
+      console.warn('[AdminApi] Error fetching analytics:', e);
+    }
+    return null;
+  },
 };

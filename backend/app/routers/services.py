@@ -16,9 +16,9 @@ async def list_service_categories() -> List[Dict[str, Any]]:
     async with pool.acquire() as conn:
         rows = await conn.fetch(
             """
-            SELECT id, name, description, icon_name, created_at
+            SELECT id, name, description, icon_name, color, bg, created_at
             FROM service_categories
-            ORDER BY name ASC
+            ORDER BY created_at ASC, name ASC
             """
         )
         results = []

@@ -1,28 +1,38 @@
+import 'dart:io' show Platform;
+import 'package:flutter/foundation.dart';
+
 /// Central API Configuration for the Service Provider App.
-/// Change [baseUrl] to your backend server address when connecting to the live API.
 class ApiConfig {
-  /// Base URL of the backend REST API.
-  /// - Android Emulator: 'http://10.0.2.2:8000/api'
-  /// - iOS Simulator / Web / Desktop: 'http://localhost:8000/api'
-  /// - Production: 'https://your-domain.com/api'
-  static const String baseUrl = String.fromEnvironment(
-    'API_BASE_URL',
-    defaultValue: 'http://localhost:8000/api',
+  /// Strict live PostgreSQL Backend mode by default (`false`).
+  static const bool frontendDemoMode = bool.fromEnvironment(
+    'FRONTEND_DEMO_MODE',
+    defaultValue: false,
   );
+
+  static const String _envBaseUrl = String.fromEnvironment('API_BASE_URL');
+
+  /// Base URL of the backend REST API (automatically handles Android emulator 10.0.2.2 vs desktop/web 127.0.0.1).
+  static String get baseUrl {
+    if (_envBaseUrl.isNotEmpty) return _envBaseUrl;
+    if (!kIsWeb) {
+      try {
+        if (Platform.isAndroid) {
+          return 'http://10.0.2.2:8000/api';
+        }
+      } catch (_) {}
+    }
+    return 'http://127.0.0.1:8000/api';
+  }
 
   /// Request timeout duration.
   static const Duration timeout = Duration(seconds: 15);
 
-  /// Keep `true` while developing frontend without the backend server running.
-  /// When `true`, if an HTTP request fails because the backend server is offline,
-  /// the services gracefully fall back to local mock data so UI testing continues smoothly.
-  /// Set to `false` to enforce strict live API responses only.
-  static bool enableMockFallback = true;
+  /// Strict live API responses from PostgreSQL (`false`).
+  static bool enableMockFallback = false;
 
   // --- Auth Endpoints ---
   static const String login = '/auth/login';
   static const String register = '/auth/register';
-  static const String socialLogin = '/auth/social-login';
   static const String logout = '/auth/logout';
   static const String forgotPassword = '/auth/forgot-password';
   static const String changePassword = '/auth/change-password';
@@ -49,4 +59,3 @@ class ApiConfig {
   static const String kycSubmit = '/kyc/submit';
   static const String kycUploadDocument = '/kyc/documents/upload';
 }
-

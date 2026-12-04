@@ -112,42 +112,55 @@ class _TopUpWalletModalState extends State<TopUpWalletModal> {
     setState(() => _isProcessing = true);
     HapticFeedback.mediumImpact();
 
-    // Simulate gateway response
-    await Future.delayed(const Duration(milliseconds: 900));
-
     final wallet = WalletService.instance;
     String methodLabel = '';
+    String topUpStatus = 'Approved';
 
-    if (_selectedMethod == 'ezCash') {
-      wallet.topUpViaEzCash(
-        amount: amt,
-        mobileNumber: _ezCashMobileCtrl.text.trim(),
-        pin: _ezCashPinCtrl.text.trim(),
+    try {
+      Map<String, dynamic> res;
+      if (_selectedMethod == 'ezCash') {
+        methodLabel = 'Dialog eZ Cash';
+        res = await wallet.topUpViaEzCash(
+          amount: amt,
+          mobileNumber: _ezCashMobileCtrl.text.trim(),
+          pin: _ezCashPinCtrl.text.trim(),
+        );
+      } else if (_selectedMethod == 'reload') {
+        methodLabel = '$_selectedCarrier Mobile Reload';
+        res = await wallet.topUpViaReload(
+          amount: amt,
+          carrier: _selectedCarrier,
+          mobileNumber: _reloadMobileCtrl.text.trim(),
+        );
+      } else if (_selectedMethod == 'card') {
+        methodLabel = 'Visa / Mastercard';
+        res = await wallet.topUpViaBankCard(
+          amount: amt,
+          cardNumber: _cardNumberCtrl.text.trim(),
+          cardHolder: _cardHolderCtrl.text.trim(),
+          expiry: _cardExpiryCtrl.text.trim(),
+          cvv: _cardCvvCtrl.text.trim(),
+        );
+      } else {
+        methodLabel = _selectedBank;
+        res = await wallet.topUpViaBankTransfer(
+          amount: amt,
+          bankName: _selectedBank,
+          refNumber: _bankRefCtrl.text.trim(),
+        );
+      }
+      topUpStatus = (res['status'] ?? 'Approved').toString();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isProcessing = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to submit wallet top-up: $e'),
+          backgroundColor: Colors.redAccent,
+          behavior: SnackBarBehavior.floating,
+        ),
       );
-      methodLabel = 'Dialog eZ Cash';
-    } else if (_selectedMethod == 'reload') {
-      wallet.topUpViaReload(
-        amount: amt,
-        carrier: _selectedCarrier,
-        mobileNumber: _reloadMobileCtrl.text.trim(),
-      );
-      methodLabel = '$_selectedCarrier Mobile Reload';
-    } else if (_selectedMethod == 'card') {
-      wallet.topUpViaBankCard(
-        amount: amt,
-        cardNumber: _cardNumberCtrl.text.trim(),
-        cardHolder: _cardHolderCtrl.text.trim(),
-        expiry: _cardExpiryCtrl.text.trim(),
-        cvv: _cardCvvCtrl.text.trim(),
-      );
-      methodLabel = 'Visa / Mastercard';
-    } else {
-      wallet.topUpViaBankTransfer(
-        amount: amt,
-        bankName: _selectedBank,
-        refNumber: _bankRefCtrl.text.trim(),
-      );
-      methodLabel = _selectedBank;
+      return;
     }
 
     if (!mounted) return;
@@ -156,8 +169,19 @@ class _TopUpWalletModalState extends State<TopUpWalletModal> {
     Navigator.pop(context); // Close sheet
     widget.onTopUpSuccess?.call();
 
-    // Show success dialog
-    _showSuccessDialog(amt, methodLabel, wallet.walletBalance);
+    if (topUpStatus == 'Pending') {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Bank deposit slip of LKR ${amt.toStringAsFixed(2)} submitted to Admin for approval.',
+          ),
+          backgroundColor: AppColors.primaryGreen,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } else {
+      _showSuccessDialog(amt, methodLabel, wallet.walletBalance);
+    }
   }
 
   void _showSuccessDialog(double amount, String method, double newBalance) {

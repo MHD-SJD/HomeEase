@@ -14,7 +14,6 @@ const _kPrimary     = Color(0xFF1A3C5E);
 const _kThemeGreen  = Color(0xFF1B4D3E);
 const _kHeaderGreen = Color(0xFF2D6A4F);
 const _kGreenActive = Color(0xFF2E7D45);
-const _kBusyAmber   = Color(0xFFE65100);
 const _kText        = Color(0xFF1A3C5E);
 const _kSubtext     = Color(0xFF8FA3B1);
 const _kBorder      = Color(0xFFE2E8F0);
@@ -33,7 +32,7 @@ class _QuickBookingPageState extends State<QuickBookingPage> {
   String _selectedLocation = 'All';
   String _searchQuery = '';
   DateTime _selectedDate = DateTime.now();
-  bool _onlyFree = false;
+  bool _onlyFree = true;
   bool _isLoading = false;
 
   List<CaregiverPerson> _liveProviders = [];
@@ -108,6 +107,7 @@ class _QuickBookingPageState extends State<QuickBookingPage> {
     try {
       final queryParams = <String, String>{
         'date': _formattedDateParam,
+        'only_free': 'true',
       };
       if (_selectedCategory != 'All') queryParams['category'] = _selectedCategory;
       if (_selectedLocation != 'All') queryParams['city'] = _selectedLocation;
@@ -132,7 +132,6 @@ class _QuickBookingPageState extends State<QuickBookingPage> {
             final rating = (item['rating'] as num?)?.toDouble() ?? 5.0;
             final reviewCount = (item['review_count'] as num?)?.toInt() ?? 0;
             final yearsExp = (item['years_of_experience'] as num?)?.toInt() ?? 0;
-            final rate = (item['hourly_rate'] as num?)?.toDouble() ?? 3500.0;
             final profileId = item['profile_id']?.toString();
             final isBusy = item['is_busy'] == true;
             final busyReason = item['busy_reason']?.toString();
@@ -148,7 +147,7 @@ class _QuickBookingPageState extends State<QuickBookingPage> {
                 reviewsCount: reviewCount,
                 experience: '$yearsExp+ yrs exp',
                 location: city,
-                rate: 'LKR ${rate.toStringAsFixed(0)}/session',
+                rate: '',
                 isAvailable: !isBusy,
                 tags: const ['Verified', 'Top Rated'],
                 avatarIcon: _categoryIcon(item['category']?.toString() ?? headline),
@@ -204,7 +203,8 @@ class _QuickBookingPageState extends State<QuickBookingPage> {
   }
 
   List<CaregiverPerson> get _filteredProviders {
-    final source = _liveProviders.isNotEmpty ? _liveProviders : kCaregiversList;
+    final source = _liveProviders;
+
     return source.where((p) {
       final matchesCategory = _selectedCategory == 'All' ||
           p.category.toLowerCase().contains(_selectedCategory.toLowerCase());
@@ -217,9 +217,9 @@ class _QuickBookingPageState extends State<QuickBookingPage> {
           p.role.toLowerCase().contains(_searchQuery.toLowerCase()) ||
           p.tags.any((t) => t.toLowerCase().contains(_searchQuery.toLowerCase()));
 
-      final matchesFreeOnly = !_onlyFree || !p.isBusy;
+      final isFree = !p.isBusy;
 
-      return matchesCategory && matchesLocation && matchesSearch && matchesFreeOnly;
+      return matchesCategory && matchesLocation && matchesSearch && isFree;
     }).toList();
   }
 
@@ -256,9 +256,92 @@ class _QuickBookingPageState extends State<QuickBookingPage> {
       _selectedLocation = 'All';
       _searchQuery = '';
       _selectedDate = DateTime.now();
-      _onlyFree = false;
+      _onlyFree = true;
     });
     _fetchProviders();
+  }
+
+  Widget _buildQuickDateChips() {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final tomorrow = today.add(const Duration(days: 1));
+    final dayAfter = today.add(const Duration(days: 2));
+    final dayAfter3 = today.add(const Duration(days: 3));
+
+    final dates = [
+      {'label': 'Today', 'date': today},
+      {'label': 'Tomorrow', 'date': tomorrow},
+      {'label': '+2 Days', 'date': dayAfter},
+      {'label': '+3 Days', 'date': dayAfter3},
+    ];
+
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          ...dates.map((item) {
+            final dt = item['date'] as DateTime;
+            final isSelected = _selectedDate.year == dt.year &&
+                _selectedDate.month == dt.month &&
+                _selectedDate.day == dt.day;
+            return Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: GestureDetector(
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  setState(() => _selectedDate = dt);
+                  _fetchProviders();
+                },
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                  decoration: BoxDecoration(
+                    color: isSelected ? _kHeaderGreen : const Color(0xFFF1F5F9),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: isSelected ? _kHeaderGreen : const Color(0xFFE2E8F0),
+                    ),
+                  ),
+                  child: Text(
+                    item['label'] as String,
+                    style: TextStyle(
+                      color: isSelected ? Colors.white : _kText,
+                      fontSize: 12,
+                      fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }),
+          GestureDetector(
+            onTap: _pickDate,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF1F5F9),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: const Color(0xFFE2E8F0)),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: const [
+                  Icon(Icons.calendar_today_rounded, size: 13, color: _kHeaderGreen),
+                  SizedBox(width: 5),
+                  Text(
+                    'Pick Date',
+                    style: TextStyle(
+                      color: _kHeaderGreen,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -450,6 +533,11 @@ class _QuickBookingPageState extends State<QuickBookingPage> {
                       ),
                     ),
 
+                    const SizedBox(height: 10),
+
+                    // Quick Date Chips (Today, Tomorrow, +2 Days, +3 Days)
+                    _buildQuickDateChips(),
+
                     const SizedBox(height: 14),
 
                     // Filter Dropdowns Row: Location & Category
@@ -595,33 +683,32 @@ class _QuickBookingPageState extends State<QuickBookingPage> {
                       ),
                     ),
 
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 12),
 
-                    // Toggle: Free / Available Only
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Row(
-                          children: const [
-                            Icon(Icons.check_circle_outline_rounded,
-                                color: _kGreenActive, size: 16),
-                            SizedBox(width: 6),
-                            Text(
-                              'Show Available (Free) Only',
-                              style: TextStyle(
-                                color: _kText,
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
+                    // Active Free-Only Status Banner
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFE8F5E9),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: const Color(0xFFC8E6C9)),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.check_circle_rounded, color: _kGreenActive, size: 15),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'Showing only service providers free on $_displayDate',
+                              style: const TextStyle(
+                                color: _kGreenActive,
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
-                          ],
-                        ),
-                        Switch.adaptive(
-                          value: _onlyFree,
-                          activeTrackColor: _kGreenActive,
-                          onChanged: (v) => setState(() => _onlyFree = v),
-                        ),
-                      ],
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),
@@ -749,7 +836,6 @@ class _QuickBookingPageState extends State<QuickBookingPage> {
                 delegate: SliverChildBuilderDelegate(
                   (ctx, i) {
                     final c = providers[i];
-                    final isBusy = c.isBusy;
 
                     return Padding(
                       padding: const EdgeInsets.only(bottom: 14),
@@ -772,12 +858,12 @@ class _QuickBookingPageState extends State<QuickBookingPage> {
                             color: _kCard,
                             borderRadius: BorderRadius.circular(20),
                             border: Border.all(
-                              color: isBusy ? _kBusyAmber.withValues(alpha: 0.3) : Colors.transparent,
-                              width: 1.5,
+                              color: const Color(0xFFC8E6C9),
+                              width: 1.2,
                             ),
                             boxShadow: [
                               BoxShadow(
-                                color: _kPrimary.withValues(alpha: 0.06),
+                                color: _kPrimary.withValues(alpha: 0.05),
                                 blurRadius: 14,
                                 offset: const Offset(0, 4),
                               ),
@@ -786,11 +872,11 @@ class _QuickBookingPageState extends State<QuickBookingPage> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              // Row: Avatar + Info + Availability Badge
+                              // Row: Avatar + Info + Free Badge
                               Row(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  // Avatar with status
+                                  // Avatar with active green dot
                                   Stack(
                                     alignment: Alignment.bottomRight,
                                     children: [
@@ -811,7 +897,7 @@ class _QuickBookingPageState extends State<QuickBookingPage> {
                                         width: 14,
                                         height: 14,
                                         decoration: BoxDecoration(
-                                          color: isBusy ? _kBusyAmber : _kGreenActive,
+                                          color: _kGreenActive,
                                           shape: BoxShape.circle,
                                           border: Border.all(color: Colors.white, width: 2),
                                         ),
@@ -820,7 +906,7 @@ class _QuickBookingPageState extends State<QuickBookingPage> {
                                   ),
                                   const SizedBox(width: 14),
 
-                                  // Name, Role & Location
+                                  // Name, Role & Reviews
                                   Expanded(
                                     child: Column(
                                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -876,33 +962,29 @@ class _QuickBookingPageState extends State<QuickBookingPage> {
                                     ),
                                   ),
 
-                                  // Availability Badge
+                                  // Free Status Badge
                                   Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                                     decoration: BoxDecoration(
-                                      color: isBusy
-                                          ? const Color(0xFFFFF3E0)
-                                          : const Color(0xFFE8F5E9),
+                                      color: const Color(0xFFE8F5E9),
                                       borderRadius: BorderRadius.circular(10),
                                       border: Border.all(
-                                        color: isBusy
-                                            ? _kBusyAmber.withValues(alpha: 0.4)
-                                            : _kGreenActive.withValues(alpha: 0.4),
+                                        color: _kGreenActive.withValues(alpha: 0.4),
                                       ),
                                     ),
                                     child: Row(
                                       mainAxisSize: MainAxisSize.min,
-                                      children: [
+                                      children: const [
                                         Icon(
-                                          isBusy ? Icons.event_busy_rounded : Icons.check_circle_rounded,
+                                          Icons.check_circle_rounded,
                                           size: 12,
-                                          color: isBusy ? _kBusyAmber : _kGreenActive,
+                                          color: _kGreenActive,
                                         ),
-                                        const SizedBox(width: 4),
+                                        SizedBox(width: 4),
                                         Text(
-                                          isBusy ? 'Busy' : 'Free',
+                                          'Free',
                                           style: TextStyle(
-                                            color: isBusy ? _kBusyAmber : _kGreenActive,
+                                            color: _kGreenActive,
                                             fontSize: 11,
                                             fontWeight: FontWeight.w700,
                                           ),
@@ -912,35 +994,6 @@ class _QuickBookingPageState extends State<QuickBookingPage> {
                                   ),
                                 ],
                               ),
-
-                              // If busy, show notice
-                              if (isBusy) ...[
-                                const SizedBox(height: 10),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFFFF8E1),
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      const Icon(Icons.info_outline_rounded,
-                                          size: 14, color: _kBusyAmber),
-                                      const SizedBox(width: 6),
-                                      Expanded(
-                                        child: Text(
-                                          c.busyReason ?? 'Booked for an active service on this date',
-                                          style: const TextStyle(
-                                            color: Color(0xFF8D6E63),
-                                            fontSize: 11,
-                                            fontWeight: FontWeight.w500,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
 
                               const SizedBox(height: 12),
 
@@ -972,7 +1025,7 @@ class _QuickBookingPageState extends State<QuickBookingPage> {
                               const Divider(height: 1, color: Color(0xFFE8EEF3)),
                               const SizedBox(height: 12),
 
-                              // Bottom Action Row: Location + Rate + Book Button
+                              // Bottom Action Row: Location + Free Tag + Book Button (No session rate)
                               Row(
                                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
@@ -990,12 +1043,26 @@ class _QuickBookingPageState extends State<QuickBookingPage> {
                                         ),
                                       ),
                                       const SizedBox(width: 8),
-                                      Text(
-                                        '• ${c.rate}',
-                                        style: const TextStyle(
-                                          color: _kText,
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w700,
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFFE8F5E9),
+                                          borderRadius: BorderRadius.circular(6),
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: const [
+                                            Icon(Icons.event_available_rounded, size: 11, color: _kGreenActive),
+                                            SizedBox(width: 3),
+                                            Text(
+                                              'Free',
+                                              style: TextStyle(
+                                                color: _kGreenActive,
+                                                fontSize: 10.5,
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                            ),
+                                          ],
                                         ),
                                       ),
                                     ],
@@ -1013,19 +1080,16 @@ class _QuickBookingPageState extends State<QuickBookingPage> {
                                         ),
                                       );
                                     },
-                                    icon: Icon(
-                                      isBusy ? Icons.visibility_rounded : Icons.calendar_month_rounded,
-                                      size: 14,
-                                    ),
-                                    label: Text(
-                                      isBusy ? 'View Details' : 'Book Care',
-                                      style: const TextStyle(
+                                    icon: const Icon(Icons.calendar_month_rounded, size: 14),
+                                    label: const Text(
+                                      'Book Service',
+                                      style: TextStyle(
                                         fontWeight: FontWeight.w700,
                                         fontSize: 12,
                                       ),
                                     ),
                                     style: ElevatedButton.styleFrom(
-                                      backgroundColor: isBusy ? const Color(0xFF8FA3B1) : _kHeaderGreen,
+                                      backgroundColor: _kHeaderGreen,
                                       foregroundColor: Colors.white,
                                       elevation: 0,
                                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),

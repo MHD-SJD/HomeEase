@@ -84,7 +84,7 @@ class _ServicesPageState extends State<ServicesPage> {
                   child: _buildSegmentButton(
                     index: 0,
                     icon: Icons.storefront_rounded,
-                    title: 'My Posts',
+                    title: 'My Services',
                     badge: '$activePostCount',
                     isSelected: _selectedSegment == 0,
                   ),
@@ -145,7 +145,7 @@ class _ServicesPageState extends State<ServicesPage> {
     return Scaffold(
       backgroundColor: const Color(0xFFF7FAF8),
       appBar: AppBar(
-        title: const Text('Services & Marketplace'),
+        title: const Text('Services'),
         backgroundColor: AppColors.primaryGreen,
         foregroundColor: Colors.white,
         elevation: 0,

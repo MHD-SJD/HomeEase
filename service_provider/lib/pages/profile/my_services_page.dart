@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../../components/local_photo_thumbnail.dart';
+
 import '../../models/service_post_model.dart';
 import '../../services/service_post_service.dart';
 import '../../theme/app_colors.dart';
-import '../create_service_post_page.dart';
 import '../post_inquiries_page.dart';
 
 class MyServicesPage extends StatefulWidget {
@@ -124,35 +125,6 @@ class _MyServicesPageState extends State<MyServicesPage> {
           ),
           const SizedBox(height: 14),
 
-          // Primary CTA to Post New Service
-          SizedBox(
-            height: 48,
-            child: ElevatedButton.icon(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primaryGreen,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                elevation: 1,
-              ),
-              icon: const Icon(Icons.add_circle_outline_rounded, size: 20),
-              label: const Text(
-                'Publish a New Service',
-                style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.bold),
-              ),
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => const CreateServicePostPage(),
-                  ),
-                );
-              },
-            ),
-          ),
-          const SizedBox(height: 14),
-
           // Direct Customer Inquiries Alert Card (if any pending)
           if (_servicePostService.pendingInquiriesCount > 0) ...[
             GestureDetector(
@@ -265,7 +237,7 @@ class _MyServicesPageState extends State<MyServicesPage> {
                   const SizedBox(height: 12),
                   Text(
                     _filter == 'All'
-                        ? 'No services published yet'
+                        ? 'No services available'
                         : 'No $_filter services found',
                     style: const TextStyle(
                       fontSize: 16,
@@ -275,7 +247,7 @@ class _MyServicesPageState extends State<MyServicesPage> {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    'Publish your first trade offering with your rates, experience, and service coverage so homeowners can discover and book you directly.',
+                    'Your approved trade categories and active service offerings appear here for customers to discover.',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 12.5,
@@ -310,7 +282,7 @@ class _MyServicesPageState extends State<MyServicesPage> {
     return Scaffold(
       backgroundColor: const Color(0xFFF7FAF8),
       appBar: AppBar(
-        title: const Text('My Published Services'),
+        title: const Text('My Services'),
         backgroundColor: AppColors.primaryGreen,
         foregroundColor: Colors.white,
         elevation: 0,
@@ -490,6 +462,29 @@ class _MyServicesPageState extends State<MyServicesPage> {
             ),
           ),
           const SizedBox(height: 12),
+          if (_servicePostService.isDemo)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                icon: const Icon(Icons.science_outlined, size: 17),
+                label: const Text('Test: add customer inquiry'),
+                onPressed: service.isActive
+                    ? () {
+                        final inquiry = _servicePostService.simulateInquiry(
+                          service.id,
+                        );
+                        if (inquiry == null) return;
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                PostInquiriesPage(filterByPostId: service.id),
+                          ),
+                        );
+                      }
+                    : null,
+              ),
+            ),
           // Inquiry Alert Badge on Post Card (if any pending)
           if (pendingInqCount > 0) ...[
             GestureDetector(
@@ -761,6 +756,26 @@ class _MyServicesPageState extends State<MyServicesPage> {
 
           // Sample Images / Photos thumbnails
           if (service.sampleImages.isNotEmpty) ...[
+            SizedBox(
+              height: 95,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                children: service.sampleImages
+                    .map(
+                      (photo) => Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: SizedBox(
+                          width: 110,
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(10),
+                            child: LocalPhotoThumbnail(value: photo),
+                          ),
+                        ),
+                      ),
+                    )
+                    .toList(),
+              ),
+            ),
             Row(
               children: [
                 const Icon(
@@ -836,23 +851,6 @@ class _MyServicesPageState extends State<MyServicesPage> {
                         : 'Activate Service',
                     onPressed: () =>
                         _servicePostService.toggleServiceStatus(service),
-                  ),
-                  IconButton(
-                    icon: const Icon(
-                      Icons.edit_outlined,
-                      size: 20,
-                      color: AppColors.primaryGreen,
-                    ),
-                    tooltip: 'Edit Service Post',
-                    onPressed: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) =>
-                              CreateServicePostPage(existingService: service),
-                        ),
-                      );
-                    },
                   ),
                   IconButton(
                     icon: const Icon(

@@ -110,6 +110,7 @@ async def list_providers(
     category: Optional[str] = Query(None, description="Filter by service category"),
     city: Optional[str] = Query(None, description="Filter by location/city"),
     date: Optional[str] = Query(None, description="Check availability for scheduled date (YYYY-MM-DD)"),
+    only_free: Optional[bool] = Query(False, description="Filter only service providers who are free on the selected date"),
 ):
     """
     Lists verified service providers with full search, category, and city filter support.
@@ -203,6 +204,10 @@ async def list_providers(
                 is_busy = True
                 avail_status = "Busy"
                 busy_reason = f"Active Job ({busy_row['status']})"
+
+        # If only_free filter is requested, exclude busy providers for this date
+        if only_free and is_busy:
+            continue
 
         results.append(
             ProviderResponse(
@@ -415,3 +420,47 @@ async def list_provider_reviews(provider_id: str):
         )
         for r in rows
     ]
+
+
+@router.get("/me/emergency-contacts")
+async def get_my_emergency_contacts(current_user: Dict[str, Any] = Depends(get_current_user)):
+    """Retrieves the customer's emergency contacts stored as JSONB in PostgreSQL."""
+    import json
+    row = await fetch_one(
+        "SELECT emergency_contacts FROM user_profiles WHERE user_id = $1",
+        current_user["id"],
+    )
+    if not row or not row.get("emergency_contacts"):
+        return []
+    raw = row["emergency_contacts"]
+    if isinstance(raw, str):
+        try:
+            return json.loads(raw)
+        except Exception:
+            return []
+    if isinstance(raw, list):
+        return raw
+    return []
+
+
+@router.put("/me/emergency-contacts")
+async def update_my_emergency_contacts(
+    contacts: List[Dict[str, Any]],
+    current_user: Dict[str, Any] = Depends(get_current_user),
+):
+    """Persists the customer's emergency contacts list to PostgreSQL."""
+    import json
+    contacts_json = json.dumps(contacts)
+    await execute(
+        """
+        INSERT INTO user_profiles (user_id, city, emergency_contacts, updated_at)
+        VALUES ($1, 'Colombo', $2::jsonb, CURRENT_TIMESTAMP)
+        ON CONFLICT (user_id) DO UPDATE SET
+            emergency_contacts = $2::jsonb,
+            updated_at = CURRENT_TIMESTAMP
+        """,
+        current_user["id"],
+        contacts_json,
+    )
+    return contacts
+

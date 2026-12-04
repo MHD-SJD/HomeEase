@@ -42,39 +42,21 @@ import SettingsView from './views/SettingsView';
 
 
 
-// Data
-
-import {
-
-  initialStats,
-
-  serviceCategories,
-
-  initialTopUpRequests,
-
-  initialProviders,
-
-  initialCustomerPosts,
-
-  initialBookings,
-
-  initialCustomers,
-
-  initialSosAlerts,
-
-  initialWarranties,
-
-  initialComplaints,
-
-  monthlyFinancialChartData,
-
-  categoryDistributionData,
-
-  topDistrictsData,
-
-} from './data/mockData';
-
-
+// Live Application States (populated strictly from PostgreSQL Backend)
+const emptyStats = {
+  totalCustomers: 0,
+  customersGrowth: '+0%',
+  verifiedProviders: 0,
+  pendingVerifications: 0,
+  activeServicePosts: 0,
+  totalBidsPlaced: 0,
+  escrowBalance: 0,
+  pendingTopups: 0,
+  pendingTopupAmount: 0,
+  activeSosAlerts: 0,
+  totalCompletedJobs: 0,
+  monthlyRevenue: 0,
+};
 
 export default function App() {
 
@@ -82,27 +64,21 @@ export default function App() {
 
   const [searchTerm, setSearchTerm] = useState('');
 
-
-
-  // Live Application States
-
-  const [stats, setStats] = useState(initialStats);
-
-  const [topUpRequests, setTopUpRequests] = useState(initialTopUpRequests);
-
-  const [providers, setProviders] = useState(initialProviders);
-
-  const [customerPosts, setCustomerPosts] = useState(initialCustomerPosts);
-
-  const [customers, setCustomers] = useState(initialCustomers);
-
-  const [bookings, setBookings] = useState(initialBookings);
-
-  const [sosAlerts, setSosAlerts] = useState(initialSosAlerts);
-
-  const [warranties, setWarranties] = useState(initialWarranties);
-
-  const [complaints, setComplaints] = useState(initialComplaints);
+  // Live Application States from PostgreSQL
+  const [stats, setStats] = useState(emptyStats);
+  const [topUpRequests, setTopUpRequests] = useState([]);
+  const [providers, setProviders] = useState([]);
+  const [customerPosts, setCustomerPosts] = useState([]);
+  const [customers, setCustomers] = useState([]);
+  const [bookings, setBookings] = useState([]);
+  const [sosAlerts, setSosAlerts] = useState([]);
+  const [warranties, setWarranties] = useState([]);
+  const [complaints, setComplaints] = useState([]);
+  const [monthlyFinancialData, setMonthlyFinancialData] = useState([]);
+  const [categoryData, setCategoryData] = useState([]);
+  const [topDistricts, setTopDistricts] = useState([]);
+  const [liveServiceCategories, setLiveServiceCategories] = useState([]);
+  const [platformSettings, setPlatformSettings] = useState(null);
 
 
 
@@ -140,41 +116,56 @@ export default function App() {
 
     try {
 
-      const [liveStats, liveTopups, liveProviders, liveSos, liveCustomers, livePosts, liveBookings] =
-
-        await Promise.all([
-
-          AdminApi.getDashboardStats(),
-
-          AdminApi.getTopUpRequests(),
-
-          AdminApi.getProviders(),
-
-          AdminApi.getSosIncidents(),
-
-          AdminApi.getCustomers(),
-
-          AdminApi.getPosts(),
-
-          AdminApi.getBookings(),
-
-        ]);
-
-
+      const [
+        liveStats,
+        liveTopups,
+        liveProviders,
+        liveSos,
+        liveCustomers,
+        livePosts,
+        liveBookings,
+        liveWarranties,
+        liveComplaints,
+        liveAnalytics,
+        liveSettings,
+      ] = await Promise.all([
+        AdminApi.getDashboardStats(),
+        AdminApi.getTopUpRequests(),
+        AdminApi.getProviders(),
+        AdminApi.getSosIncidents(),
+        AdminApi.getCustomers(),
+        AdminApi.getPosts(),
+        AdminApi.getBookings(),
+        AdminApi.getWarranties(),
+        AdminApi.getComplaints(),
+        AdminApi.getAnalytics(),
+        AdminApi.getSettings(),
+      ]);
 
       if (liveStats) setStats((prev) => ({ ...prev, ...liveStats }));
-
       if (liveTopups && Array.isArray(liveTopups)) setTopUpRequests(liveTopups);
-
       if (liveProviders && Array.isArray(liveProviders)) setProviders(liveProviders);
-
       if (liveSos && Array.isArray(liveSos)) setSosAlerts(liveSos);
-
       if (liveCustomers && Array.isArray(liveCustomers)) setCustomers(liveCustomers);
-
       if (livePosts && Array.isArray(livePosts)) setCustomerPosts(livePosts);
-
       if (liveBookings && Array.isArray(liveBookings)) setBookings(liveBookings);
+      if (liveWarranties && Array.isArray(liveWarranties)) setWarranties(liveWarranties);
+      if (liveComplaints && Array.isArray(liveComplaints)) setComplaints(liveComplaints);
+      if (liveAnalytics) {
+        if (Array.isArray(liveAnalytics.monthlyFinancialData)) {
+          setMonthlyFinancialData(liveAnalytics.monthlyFinancialData);
+        }
+        if (Array.isArray(liveAnalytics.categoryDistributionData)) {
+          setCategoryData(liveAnalytics.categoryDistributionData);
+        }
+        if (Array.isArray(liveAnalytics.topDistrictsData)) {
+          setTopDistricts(liveAnalytics.topDistrictsData);
+        }
+        if (Array.isArray(liveAnalytics.serviceCategories)) {
+          setLiveServiceCategories(liveAnalytics.serviceCategories);
+        }
+      }
+      if (liveSettings) setPlatformSettings(liveSettings);
 
     } catch (e) {
 
@@ -881,9 +872,9 @@ export default function App() {
 
               sosAlerts={sosAlerts}
 
-              monthlyFinancialData={monthlyFinancialChartData}
+              monthlyFinancialData={monthlyFinancialData}
 
-              categoryData={categoryDistributionData}
+              categoryData={categoryData}
 
               onReviewTopUp={(req) => setActiveTopUpModal(req)}
 
@@ -1028,13 +1019,11 @@ export default function App() {
           {activeTab === 'analytics' && (
 
             <AnalyticsView
-
-              monthlyFinancialData={monthlyFinancialChartData}
-
-              categoryData={categoryDistributionData}
-
-              topDistricts={topDistrictsData}
-
+              stats={stats}
+              topUpRequests={topUpRequests}
+              monthlyFinancialData={monthlyFinancialData}
+              categoryData={categoryData}
+              topDistricts={topDistricts}
             />
 
           )}
@@ -1043,7 +1032,14 @@ export default function App() {
 
           {activeTab === 'settings' && (
 
-            <SettingsView serviceCategories={serviceCategories} />
+            <SettingsView
+              serviceCategories={liveServiceCategories}
+              settings={platformSettings}
+              onSaveSettings={async (updated) => {
+                await AdminApi.updateSettings(updated);
+                await fetchBackendData();
+              }}
+            />
 
           )}
 

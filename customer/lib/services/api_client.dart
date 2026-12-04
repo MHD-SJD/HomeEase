@@ -35,7 +35,13 @@ class ApiResponse<T> {
 class ApiClient {
   static final ApiClient instance = ApiClient._();
   ApiClient._() {
-    init();
+    _initFuture = init();
+  }
+
+  Future<void>? _initFuture;
+  Future<void> ensureInitialized() async {
+    _initFuture ??= init();
+    await _initFuture;
   }
 
   static const String _kAccessTokenKey = 'homeease_access_token';
@@ -154,6 +160,9 @@ class ApiClient {
     bool authenticated = true,
   }) async {
     try {
+      if (authenticated && !endpoint.startsWith('/auth/login')) {
+        await ensureInitialized();
+      }
       var fullUrl = '$_baseUrl$endpoint';
       if (queryParams != null && queryParams.isNotEmpty) {
         final query = Uri(queryParameters: queryParams).query;
@@ -172,10 +181,15 @@ class ApiClient {
 
   Future<ApiResponse<dynamic>> post(
     String endpoint, {
-    Map<String, dynamic>? body,
+    Object? body,
     bool authenticated = true,
   }) async {
     try {
+      if (authenticated &&
+          !endpoint.startsWith('/auth/login') &&
+          !endpoint.startsWith('/auth/register')) {
+        await ensureInitialized();
+      }
       final uri = Uri.parse('$_baseUrl$endpoint');
       final response = await http
           .post(
@@ -193,10 +207,13 @@ class ApiClient {
 
   Future<ApiResponse<dynamic>> put(
     String endpoint, {
-    Map<String, dynamic>? body,
+    Object? body,
     bool authenticated = true,
   }) async {
     try {
+      if (authenticated) {
+        await ensureInitialized();
+      }
       final uri = Uri.parse('$_baseUrl$endpoint');
       final response = await http
           .put(
@@ -238,6 +255,9 @@ class ApiClient {
     bool authenticated = true,
   }) async {
     try {
+      if (authenticated) {
+        await ensureInitialized();
+      }
       final uri = Uri.parse('$_baseUrl$endpoint');
       final response = await http
           .delete(uri, headers: _buildHeaders(authenticated: authenticated))

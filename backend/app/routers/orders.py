@@ -613,3 +613,154 @@ async def generate_warranty(
         "validUntil": valid_until.strftime("%Y-%m-%d"),
         "message": f"Digital warranty issued successfully! Claim Code: {claim_code}",
     }
+
+
+@router.patch("/orders/{order_id}")
+async def patch_order_status(
+    order_id: str,
+    payload: Dict[str, Any],
+):
+    """Updates booking or service request execution status (En Route, Arrived, In Progress, etc.) in PostgreSQL."""
+    raw_status = (payload.get("status") or "").strip().lower()
+    booking_status_map = {
+        "pending": "Requested",
+        "accepted": "Confirmed",
+        "inprogress": "In Progress",
+        "in_progress": "In Progress",
+        "completed": "Completed",
+        "declined": "Declined",
+    }
+    mapped_booking_status = booking_status_map.get(raw_status)
+    note_addition = ""
+    if payload.get("hasArrived"):
+        note_addition = " [Arrived at workplace]"
+    elif payload.get("isEnRoute"):
+        note_addition = " [Provider en route]"
+
+    booking = await fetch_one(
+        """
+        UPDATE bookings
+        SET
+            status = COALESCE($1, status),
+            notes = CASE WHEN $2 != '' THEN COALESCE(notes, '') || $2 ELSE notes END,
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id::text = $3 OR request_id::text = $3
+        RETURNING id, status
+        """,
+        mapped_booking_status,
+        note_addition,
+        order_id,
+    )
+    if booking:
+        return {"success": True, "id": str(booking["id"]), "status": booking["status"]}
+
+    req = await fetch_one(
+        """
+        UPDATE service_requests
+        SET status = COALESCE($1, status), updated_at = CURRENT_TIMESTAMP
+        WHERE id::text = $2
+        RETURNING id, status
+        """,
+        raw_status if raw_status else None,
+        order_id,
+    )
+    if req:
+        return {"success": True, "id": str(req["id"]), "status": req["status"]}
+
+    raise HTTPException(status_code=404, detail="Order not found.")
+
+
+@router.get("/provider/inquiries")
+async def get_provider_inquiries(current_user: Dict[str, Any] = Depends(get_current_user)):
+    """
+    Returns live customer quotation inquiries from PostgreSQL (service_requests + provider's quotations)
+    for the logged-in service provider.
+    """
+    user_id = str(current_user["id"])
+    email = current_user.get("email", "")
+    prov = await fetch_one(
+        "SELECT id, category, hourly_rate FROM provider_profiles WHERE user_id::text = $1 OR LOWER(email) = LOWER($2) LIMIT 1",
+        user_id,
+        email,
+    )
+    if not prov:
+        prov = await fetch_one("SELECT id, category, hourly_rate FROM provider_profiles LIMIT 1")
+
+    prov_id = str(prov["id"]) if prov else ""
+    default_rate = float(prov["hourly_rate"] or 3500.0) if prov else 3500.0
+
+    rows = await fetch_all(
+        """
+        SELECT
+            sr.id, sr.title, sr.description, sr.category_name, sr.who_need,
+            sr.preferred_date, sr.preferred_start_time, sr.address_line, sr.city,
+            sr.status, sr.created_at,
+            u.first_name AS cust_first, u.last_name AS cust_last, u.phone AS cust_phone
+        FROM service_requests sr
+        JOIN users u ON u.id = sr.customer_id
+        WHERE sr.status IN ('open', 'quoted', 'booked', 'accepted')
+        ORDER BY sr.created_at DESC
+        LIMIT 30
+        """
+    )
+
+    inquiries = []
+    for r in rows:
+        req_id = str(r["id"])
+        own_q = await fetch_one(
+            """
+            SELECT id, price, note, estimated_hours, status, created_at
+            FROM quotations
+            WHERE request_id = $1 AND provider_id::text = $2
+            ORDER BY created_at DESC
+            LIMIT 1
+            """,
+            r["id"],
+            prov_id,
+        )
+        inq_status = "pending"
+        quoted_amt = None
+        quote_obj = None
+        if own_q:
+            quoted_amt = float(own_q["price"] or 0.0)
+            q_st = (own_q["status"] or "pending").lower()
+            if q_st == "accepted":
+                inq_status = "accepted"
+            elif q_st in ("declined", "rejected"):
+                inq_status = "declined"
+            else:
+                inq_status = "quoted"
+            quote_obj = {
+                "postId": req_id,
+                "proposedPrice": quoted_amt,
+                "message": own_q["note"] or "",
+                "estimatedDuration": f"{float(own_q['estimated_hours'] or 2.0):g} hours",
+                "status": q_st,
+                "submittedAt": own_q["created_at"].isoformat() if own_q["created_at"] else None,
+            }
+
+        cust_name = f"{r['cust_first'] or ''} {r['cust_last'] or ''}".strip() or "Customer"
+        cat_label = r["category_name"] or r["who_need"] or "Home Service"
+        pref_date = r["preferred_date"].strftime("%Y-%m-%d") if r["preferred_date"] else ""
+
+        inquiries.append({
+            "id": req_id,
+            "postId": req_id,
+            "postTitle": r["title"],
+            "category": cat_label,
+            "customerName": cust_name,
+            "customerPhone": r["customer_phone"] if "customer_phone" in r else (r["cust_phone"] or "+94 77 000 0000"),
+            "customerAddress": f"{r['address_line'] or ''}, {r['city'] or 'Colombo'}".strip(", "),
+            "problemTitle": r["title"],
+            "description": r["description"] or r["title"],
+            "photos": [],
+            "preferredDate": f"{pref_date} • {r['preferred_start_time'] or 'Flexible'}".strip(" •"),
+            "estimatedBudget": f"LKR {default_rate:,.0f}",
+            "status": inq_status,
+            "quotedAmount": quoted_amt,
+            "quotation": quote_obj,
+            "createdAt": r["created_at"].isoformat() if r["created_at"] else None,
+        })
+
+    return inquiries
+

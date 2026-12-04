@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../models/customer_order.dart';
 import '../models/warranty_and_quotation.dart';
 import '../services/order_service.dart';
@@ -40,24 +41,27 @@ class _WarrantyGeneratorPageState extends State<WarrantyGeneratorPage> {
 
   // Preset Terms & Conditions templates
   static const Map<String, String> _termsPresets = {
-    'Standard':
-        'Covers all service labor and workmanship defects. Excludes accidental physical damage, unauthorized customer tampering, or normal wear and tear.',
-    'Comprehensive':
-        'Comprehensive warranty covering both replaced hardware parts and technician labor. Free follow-up inspection provided if any issue recurs within the validity period.',
-    'Leak & Pipe Proof':
-        'Guarantees all joint seals, pressure valves, and plumbing fittings against leakage under standard domestic operating pressures.',
-    'Electrical & Power':
-        'Covers wiring continuity, circuit breaker performance, and terminal connections against overheating and electrical faults.',
+    'Standard': 'Covers all service labor and workmanship defects. Excludes accidental physical damage, unauthorized customer tampering, or normal wear and tear.',
+    'Comprehensive': 'Comprehensive warranty covering both replaced hardware parts and technician labor. Free follow-up inspection provided if any issue recurs within the validity period.',
+    'Leak & Pipe Proof': 'Guarantees all joint seals, pressure valves, and plumbing fittings against leakage under standard domestic operating pressures.',
+    'Electrical & Power': 'Covers wiring continuity, circuit breaker performance, and terminal connections against overheating and electrical faults.',
   };
 
   @override
   void initState() {
     super.initState();
-    _clientNameController = TextEditingController(text: widget.order.clientName);
-    _serviceTypeController = TextEditingController(text: widget.order.serviceType);
+    _warrantyMonths = widget.order.agreedWarrantyMonths ?? _warrantyMonths;
+    _clientNameController = TextEditingController(
+      text: widget.order.clientName,
+    );
+    _serviceTypeController = TextEditingController(
+      text: widget.order.serviceType,
+    );
     _issuedDate = widget.order.completedAt ?? DateTime.now();
 
-    _termsController = TextEditingController(text: _termsPresets['Comprehensive']);
+    _termsController = TextEditingController(
+      text: _termsPresets['Comprehensive'],
+    );
 
     if (widget.initialTasks != null && widget.initialTasks!.isNotEmpty) {
       _coveredTasks.addAll(widget.initialTasks!);
@@ -106,8 +110,18 @@ class _WarrantyGeneratorPageState extends State<WarrantyGeneratorPage> {
 
   String _formatDate(DateTime dt) {
     const months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
     ];
     return '${dt.day.toString().padLeft(2, '0')} ${months[dt.month - 1]} ${dt.year}';
   }
@@ -198,7 +212,11 @@ class _WarrantyGeneratorPageState extends State<WarrantyGeneratorPage> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         title: Row(
           children: const [
-            Icon(Icons.verified_rounded, color: AppColors.primaryGreen, size: 28),
+            Icon(
+              Icons.verified_rounded,
+              color: AppColors.primaryGreen,
+              size: 28,
+            ),
             SizedBox(width: 8),
             Text('E-Warranty Issued!'),
           ],
@@ -219,7 +237,10 @@ class _WarrantyGeneratorPageState extends State<WarrantyGeneratorPage> {
                 children: [
                   Text(
                     'Certificate: ${warranty.id}',
-                    style: const TextStyle(fontWeight: FontWeight.bold, color: AppColors.deepEvergreen),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.deepEvergreen,
+                    ),
                   ),
                   const SizedBox(height: 4),
                   Text('Client: ${warranty.clientName}'),
@@ -258,7 +279,9 @@ class _WarrantyGeneratorPageState extends State<WarrantyGeneratorPage> {
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.primaryGreen,
               foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
             ),
             onPressed: () {
               Navigator.pop(ctx);
@@ -278,7 +301,11 @@ class _WarrantyGeneratorPageState extends State<WarrantyGeneratorPage> {
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAF9),
       appBar: AppBar(
-        title: Text(widget.isCompletingJob ? 'Complete Job & Issue E-Warranty' : 'Digital E-Warranty Certificate'),
+        title: Text(
+          widget.isCompletingJob
+              ? 'Complete Job & Issue E-Warranty'
+              : 'Digital E-Warranty Certificate',
+        ),
         backgroundColor: AppColors.primaryGreen,
         foregroundColor: Colors.white,
         elevation: 0,
@@ -301,7 +328,11 @@ class _WarrantyGeneratorPageState extends State<WarrantyGeneratorPage> {
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.verified_user_rounded, color: AppColors.deepEvergreen, size: 26),
+                    const Icon(
+                      Icons.verified_user_rounded,
+                      color: AppColors.deepEvergreen,
+                      size: 26,
+                    ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(
@@ -309,14 +340,21 @@ class _WarrantyGeneratorPageState extends State<WarrantyGeneratorPage> {
                         children: [
                           const Text(
                             'Official Digital E-Warranty Certificate',
-                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: AppColors.deepEvergreen),
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 14,
+                              color: AppColors.deepEvergreen,
+                            ),
                           ),
                           const SizedBox(height: 2),
                           Text(
                             widget.isCompletingJob
                                 ? 'Review dates, validity duration & terms to finalize this job.'
                                 : 'Manage and verify digital warranty parameters for customer assurance.',
-                            style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Colors.grey.shade700,
+                            ),
                           ),
                         ],
                       ),
@@ -350,7 +388,11 @@ class _WarrantyGeneratorPageState extends State<WarrantyGeneratorPage> {
                   children: [
                     Row(
                       children: const [
-                        Icon(Icons.edit_note_rounded, color: AppColors.primaryGreen, size: 22),
+                        Icon(
+                          Icons.edit_note_rounded,
+                          color: AppColors.primaryGreen,
+                          size: 22,
+                        ),
                         SizedBox(width: 8),
                         Text(
                           'Certificate Details & Terms',
@@ -367,22 +409,35 @@ class _WarrantyGeneratorPageState extends State<WarrantyGeneratorPage> {
                     // Client Name
                     const Text(
                       'Client Full Name',
-                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.darkForest),
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.darkForest,
+                      ),
                     ),
                     const SizedBox(height: 6),
                     TextFormField(
                       controller: _clientNameController,
                       decoration: InputDecoration(
-                        prefixIcon: const Icon(Icons.person_outline, color: AppColors.primaryGreen, size: 20),
+                        prefixIcon: const Icon(
+                          Icons.person_outline,
+                          color: AppColors.primaryGreen,
+                          size: 20,
+                        ),
                         filled: true,
                         fillColor: const Color(0xFFF9FAFB),
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 12,
+                        ),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(10),
                           borderSide: BorderSide(color: Colors.grey.shade300),
                         ),
                       ),
-                      validator: (val) => val == null || val.trim().isEmpty ? 'Client name required' : null,
+                      validator: (val) => val == null || val.trim().isEmpty
+                          ? 'Client name required'
+                          : null,
                       onChanged: (_) => setState(() {}),
                     ),
                     const SizedBox(height: 16),
@@ -397,7 +452,11 @@ class _WarrantyGeneratorPageState extends State<WarrantyGeneratorPage> {
                             children: [
                               const Text(
                                 'Issued On Date',
-                                style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.darkForest),
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppColors.darkForest,
+                                ),
                               ),
                               const SizedBox(height: 6),
                               InkWell(
@@ -414,20 +473,32 @@ class _WarrantyGeneratorPageState extends State<WarrantyGeneratorPage> {
                                 },
                                 borderRadius: BorderRadius.circular(10),
                                 child: Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 12,
+                                  ),
                                   decoration: BoxDecoration(
                                     color: const Color(0xFFF9FAFB),
                                     borderRadius: BorderRadius.circular(10),
-                                    border: Border.all(color: Colors.grey.shade300),
+                                    border: Border.all(
+                                      color: Colors.grey.shade300,
+                                    ),
                                   ),
                                   child: Row(
                                     children: [
-                                      const Icon(Icons.calendar_today_rounded, size: 16, color: AppColors.primaryGreen),
+                                      const Icon(
+                                        Icons.calendar_today_rounded,
+                                        size: 16,
+                                        color: AppColors.primaryGreen,
+                                      ),
                                       const SizedBox(width: 8),
                                       Expanded(
                                         child: Text(
                                           _formatDate(_issuedDate),
-                                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 13,
+                                          ),
                                         ),
                                       ),
                                     ],
@@ -446,19 +517,32 @@ class _WarrantyGeneratorPageState extends State<WarrantyGeneratorPage> {
                             children: [
                               const Text(
                                 'Valid Until Date',
-                                style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.darkForest),
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppColors.darkForest,
+                                ),
                               ),
                               const SizedBox(height: 6),
                               Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 12,
+                                ),
                                 decoration: BoxDecoration(
                                   color: const Color(0xFFF0FDF4),
                                   borderRadius: BorderRadius.circular(10),
-                                  border: Border.all(color: const Color(0xFFBBF7D0)),
+                                  border: Border.all(
+                                    color: const Color(0xFFBBF7D0),
+                                  ),
                                 ),
                                 child: Row(
                                   children: [
-                                    const Icon(Icons.event_available_rounded, size: 16, color: AppColors.primaryGreen),
+                                    const Icon(
+                                      Icons.event_available_rounded,
+                                      size: 16,
+                                      color: AppColors.primaryGreen,
+                                    ),
                                     const SizedBox(width: 8),
                                     Expanded(
                                       child: Text(
@@ -486,10 +570,17 @@ class _WarrantyGeneratorPageState extends State<WarrantyGeneratorPage> {
                       children: [
                         const Text(
                           'Valid Time Period Duration',
-                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.darkForest),
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.darkForest,
+                          ),
                         ),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
                           decoration: BoxDecoration(
                             color: AppColors.lightMint,
                             borderRadius: BorderRadius.circular(12),
@@ -509,40 +600,47 @@ class _WarrantyGeneratorPageState extends State<WarrantyGeneratorPage> {
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,
-                      children: [
-                        {'months': 1, 'label': '1 Month'},
-                        {'months': 3, 'label': '3 Months'},
-                        {'months': 6, 'label': '6 Months (Std)'},
-                        {'months': 12, 'label': '1 Year'},
-                        {'months': 24, 'label': '2 Years'},
-                      ].map((item) {
-                        final m = item['months'] as int;
-                        final label = item['label'] as String;
-                        final isSelected = _warrantyMonths == m;
+                      children:
+                          [
+                            {'months': 1, 'label': '1 Month'},
+                            {'months': 3, 'label': '3 Months'},
+                            {'months': 6, 'label': '6 Months (Std)'},
+                            {'months': 12, 'label': '1 Year'},
+                            {'months': 24, 'label': '2 Years'},
+                          ].map((item) {
+                            final m = item['months'] as int;
+                            final label = item['label'] as String;
+                            final isSelected = _warrantyMonths == m;
 
-                        return ChoiceChip(
-                          label: Text(label),
-                          selected: isSelected,
-                          onSelected: (selected) {
-                            if (selected) {
-                              setState(() => _warrantyMonths = m);
-                            }
-                          },
-                          selectedColor: AppColors.lightMint,
-                          backgroundColor: const Color(0xFFF9FAFB),
-                          labelStyle: TextStyle(
-                            color: isSelected ? AppColors.deepEvergreen : Colors.grey.shade800,
-                            fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                            fontSize: 12,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
-                            side: BorderSide(
-                              color: isSelected ? AppColors.primaryGreen : Colors.grey.shade300,
-                            ),
-                          ),
-                        );
-                      }).toList(),
+                            return ChoiceChip(
+                              label: Text(label),
+                              selected: isSelected,
+                              onSelected: (selected) {
+                                if (selected) {
+                                  setState(() => _warrantyMonths = m);
+                                }
+                              },
+                              selectedColor: AppColors.lightMint,
+                              backgroundColor: const Color(0xFFF9FAFB),
+                              labelStyle: TextStyle(
+                                color: isSelected
+                                    ? AppColors.deepEvergreen
+                                    : Colors.grey.shade800,
+                                fontWeight: isSelected
+                                    ? FontWeight.bold
+                                    : FontWeight.w500,
+                                fontSize: 12,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10),
+                                side: BorderSide(
+                                  color: isSelected
+                                      ? AppColors.primaryGreen
+                                      : Colors.grey.shade300,
+                                ),
+                              ),
+                            );
+                          }).toList(),
                     ),
                     const SizedBox(height: 20),
 
@@ -552,7 +650,11 @@ class _WarrantyGeneratorPageState extends State<WarrantyGeneratorPage> {
                       children: const [
                         Text(
                           'Terms and Conditions (T&C)',
-                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.darkForest),
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.darkForest,
+                          ),
                         ),
                         Text(
                           'Editable',
@@ -563,7 +665,10 @@ class _WarrantyGeneratorPageState extends State<WarrantyGeneratorPage> {
                     const SizedBox(height: 6),
                     Text(
                       'Choose a template or write custom warranty terms below:',
-                      style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: Colors.grey.shade600,
+                      ),
                     ),
                     const SizedBox(height: 8),
 
@@ -573,11 +678,18 @@ class _WarrantyGeneratorPageState extends State<WarrantyGeneratorPage> {
                       runSpacing: 6,
                       children: _termsPresets.keys.map((presetKey) {
                         return ActionChip(
-                          avatar: const Icon(Icons.paste_rounded, size: 14, color: AppColors.primaryGreen),
+                          avatar: const Icon(
+                            Icons.paste_rounded,
+                            size: 14,
+                            color: AppColors.primaryGreen,
+                          ),
                           backgroundColor: const Color(0xFFF3F4F6),
                           label: Text(
                             presetKey,
-                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                           onPressed: () {
                             setState(() {
@@ -594,7 +706,10 @@ class _WarrantyGeneratorPageState extends State<WarrantyGeneratorPage> {
                       maxLines: 4,
                       decoration: InputDecoration(
                         hintText: 'Enter warranty terms, exclusions, and labor coverage details...',
-                        hintStyle: TextStyle(color: Colors.grey.shade400, fontSize: 13),
+                        hintStyle: TextStyle(
+                          color: Colors.grey.shade400,
+                          fontSize: 13,
+                        ),
                         filled: true,
                         fillColor: const Color(0xFFF9FAFB),
                         border: OutlineInputBorder(
@@ -606,7 +721,9 @@ class _WarrantyGeneratorPageState extends State<WarrantyGeneratorPage> {
                           borderSide: BorderSide(color: Colors.grey.shade300),
                         ),
                       ),
-                      validator: (val) => val == null || val.trim().isEmpty ? 'Terms and conditions required' : null,
+                      validator: (val) => val == null || val.trim().isEmpty
+                          ? 'Terms and conditions required'
+                          : null,
                       onChanged: (_) => setState(() {}),
                     ),
                     const SizedBox(height: 18),
@@ -617,11 +734,18 @@ class _WarrantyGeneratorPageState extends State<WarrantyGeneratorPage> {
                       children: [
                         const Text(
                           'Covered Tasks & Work Done',
-                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.darkForest),
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.darkForest,
+                          ),
                         ),
                         Text(
                           '${_coveredTasks.length} items',
-                          style: const TextStyle(fontSize: 11, color: Colors.grey),
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: Colors.grey,
+                          ),
                         ),
                       ],
                     ),
@@ -633,13 +757,21 @@ class _WarrantyGeneratorPageState extends State<WarrantyGeneratorPage> {
                             controller: _taskController,
                             decoration: InputDecoration(
                               hintText: 'Add task covered under warranty...',
-                              hintStyle: TextStyle(color: Colors.grey.shade400, fontSize: 12),
+                              hintStyle: TextStyle(
+                                color: Colors.grey.shade400,
+                                fontSize: 12,
+                              ),
                               filled: true,
                               fillColor: const Color(0xFFF9FAFB),
-                              contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 8,
+                              ),
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(8),
-                                borderSide: BorderSide(color: Colors.grey.shade300),
+                                borderSide: BorderSide(
+                                  color: Colors.grey.shade300,
+                                ),
                               ),
                             ),
                             onSubmitted: (_) => _addTask(),
@@ -647,7 +779,10 @@ class _WarrantyGeneratorPageState extends State<WarrantyGeneratorPage> {
                         ),
                         const SizedBox(width: 8),
                         IconButton(
-                          icon: const Icon(Icons.add_circle, color: AppColors.primaryGreen),
+                          icon: const Icon(
+                            Icons.add_circle,
+                            color: AppColors.primaryGreen,
+                          ),
                           onPressed: _addTask,
                         ),
                       ],
@@ -660,7 +795,13 @@ class _WarrantyGeneratorPageState extends State<WarrantyGeneratorPage> {
                         children: List.generate(_coveredTasks.length, (index) {
                           return Chip(
                             backgroundColor: const Color(0xFFF0FDF4),
-                            label: Text(_coveredTasks[index], style: const TextStyle(fontSize: 11, color: AppColors.deepEvergreen)),
+                            label: Text(
+                              _coveredTasks[index],
+                              style: const TextStyle(
+                                fontSize: 11,
+                                color: AppColors.deepEvergreen,
+                              ),
+                            ),
                             deleteIcon: const Icon(Icons.close, size: 14),
                             onDeleted: () => _removeTask(index),
                           );
@@ -675,11 +816,18 @@ class _WarrantyGeneratorPageState extends State<WarrantyGeneratorPage> {
                       children: [
                         const Text(
                           'Replaced Components & Hardware',
-                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.darkForest),
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.darkForest,
+                          ),
                         ),
                         Text(
                           '${_partsList.length} parts',
-                          style: const TextStyle(fontSize: 11, color: Colors.grey),
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: Colors.grey,
+                          ),
                         ),
                       ],
                     ),
@@ -690,14 +838,23 @@ class _WarrantyGeneratorPageState extends State<WarrantyGeneratorPage> {
                           child: TextField(
                             controller: _partController,
                             decoration: InputDecoration(
-                              hintText: 'Add part (e.g. Capacitor, Valve seal)...',
-                              hintStyle: TextStyle(color: Colors.grey.shade400, fontSize: 12),
+                              hintText:
+                                  'Add part (e.g. Capacitor, Valve seal)...',
+                              hintStyle: TextStyle(
+                                color: Colors.grey.shade400,
+                                fontSize: 12,
+                              ),
                               filled: true,
                               fillColor: const Color(0xFFF9FAFB),
-                              contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 8,
+                              ),
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(8),
-                                borderSide: BorderSide(color: Colors.grey.shade300),
+                                borderSide: BorderSide(
+                                  color: Colors.grey.shade300,
+                                ),
                               ),
                             ),
                             onSubmitted: (_) => _addPart(),
@@ -705,7 +862,10 @@ class _WarrantyGeneratorPageState extends State<WarrantyGeneratorPage> {
                         ),
                         const SizedBox(width: 8),
                         IconButton(
-                          icon: const Icon(Icons.add_circle, color: AppColors.primaryGreen),
+                          icon: const Icon(
+                            Icons.add_circle,
+                            color: AppColors.primaryGreen,
+                          ),
                           onPressed: _addPart,
                         ),
                       ],
@@ -718,7 +878,13 @@ class _WarrantyGeneratorPageState extends State<WarrantyGeneratorPage> {
                         children: List.generate(_partsList.length, (index) {
                           return Chip(
                             backgroundColor: AppColors.lightMint,
-                            label: Text(_partsList[index], style: const TextStyle(fontSize: 11, color: AppColors.deepEvergreen)),
+                            label: Text(
+                              _partsList[index],
+                              style: const TextStyle(
+                                fontSize: 11,
+                                color: AppColors.deepEvergreen,
+                              ),
+                            ),
                             deleteIcon: const Icon(Icons.close, size: 14),
                             onDeleted: () => _removePart(index),
                           );
@@ -735,20 +901,30 @@ class _WarrantyGeneratorPageState extends State<WarrantyGeneratorPage> {
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.primaryGreen,
                           foregroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
                         ),
                         icon: _isSaving
                             ? const SizedBox(
                                 width: 20,
                                 height: 20,
-                                child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                                child: CircularProgressIndicator(
+                                  color: Colors.white,
+                                  strokeWidth: 2,
+                                ),
                               )
                             : const Icon(Icons.verified_rounded),
                         label: Text(
                           widget.isCompletingJob
                               ? '✓ Issue E-Warranty & Proceed to Invoice →'
-                              : (_savedWarranty != null ? 'Update Certificate' : 'Generate & Issue E-Warranty'),
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                              : (_savedWarranty != null
+                                    ? 'Update Certificate'
+                                    : 'Generate & Issue E-Warranty'),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 15,
+                          ),
                         ),
                         onPressed: _isSaving ? null : _handleGenerateWarranty,
                       ),
@@ -765,7 +941,8 @@ class _WarrantyGeneratorPageState extends State<WarrantyGeneratorPage> {
   }
 
   Widget _buildOfficialCertificateCard(DateTime expiryDate) {
-    final certId = _savedWarranty?.id ?? 'WAR-${widget.order.id.replaceAll('#', '')}-CERT';
+    final certId =
+        _savedWarranty?.id ?? 'WAR-${widget.order.id.replaceAll('#', '')}-CERT';
     final clientName = _clientNameController.text.trim().isNotEmpty
         ? _clientNameController.text.trim()
         : widget.order.clientName;
@@ -802,7 +979,11 @@ class _WarrantyGeneratorPageState extends State<WarrantyGeneratorPage> {
               children: [
                 Row(
                   children: const [
-                    Icon(Icons.verified_rounded, color: Color(0xFF4ADE80), size: 22),
+                    Icon(
+                      Icons.verified_rounded,
+                      color: Color(0xFF4ADE80),
+                      size: 22,
+                    ),
                     SizedBox(width: 8),
                     Text(
                       'DIGITAL E-WARRANTY',
@@ -816,7 +997,10 @@ class _WarrantyGeneratorPageState extends State<WarrantyGeneratorPage> {
                   ],
                 ),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 2,
+                  ),
                   decoration: BoxDecoration(
                     color: Colors.white.withValues(alpha: 0.2),
                     borderRadius: BorderRadius.circular(6),
@@ -848,32 +1032,61 @@ class _WarrantyGeneratorPageState extends State<WarrantyGeneratorPage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text('CLIENT NAME', style: TextStyle(fontSize: 10, color: Colors.grey, fontWeight: FontWeight.w600)),
+                          const Text(
+                            'CLIENT NAME',
+                            style: TextStyle(
+                              fontSize: 10,
+                              color: Colors.grey,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
                           const SizedBox(height: 2),
                           Text(
                             clientName,
-                            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.darkForest),
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.darkForest,
+                            ),
                           ),
                           const SizedBox(height: 2),
                           Text(
                             widget.order.serviceType,
-                            style: TextStyle(fontSize: 12, color: Colors.grey.shade700, fontWeight: FontWeight.w500),
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Colors.grey.shade700,
+                              fontWeight: FontWeight.w500,
+                            ),
                           ),
                         ],
                       ),
                     ),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
                       decoration: BoxDecoration(
                         color: AppColors.lightMint,
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Column(
                         children: [
-                          const Text('VALIDITY', style: TextStyle(fontSize: 9, color: AppColors.deepEvergreen, fontWeight: FontWeight.bold)),
+                          const Text(
+                            'VALIDITY',
+                            style: TextStyle(
+                              fontSize: 9,
+                              color: AppColors.deepEvergreen,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
                           Text(
                             '$_warrantyMonths Mo',
-                            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.deepEvergreen),
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.deepEvergreen,
+                            ),
                           ),
                         ],
                       ),
@@ -886,16 +1099,36 @@ class _WarrantyGeneratorPageState extends State<WarrantyGeneratorPage> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    _buildCertField('ISSUED ON', _formatDate(_issuedDate), Icons.today_rounded),
-                    _buildCertField('VALID UNTIL', _formatDate(expiryDate), Icons.event_available_rounded, isHighlight: true),
-                    _buildCertField('DURATION', '$_warrantyMonths Months', Icons.timelapse_rounded),
+                    _buildCertField(
+                      'ISSUED ON',
+                      _formatDate(_issuedDate),
+                      Icons.today_rounded,
+                    ),
+                    _buildCertField(
+                      'VALID UNTIL',
+                      _formatDate(expiryDate),
+                      Icons.event_available_rounded,
+                      isHighlight: true,
+                    ),
+                    _buildCertField(
+                      'DURATION',
+                      '$_warrantyMonths Months',
+                      Icons.timelapse_rounded,
+                    ),
                   ],
                 ),
 
                 // Covered Tasks / Work Items
                 if (_coveredTasks.isNotEmpty) ...[
                   const Divider(height: 20),
-                  const Text('COVERED WORK PERFORMED', style: TextStyle(fontSize: 10, color: Colors.grey, fontWeight: FontWeight.bold)),
+                  const Text(
+                    'COVERED WORK PERFORMED',
+                    style: TextStyle(
+                      fontSize: 10,
+                      color: Colors.grey,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
                   const SizedBox(height: 4),
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -904,12 +1137,20 @@ class _WarrantyGeneratorPageState extends State<WarrantyGeneratorPage> {
                         padding: const EdgeInsets.only(bottom: 2.0),
                         child: Row(
                           children: [
-                            const Icon(Icons.check_circle, size: 12, color: AppColors.primaryGreen),
+                            const Icon(
+                              Icons.check_circle,
+                              size: 12,
+                              color: AppColors.primaryGreen,
+                            ),
                             const SizedBox(width: 6),
                             Expanded(
                               child: Text(
                                 task,
-                                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.darkForest),
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.darkForest,
+                                ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                               ),
@@ -923,7 +1164,14 @@ class _WarrantyGeneratorPageState extends State<WarrantyGeneratorPage> {
 
                 // Terms and Conditions Section on the Certificate
                 const Divider(height: 20),
-                const Text('TERMS & CONDITIONS', style: TextStyle(fontSize: 10, color: Colors.grey, fontWeight: FontWeight.bold)),
+                const Text(
+                  'TERMS & CONDITIONS',
+                  style: TextStyle(
+                    fontSize: 10,
+                    color: Colors.grey,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
                 const SizedBox(height: 4),
                 Container(
                   width: double.infinity,
@@ -935,7 +1183,11 @@ class _WarrantyGeneratorPageState extends State<WarrantyGeneratorPage> {
                   ),
                   child: Text(
                     terms.isNotEmpty ? terms : 'Standard manufacturer defects & workmanship warranty applies.',
-                    style: TextStyle(fontSize: 11, color: Colors.grey.shade800, height: 1.35),
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: Colors.grey.shade800,
+                      height: 1.35,
+                    ),
                   ),
                 ),
 
@@ -946,19 +1198,38 @@ class _WarrantyGeneratorPageState extends State<WarrantyGeneratorPage> {
                   children: [
                     Row(
                       children: const [
-                        Icon(Icons.lock_outline_rounded, size: 13, color: AppColors.primaryGreen),
+                        Icon(
+                          Icons.lock_outline_rounded,
+                          size: 13,
+                          color: AppColors.primaryGreen,
+                        ),
                         SizedBox(width: 4),
                         Text(
                           'Digitally Signed & Blockchain Verified',
-                          style: TextStyle(fontSize: 10, color: AppColors.deepEvergreen, fontWeight: FontWeight.w600),
+                          style: TextStyle(
+                            fontSize: 10,
+                            color: AppColors.deepEvergreen,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ],
                     ),
                     Row(
                       children: const [
-                        Icon(Icons.qr_code_2_rounded, size: 18, color: Colors.black54),
+                        Icon(
+                          Icons.qr_code_2_rounded,
+                          size: 18,
+                          color: Colors.black54,
+                        ),
                         SizedBox(width: 4),
-                        Text('VERIFIED', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.black54)),
+                        Text(
+                          'VERIFIED',
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.black54,
+                          ),
+                        ),
                       ],
                     ),
                   ],
@@ -971,15 +1242,31 @@ class _WarrantyGeneratorPageState extends State<WarrantyGeneratorPage> {
     );
   }
 
-  Widget _buildCertField(String label, String value, IconData icon, {bool isHighlight = false}) {
+  Widget _buildCertField(
+    String label,
+    String value,
+    IconData icon, {
+    bool isHighlight = false,
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
-            Icon(icon, size: 11, color: isHighlight ? AppColors.primaryGreen : Colors.grey),
+            Icon(
+              icon,
+              size: 11,
+              color: isHighlight ? AppColors.primaryGreen : Colors.grey,
+            ),
             const SizedBox(width: 3),
-            Text(label, style: TextStyle(fontSize: 9, color: Colors.grey.shade600, fontWeight: FontWeight.bold)),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 9,
+                color: Colors.grey.shade600,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
           ],
         ),
         const SizedBox(height: 3),

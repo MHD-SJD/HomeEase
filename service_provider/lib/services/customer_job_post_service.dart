@@ -1,126 +1,392 @@
 import 'package:flutter/foundation.dart';
+
 import '../models/customer_job_post_model.dart';
 import 'kyc_service.dart';
+import 'api_client.dart';
+import 'api_config.dart';
 import 'order_service.dart';
 import '../models/customer_order.dart';
 
+import 'dart:async';
+
+import 'local_state_store.dart';
+
 class CustomerJobPostService extends ChangeNotifier {
-  static final CustomerJobPostService _instance = CustomerJobPostService._internal();
+  static final CustomerJobPostService _instance =
+      CustomerJobPostService._internal();
   factory CustomerJobPostService() => _instance;
 
-  CustomerJobPostService._internal() {
-    _initSamplePosts();
+  CustomerJobPostService._internal()
+    : _get = ((path) => ApiClient().get(path)),
+      _post = ((path, body) => ApiClient().post(path, body: body)),
+      isDemo = ApiConfig.frontendDemoMode,
+      _shareOrders = true {
+    final saved = LocalStateStore.instance.read('marketplace');
+    if (isDemo && saved != null) {
+      _posts.addAll(jsonRows(saved['posts']).map(CustomerJobPost.fromJson));
+      _approvedJobs = jsonRows(saved['jobs'])
+          .map(CustomerOrder.fromJson)
+          .map(
+            (job) => OrderService().registerAssignedOrder(job, notify: false),
+          )
+          .toList();
+    } else if (isDemo) {
+      _seedDemoPosts();
+    }
+    _persist = true;
   }
 
+  bool _persist = false;
+  @override
+  void notifyListeners() {
+    if (_persist && isDemo && LocalStateStore.instance.isReady) {
+      unawaited(
+        LocalStateStore.instance.write('marketplace', {
+          'posts': _posts.map((p) => p.toJson()).toList(),
+          'jobs': _approvedJobs.map((j) => j.toJson()).toList(),
+        }),
+      );
+    }
+    super.notifyListeners();
+  }
+
+  CustomerJobPostService.demo()
+    : _get = ((_) async => throw StateError('Demo must not call the API')),
+      _post = ((_, _) async => throw StateError('Demo must not call the API')),
+      isDemo = true,
+      _shareOrders = false {
+    _seedDemoPosts();
+  }
+
+  /// Isolated transport for tests and alternative API clients.
+  CustomerJobPostService.withTransport({
+    required this._get,
+    required this._post,
+  }) : isDemo = false,
+       _shareOrders = false;
+
+  final bool isDemo;
+  final bool _shareOrders;
+
+  void _seedDemoPosts() {
+    final now = DateTime.now();
+    final samples = [
+      (
+        'Kasun Perera',
+        'Plumbing',
+        'Repair leaking pipe and pressure pump',
+        'Inspect the leaking joint, replace damaged fittings and pressure test the water line.',
+        'Nugegoda',
+        6500.0,
+      ),
+      (
+        'Dilini Senanayake',
+        'Electrical Repairs',
+        'Kitchen circuit breaker repair',
+        'Inspect the kitchen circuit, identify earth leakage and replace the faulty breaker.',
+        'Mount Lavinia',
+        4800.0,
+      ),
+      (
+        'Mahesh Wickramasinghe',
+        'Air Conditioning',
+        'Air conditioner service and cleaning',
+        'Clean the indoor filters and coils, check cooling and inspect refrigerant pressure.',
+        'Colombo 05',
+        7500.0,
+      ),
+      (
+        'Sunethra Jayawardena',
+        'Roof & Gutter Servicing',
+        'Roof leak and gutter repair',
+        'Realign loose roof tiles and seal the leaking gutter joints.',
+        'Kadawatha',
+        8500.0,
+      ),
+      (
+        'Anura Bandara',
+        'Carpentry & Woodwork',
+        'Pantry cupboard hinge repair',
+        'Replace loose hinges and realign two pantry cupboard doors.',
+        'Dehiwala',
+        4000.0,
+      ),
+    ];
+    for (var i = 0; i < samples.length; i++) {
+      final sample = samples[i];
+      final day = now.add(Duration(days: i));
+      _posts.add(
+        CustomerJobPost(
+          id: 'DEMO-POST-${i + 1}',
+          customerName: sample.$1,
+          customerPhone: '+94 77 123 4567',
+          category: sample.$2,
+          title: sample.$3,
+          description: sample.$4,
+          address: sample.$5,
+          preferredDate:
+              '${day.year}-${day.month.toString().padLeft(2, '0')}-${day.day.toString().padLeft(2, '0')}',
+          preferredTime: '10:00 AM - 12:00 PM',
+          budgetEstimate: sample.$6,
+          createdAt: now.subtract(Duration(hours: i + 1)),
+          images: const ['Customer photo 1', 'Customer photo 2'],
+        ),
+      );
+    }
+    for (final post in _posts.skip(3)) {
+      post.isQuoteSent = true;
+      post.quotation = CustomerPostQuotation(
+        id: 'DEMO-QUOTE-${post.id}',
+        postId: post.id,
+        proposedPrice: post.budgetEstimate!,
+        estimatedDuration: '2 - 3 Hours',
+        warrantyMonths: 3,
+        proposedDate: post.preferredDate,
+        proposedTime: post.preferredTime,
+        message: 'Includes inspection, repair and final testing.',
+        providerName: 'Demo Provider',
+        yearsOfExperience: '5 Years',
+        providerRating: 4.8,
+        reviewCount: 12,
+      );
+    }
+    simulateCustomerDecision(_posts.last.id, approved: true);
+  }
+
+  /// Testing control only; never available for a live provider session.
+  void simulateCustomerDecision(String postId, {required bool approved}) {
+    if (!isDemo) return;
+    final index = _posts.indexWhere((p) => p.id == postId);
+    if (index == -1) return;
+    final post = _posts[index];
+    final quote = post.quotation;
+    if (quote == null || quote.status != 'pending') return;
+    post.quotation = CustomerPostQuotation.fromJson({
+      ...quote.toJson(),
+      'status': approved ? 'accepted' : 'rejected',
+    });
+    if (approved) {
+      final job = CustomerOrder(
+        id: 'DEMO-JOB-$postId',
+        clientName: post.customerName,
+        clientPhone: post.customerPhone,
+        clientAddress: post.address,
+        serviceType: post.category,
+        jobTitle: post.title,
+        description: post.description,
+        time: '${post.preferredDate}, ${post.preferredTime}',
+        amount: 'LKR ${quote.proposedPrice.toStringAsFixed(2)}',
+        status: OrderStatus.accepted,
+      );
+      _approvedJobs.add(
+        _shareOrders
+            ? OrderService().registerAssignedOrder(job, notify: _persist)
+            : job,
+      );
+    }
+    notifyListeners();
+  }
+
+  final Future<dynamic> Function(String) _get;
+  final Future<dynamic> Function(String, Map<String, dynamic>) _post;
   final List<CustomerJobPost> _posts = [];
+  List<CustomerOrder> _approvedJobs = [];
+  bool _isLoading = false;
+  String? _errorMessage;
+  final Set<String> _sending = {};
 
   List<CustomerJobPost> get posts => List.unmodifiable(_posts);
+  List<CustomerOrder> get approvedJobs => List.unmodifiable(_approvedJobs);
 
+  /// Shared execution list for jobs accepted from provider service inquiries.
+  void addAssignedJob(CustomerOrder order) {
+    if (_approvedJobs.any((o) => o.id == order.id)) return;
+    _approvedJobs.insert(0, order);
+    notifyListeners();
+  }
+
+  bool get isLoading => _isLoading;
+  String? get errorMessage => _errorMessage;
   int get availablePostsCount => _posts.where((p) => !p.isQuoteSent).length;
   int get quotedPostsCount => _posts.where((p) => p.isQuoteSent).length;
 
-  void _initSamplePosts() {
-    final now = DateTime.now();
-    _posts.addAll([
-      CustomerJobPost(
-        id: 'CUST-JOB-201',
-        customerName: 'Kasun Perera',
-        customerPhone: '+94 77 345 6789',
-        title: 'Main Water Line Leakage & Pressure Pump Vibration',
-        category: 'Plumbing',
-        description:
-            'A 1-inch PPR joint connection near the ground sump pump is leaking water continuously. The booster pump vibrates loudly and shuts off unexpectedly. Need inspection, pipe section replacement, and pressure testing.',
-        address: 'No. 42/B, Old Kesbewa Road, Nugegoda',
-        preferredDate: 'Today, 08 Nov 2026',
-        preferredTime: '02:00 PM - 04:30 PM',
-        budgetEstimate: 6500.0,
-        createdAt: now.subtract(const Duration(minutes: 25)),
-        images: [
-          'plumbing_leak_pipe_1.jpg',
-          'pressure_pump_leak_2.jpg',
-        ],
-      ),
-      CustomerJobPost(
-        id: 'CUST-JOB-202',
-        customerName: 'Dilini Senanayake',
-        customerPhone: '+94 71 889 1234',
-        title: 'Circuit Breaker Tripping & Kitchen Heavy Load Issue',
-        category: 'Electrical Repairs',
-        description:
-            'Main 40A RCCB and kitchen breaker trips every time the oven or microwave is turned on. Need an experienced wireman to check earth leakage, balance the breaker loads, and replace faulty MCBs.',
-        address: 'No. 18, Templers Road, Mount Lavinia',
-        preferredDate: 'Tomorrow, 09 Nov 2026',
-        preferredTime: '10:00 AM - 12:30 PM',
-        budgetEstimate: 4800.0,
-        createdAt: now.subtract(const Duration(hours: 1, minutes: 15)),
-        images: [
-          'electrical_panel_breaker.jpg',
-        ],
-      ),
-      CustomerJobPost(
-        id: 'CUST-JOB-203',
-        customerName: 'Mahesh Wickramasinghe',
-        customerPhone: '+94 78 556 2233',
-        title: '12,000 BTU Inverter A/C Gas Refill & Deep Cleaning',
-        category: 'Air Conditioning',
-        description:
-            'Master bedroom Inverter air conditioner blower is running but not cooling the room. Outdoor unit condenser seems dry. Need coil foam pressure cleaning, filter wash, and refrigerant gas top-up.',
-        address: 'No. 105, Havelock Road, Colombo 05',
-        preferredDate: 'Tomorrow, 09 Nov 2026',
-        preferredTime: '03:30 PM - 06:00 PM',
-        budgetEstimate: 7500.0,
-        createdAt: now.subtract(const Duration(hours: 3)),
-        images: [
-          'ac_indoor_filter_check.jpg',
-          'ac_outdoor_unit_tag.jpg',
-        ],
-      ),
-      CustomerJobPost(
-        id: 'CUST-JOB-204',
-        customerName: 'Sunethra Jayawardena',
-        customerPhone: '+94 70 223 9988',
-        title: 'Roof Clay Tile Displacement & Rainwater Gutter Repair',
-        category: 'Roof & Gutter Servicing',
-        description:
-            'Upper floor living room ceiling shows water patches during heavy rain. 4-5 clay roof tiles look displaced near the valley gutter. Need realignment and silicon sealant waterproofing.',
-        address: 'No. 77/3, Kandy Road, Kadawatha',
-        preferredDate: 'Monday, 10 Nov 2026',
-        preferredTime: '09:00 AM - 12:00 PM',
-        budgetEstimate: 8500.0,
-        createdAt: now.subtract(const Duration(hours: 5)),
-        images: [
-          'roof_gutter_ceiling_leak.jpg',
-        ],
-      ),
-      CustomerJobPost(
-        id: 'CUST-JOB-205',
-        customerName: 'Anura Bandara',
-        customerPhone: '+94 76 991 4455',
-        title: 'Teak Pantry Cupboard Hinge Repair & Door Realignment',
-        category: 'Carpentry & Woodwork',
-        description:
-            'Two pantry cabinet doors have sagged and do not close smoothly due to loose hydraulic soft-close hinges. Need replacement hinges and door plane adjustment.',
-        address: 'No. 15, Station Road, Dehiwala',
-        preferredDate: 'Tuesday, 11 Nov 2026',
-        preferredTime: '01:00 PM - 03:30 PM',
-        budgetEstimate: 4000.0,
-        createdAt: now.subtract(const Duration(hours: 8)),
-        images: [
-          'pantry_hinge_damage.jpg',
-        ],
-      ),
-    ]);
+  /// Read actual quotes belonging to this provider, never infer approval from
+  /// the public request status (another provider may have won that request).
+  Future<void> refresh() async {
+    if (isDemo) {
+      _errorMessage = null;
+      _approvedJobs.removeWhere(
+        (o) =>
+            o.status == OrderStatus.completed ||
+            o.status == OrderStatus.declined,
+      );
+      notifyListeners();
+      return;
+    }
+    if (_isLoading) return;
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+    try {
+      final profile = await _get(ApiConfig.providerProfile);
+      final providerId = profile is Map ? profile['id']?.toString() : null;
+      if (providerId == null || providerId.isEmpty) {
+        throw const ApiException(
+          message: 'Unable to identify your provider profile.',
+        );
+      }
+      final results = await Future.wait([
+        _get(ApiConfig.orders),
+        _get('/provider/jobs'),
+      ]);
+      if (results[0] is! List || results[1] is! Map) {
+        throw const ApiException(message: 'Unable to read jobs. Please retry.');
+      }
+      final rows = (results[0] as List).whereType<Map<String, dynamic>>().where(
+        (r) => (r['orderNumber'] ?? '').toString().startsWith('ORD-'),
+      );
+      final posts = <CustomerJobPost>[];
+      // Bound concurrent requests while looking up the provider's own quote.
+      final requests = rows.toList();
+      for (var i = 0; i < requests.length; i += 5) {
+        final batch = requests.skip(i).take(5).map((row) async {
+          final response = await _get('/requests/${row['id']}/quotations');
+          if (response is! List) {
+            throw const ApiException(
+              message: 'Unable to read quotation approval status.',
+            );
+          }
+          final ownQuotes = response
+              .whereType<Map<String, dynamic>>()
+              .where((q) => q['provider_id']?.toString() == providerId)
+              .toList();
+          ownQuotes.sort(
+            (a, b) => '${b['created_at']}'.compareTo('${a['created_at']}'),
+          );
+          final quoteRow = ownQuotes.isEmpty ? null : ownQuotes.first;
+          final quote = quoteRow == null
+              ? null
+              : CustomerPostQuotation.fromJson({
+                  ...quoteRow,
+                  'postId': row['id'],
+                  'submittedAt': quoteRow['created_at'],
+                });
+          // Closed posts without this provider's quote are not opportunities.
+          if (quote == null &&
+              !['open', 'pending', 'quoted'].contains(row['status'])) {
+            return null;
+          }
+          return CustomerJobPost.fromJson({
+            ...row,
+            'preferredDate': row['date'],
+            'preferredTime': row['time'],
+            'isQuoteSent': quote != null,
+            'quotation': quote?.toJson(),
+          });
+        });
+        posts.addAll((await Future.wait(batch)).whereType<CustomerJobPost>());
+      }
+      final active = (results[1] as Map)['activeJobs'];
+      if (active is! List) {
+        throw const ApiException(message: 'Unable to read approved jobs.');
+      }
+      final jobs = active
+          .whereType<Map<String, dynamic>>()
+          .map(
+            (row) => CustomerOrder.fromJson({
+              ...row,
+              'serviceType': row['category'] ?? row['title'],
+              'time': '${row['date']}, ${row['time']}',
+            }),
+          )
+          .where(
+            (o) =>
+                o.status == OrderStatus.accepted ||
+                o.status == OrderStatus.inProgress,
+          )
+          .toList();
+      _posts
+        ..clear()
+        ..addAll(posts);
+      _approvedJobs = jobs;
+    } catch (e) {
+      _errorMessage = e is ApiException
+          ? e.message
+          : 'Could not refresh jobs. Please retry.';
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
   }
 
-  /// Submit a quotation for a customer post with attached database credentials
-  bool submitQuotation(String postId, CustomerPostQuotation quotation) {
+  Future<bool> submitQuotation(
+    String postId,
+    CustomerPostQuotation quotation,
+  ) async {
     final index = _posts.indexWhere((p) => p.id == postId);
-    if (index == -1) return false;
-
-    _posts[index].isQuoteSent = true;
-    _posts[index].quotation = quotation;
-    notifyListeners();
-    return true;
+    if (index == -1 || _posts[index].isQuoteSent || !_sending.add(postId)) {
+      return false;
+    }
+    _errorMessage = null;
+    try {
+      if (quotation.postId != postId ||
+          !quotation.proposedPrice.isFinite ||
+          quotation.proposedPrice <= 0) {
+        throw const ApiException(
+          message: 'Enter a valid quotation amount greater than zero.',
+        );
+      }
+      if (isDemo) {
+        _posts[index].isQuoteSent = true;
+        _posts[index].quotation = CustomerPostQuotation.fromJson({
+          ...quotation.toJson(),
+          'id': 'DEMO-QUOTE-$postId',
+          'status': 'pending',
+        });
+        notifyListeners();
+        return true;
+      }
+      final response = await _post(ApiConfig.submitQuotation(postId), {
+        'amount': quotation.proposedPrice,
+        'notes':
+            '${quotation.message}\nEstimated duration: ${quotation.estimatedDuration}\nWarranty: ${quotation.warrantyMonths} months\nRequested schedule: ${_posts[index].preferredDate}, ${_posts[index].preferredTime}\nProposed schedule: ${quotation.proposedDate}, ${quotation.proposedTime}',
+        'estimatedHours':
+            double.tryParse(
+              RegExp(r'\d+(?:\.\d+)?')
+                      .firstMatch(quotation.estimatedDuration)
+                      ?.group(0) ??
+                  '',
+            ) ??
+            2,
+      });
+      final id = response is Map ? response['quotationId']?.toString() : null;
+      if (id == null || id.isEmpty) {
+        throw const ApiException(
+          message: 'Quotation was not confirmed by the server. Refresh before retrying.',
+        );
+      }
+      final currentIndex = _posts.indexWhere((p) => p.id == postId);
+      if (currentIndex == -1) {
+        throw const ApiException(
+          message: 'Quotation sent. Refresh Jobs to check approval status.',
+        );
+      }
+      _posts[currentIndex].isQuoteSent = true;
+      _posts[currentIndex].quotation ??= CustomerPostQuotation.fromJson({
+        ...quotation.toJson(),
+        'id': id,
+        'status': 'pending',
+      });
+      notifyListeners();
+      return true;
+    } catch (e) {
+      _errorMessage = e is ApiException
+          ? e.message
+          : 'Could not send quotation. Please retry.';
+      return false;
+    } finally {
+      _sending.remove(postId);
+    }
   }
 
   /// Create and attach a quotation using verified profile and order database values
@@ -143,22 +409,34 @@ class CustomerJobPostService extends ChangeNotifier {
         : '5+ Years';
 
     // 2. Fetch customer star ratings & verified reviews from completed orders database
-    final completedOrders = OrderService().orders.where(
-      (o) => o.status == OrderStatus.completed && o.review != null && o.review!.trim().isNotEmpty,
-    ).toList();
+    final completedOrders = OrderService().orders
+        .where(
+          (o) =>
+              o.status == OrderStatus.completed &&
+              o.review != null &&
+              o.review!.trim().isNotEmpty,
+        )
+        .toList();
 
     double rating = 4.9;
     int reviewCount = 28;
     final List<String> topReviews = [];
 
     if (completedOrders.isNotEmpty) {
-      final total = completedOrders.fold<double>(0.0, (sum, o) => sum + (o.rating ?? 5.0));
-      rating = double.parse((total / completedOrders.length).toStringAsFixed(1));
+      final total = completedOrders.fold<double>(
+        0.0,
+        (sum, o) => sum + (o.rating ?? 5.0),
+      );
+      rating = double.parse(
+        (total / completedOrders.length).toStringAsFixed(1),
+      );
       reviewCount = completedOrders.length;
       for (final o in completedOrders.take(2)) {
         final stars = (o.rating ?? 5.0).toStringAsFixed(1);
         final city = o.clientAddress.split(',').last.trim();
-        topReviews.add('"${o.review!.trim()}" — ${o.clientName} ($city) ★$stars');
+        topReviews.add(
+          '"${o.review!.trim()}" — ${o.clientName} ($city) ★$stars',
+        );
       }
     } else {
       topReviews.addAll([
@@ -198,4 +476,3 @@ class CustomerJobPostService extends ChangeNotifier {
     notifyListeners();
   }
 }
-

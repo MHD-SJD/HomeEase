@@ -2,9 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../models/kyc_model.dart';
 import '../../services/kyc_service.dart';
-import '../../services/service_post_service.dart';
 import '../../theme/app_colors.dart';
-import '../profile/my_services_page.dart';
 import '../profile/my_personal_details_page.dart';
 import '../profile/change_password_page.dart';
 import '../../services/language_service.dart';
@@ -21,20 +19,17 @@ class VerifiedProfilePage extends StatefulWidget {
 
 class _VerifiedProfilePageState extends State<VerifiedProfilePage> {
   final _kycService = KycService();
-  final _servicePostService = ServicePostService();
 
   @override
   void initState() {
     super.initState();
     _kycService.addListener(_onServiceChange);
-    _servicePostService.addListener(_onServiceChange);
     LanguageService.instance.addListener(_onServiceChange);
   }
 
   @override
   void dispose() {
     _kycService.removeListener(_onServiceChange);
-    _servicePostService.removeListener(_onServiceChange);
     LanguageService.instance.removeListener(_onServiceChange);
     super.dispose();
   }
@@ -228,7 +223,7 @@ class _VerifiedProfilePageState extends State<VerifiedProfilePage> {
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: const Icon(
-                          Icons.storefront_outlined,
+                          Icons.verified_user_rounded,
                           size: 20,
                           color: Color(0xFF078561),
                         ),
@@ -236,7 +231,7 @@ class _VerifiedProfilePageState extends State<VerifiedProfilePage> {
                       const SizedBox(width: 10),
                       const Expanded(
                         child: Text(
-                          'Your marketplace services',
+                          'Partner status',
                           style: TextStyle(
                             fontSize: 12,
                             color: Color(0xFF6B8176),
@@ -244,11 +239,15 @@ class _VerifiedProfilePageState extends State<VerifiedProfilePage> {
                         ),
                       ),
                       Text(
-                        '${_servicePostService.activeServicesCount} active',
-                        style: const TextStyle(
+                        status == KycStatus.approved
+                            ? 'Verified Active'
+                            : 'Pending Verification',
+                        style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
-                          color: Color(0xFF087655),
+                          color: status == KycStatus.approved
+                              ? const Color(0xFF087655)
+                              : const Color(0xFFD97706),
                         ),
                       ),
                     ],
@@ -350,26 +349,8 @@ class _VerifiedProfilePageState extends State<VerifiedProfilePage> {
             const SizedBox(height: 16),
           ],
 
-          // 3. Navigation Buttons Under Profile Card
-          // Button 1: "My Services"
-          _buildNavigationActionCard(
-            title: 'My Services',
-            subtitle: 'Publish, manage & create marketplace service gigs',
-            badge: '${_servicePostService.activeServicesCount} Active',
-            badgeColor: const Color(0xFF10B981),
-            icon: Icons.storefront_rounded,
-            iconColor: AppColors.primaryGreen,
-            iconBgColor: AppColors.lightMint,
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const MyServicesPage()),
-              );
-            },
-          ),
-          const SizedBox(height: 12),
-
-          // Button 2: "My Personal Details"
+          // Navigation Buttons Under Profile Card
+          // Button: "My Personal Details"
           _buildNavigationActionCard(
             title: 'My Personal Details',
             subtitle:

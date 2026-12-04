@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../models/customer_order.dart';
 import '../models/quick_booking_model.dart';
 import 'order_service.dart';
 
@@ -10,12 +11,14 @@ class QuickBookingService extends ChangeNotifier {
   QuickBookingService._internal();
 
   QuickBookingModel? _activeBooking;
+  CustomerOrder? _lastAcceptedOrder;
   Timer? _countdownTimer;
   bool _dialogDismissed = false;
   bool _isAppOpen = true;
   bool _showBackgroundNotification = false;
 
   QuickBookingModel? get activeBooking => _activeBooking;
+  CustomerOrder? get lastAcceptedOrder => _lastAcceptedOrder;
 
   bool get hasActiveAlert =>
       _activeBooking != null &&
@@ -120,19 +123,25 @@ class QuickBookingService extends ChangeNotifier {
   }
 
   /// Accept the incoming quick booking within 5 minutes
-  bool acceptBooking() {
-    if (_activeBooking == null || _activeBooking!.isExpired) return false;
+  bool acceptBooking({bool markEnRoute = false}) {
+    return acceptBookingAndGetOrder(markEnRoute: markEnRoute) != null;
+  }
+
+  /// Accept the incoming quick booking and return the created [CustomerOrder]
+  CustomerOrder? acceptBookingAndGetOrder({bool markEnRoute = false}) {
+    if (_activeBooking == null || _activeBooking!.isExpired) return null;
 
     _countdownTimer?.cancel();
     _activeBooking!.status = QuickBookingStatus.accepted;
     _showBackgroundNotification = false;
 
     // Convert and add into active orders in OrderService
-    final order = _activeBooking!.toCustomerOrder();
-    OrderService().orders.insert(0, order);
+    final order = _activeBooking!.toCustomerOrder(isEnRoute: markEnRoute);
+    _lastAcceptedOrder = order;
+    OrderService().addAcceptedQuickOrder(order);
 
     notifyListeners();
-    return true;
+    return order;
   }
 
   /// Decline the incoming quick booking

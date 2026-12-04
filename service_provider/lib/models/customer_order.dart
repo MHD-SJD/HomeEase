@@ -1,10 +1,4 @@
-enum OrderStatus {
-  pending,
-  accepted,
-  inProgress,
-  completed,
-  declined,
-}
+enum OrderStatus { pending, accepted, inProgress, completed, declined }
 
 extension OrderStatusExtension on OrderStatus {
   String get label {
@@ -27,14 +21,18 @@ extension OrderStatusExtension on OrderStatus {
   static OrderStatus fromApiValue(String? value) {
     switch (value?.toLowerCase()) {
       case 'accepted':
+      case 'confirmed':
         return OrderStatus.accepted;
       case 'inprogress':
       case 'in_progress':
+      case 'in progress':
         return OrderStatus.inProgress;
       case 'completed':
+      case 'finished':
         return OrderStatus.completed;
       case 'declined':
       case 'rejected':
+      case 'cancelled':
         return OrderStatus.declined;
       case 'pending':
       default:
@@ -49,17 +47,32 @@ class CustomerOrder {
   final String clientPhone;
   final String clientAddress;
   final String serviceType;
+  final String? jobTitle;
+  final int? agreedWarrantyMonths;
   final String description;
-  final String time;
+  String time;
   String amount;
   OrderStatus status;
   final DateTime createdAt;
-  final DateTime? completedAt;
+  DateTime? completedAt;
   final String? rejectionReason;
   final double? rating;
   final String? review;
-  final String? completionNotes;
+  String? completionNotes;
+  String? cancellationReason;
+  String? rescheduleReason;
+  DateTime? workEndedAt;
   final bool isImmediate;
+
+  // Live service execution workflow fields
+  bool isEnRoute;
+  DateTime? enRouteAt;
+  bool hasArrived;
+  DateTime? arrivedAt;
+  DateTime? workStartedAt;
+  int workDurationSeconds;
+  String? paymentStatus; // 'Pending', 'Invoice Sent', 'Paid'
+  String? paymentMethod; // 'Cash', 'Online', 'Card Pay'
 
   CustomerOrder({
     required this.id,
@@ -67,6 +80,8 @@ class CustomerOrder {
     required this.clientPhone,
     required this.clientAddress,
     required this.serviceType,
+    this.jobTitle,
+    this.agreedWarrantyMonths,
     required this.description,
     required this.time,
     required this.amount,
@@ -78,10 +93,49 @@ class CustomerOrder {
     this.rating,
     this.review,
     this.completionNotes,
+    this.cancellationReason,
+    this.rescheduleReason,
+    this.workEndedAt,
+    this.isEnRoute = false,
+    this.enRouteAt,
+    this.hasArrived = false,
+    this.arrivedAt,
+    this.workStartedAt,
+    this.workDurationSeconds = 0,
+    this.paymentStatus,
+    this.paymentMethod,
   }) : createdAt = createdAt ?? DateTime.now();
 
+  /// Human-readable live execution sub-stage for provider & customer tracking
+  String get executionStageLabel {
+    if (cancellationReason != null) return 'Cancelled';
+    if (status == OrderStatus.completed) {
+      if (paymentStatus == 'Paid') {
+        return 'Completed • Paid (${paymentMethod ?? 'Settled'})';
+      }
+      return paymentStatus == 'Invoice Sent'
+          ? 'Awaiting payment'
+          : 'Work completed • Invoice pending';
+    }
+    if (status == OrderStatus.inProgress) {
+      return 'Work In Progress';
+    }
+    if (status == OrderStatus.accepted) {
+      if (hasArrived) {
+        return 'Arrived at Workplace • Pre-Work Inspection';
+      }
+      if (isEnRoute) {
+        return 'On the Way to Workplace';
+      }
+      return 'Accepted • Ready to Depart';
+    }
+    return status.label;
+  }
+
   double get numericAmount {
-    final cleaned = amount.replaceAll(RegExp(r'[^0-9.]'), '');
+    final cleaned =
+        (RegExp(r'\d[\d,]*(?:\.\d+)?').firstMatch(amount)?.group(0) ?? '')
+            .replaceAll(',', '');
     return double.tryParse(cleaned) ?? 0.0;
   }
 
@@ -184,16 +238,26 @@ class CustomerOrder {
 
   /// Resolves the concrete date this job is scheduled for
   DateTime get scheduledDate {
+    final explicitDate = DateTime.tryParse(time.split(',').first.trim());
+    if (explicitDate != null) return explicitDate;
     final now = DateTime.now();
     final lower = time.toLowerCase();
     if (lower.contains('today')) {
       return DateTime(now.year, now.month, now.day);
     }
     if (lower.contains('tomorrow')) {
-      return DateTime(now.year, now.month, now.day).add(const Duration(days: 1));
+      return DateTime(
+        now.year,
+        now.month,
+        now.day,
+      ).add(const Duration(days: 1));
     }
     if (lower.contains('yesterday')) {
-      return DateTime(now.year, now.month, now.day).subtract(const Duration(days: 1));
+      return DateTime(
+        now.year,
+        now.month,
+        now.day,
+      ).subtract(const Duration(days: 1));
     }
     final inDaysMatch = RegExp(r'in\s+(\d+)\s+days?').firstMatch(lower);
     if (inDaysMatch != null) {
@@ -203,7 +267,11 @@ class CustomerOrder {
     final daysAgoMatch = RegExp(r'(\d+)\s+days?\s+ago').firstMatch(lower);
     if (daysAgoMatch != null) {
       final days = int.tryParse(daysAgoMatch.group(1)!) ?? 0;
-      return DateTime(now.year, now.month, now.day).subtract(Duration(days: days));
+      return DateTime(
+        now.year,
+        now.month,
+        now.day,
+      ).subtract(Duration(days: days));
     }
     return DateTime(createdAt.year, createdAt.month, createdAt.day);
   }
@@ -219,16 +287,41 @@ class CustomerOrder {
     final rawAmount = json['amount'] ?? json['fee'] ?? 0;
     final formattedAmount = rawAmount is num
         ? 'LKR ${rawAmount.toStringAsFixed(2)}'
-        : (rawAmount.toString().startsWith('LKR') || rawAmount.toString().startsWith(r'$'))
-            ? rawAmount.toString()
-            : 'LKR $rawAmount';
+        : (rawAmount.toString().startsWith('LKR') ||
+              rawAmount.toString().startsWith(r'$'))
+        ? rawAmount.toString()
+        : 'LKR $rawAmount';
 
-    final clientName = (json['clientName'] ?? json['customerName'] ?? json['client_name'] ?? 'Customer').toString();
-    final clientPhone = (json['clientPhone'] ?? json['customerPhone'] ?? json['client_phone'] ?? '+94 77 123 4567').toString();
-    final clientAddress = (json['clientAddress'] ?? json['address'] ?? json['client_address'] ?? 'Colombo').toString();
-    final serviceType = (json['serviceType'] ?? json['category'] ?? json['title'] ?? 'General Service').toString();
-    final description = (json['description'] ?? json['title'] ?? '').toString();
-    final timeStr = (json['time'] ?? json['scheduledTime'] ?? json['date'] ?? 'Flexible').toString();
+    final clientName =
+        (json['clientName'] ??
+                json['customerName'] ??
+                json['client_name'] ??
+                'Customer')
+            .toString();
+    final clientPhone =
+        (json['clientPhone'] ??
+                json['customerPhone'] ??
+                json['client_phone'] ??
+                '+94 77 123 4567')
+            .toString();
+    final clientAddress =
+        (json['clientAddress'] ??
+                json['address'] ??
+                json['client_address'] ??
+                'Colombo')
+            .toString();
+    final serviceType =
+        (json['serviceType'] ??
+                json['category'] ??
+                json['title'] ??
+                'General Service')
+            .toString();
+    final description =
+        (json['description'] ?? json['notes'] ?? json['title'] ?? '')
+            .toString();
+    final timeStr =
+        (json['time'] ?? json['scheduledTime'] ?? json['date'] ?? 'Flexible')
+            .toString();
 
     return CustomerOrder(
       id: (json['id'] ?? json['_id'] ?? '').toString(),
@@ -236,6 +329,10 @@ class CustomerOrder {
       clientPhone: clientPhone,
       clientAddress: clientAddress,
       serviceType: serviceType,
+      jobTitle: json['title']?.toString(),
+      agreedWarrantyMonths: int.tryParse(
+        '${json['agreedWarrantyMonths'] ?? ''}',
+      ),
       description: description,
       time: timeStr,
       amount: formattedAmount,
@@ -246,17 +343,32 @@ class CustomerOrder {
       completedAt: json['completedAt'] != null
           ? DateTime.tryParse(json['completedAt'].toString())
           : null,
-      rejectionReason:
-          (json['rejectionReason'] ?? json['rejection_reason'])?.toString(),
+      rejectionReason: (json['rejectionReason'] ?? json['rejection_reason'])
+          ?.toString(),
       rating: json['rating'] != null
           ? double.tryParse(json['rating'].toString())
           : null,
       review: json['review']?.toString(),
-      completionNotes:
-          (json['completionNotes'] ?? json['completion_notes'])?.toString(),
-      isImmediate: json['isImmediate'] == true ||
+      completionNotes: (json['completionNotes'] ?? json['completion_notes'])
+          ?.toString(),
+      cancellationReason: json['cancellationReason']?.toString(),
+      rescheduleReason: json['rescheduleReason']?.toString(),
+      workStartedAt: DateTime.tryParse('${json['workStartedAt'] ?? ''}'),
+      workEndedAt: DateTime.tryParse('${json['workEndedAt'] ?? ''}'),
+      workDurationSeconds:
+          int.tryParse('${json['workDurationSeconds'] ?? 0}') ?? 0,
+      paymentStatus: json['paymentStatus']?.toString(),
+      paymentMethod: json['paymentMethod']?.toString(),
+      isEnRoute: json['isEnRoute'] == true,
+      enRouteAt: DateTime.tryParse('${json['enRouteAt'] ?? ''}'),
+      hasArrived: json['hasArrived'] == true,
+      arrivedAt: DateTime.tryParse('${json['arrivedAt'] ?? ''}'),
+      isImmediate:
+          json['isImmediate'] == true ||
           json['is_immediate'] == true ||
-          (json['description'] ?? '').toString().toLowerCase().contains('urgent') ||
+          (json['description'] ?? '').toString().toLowerCase().contains(
+            'urgent',
+          ) ||
           (json['time'] ?? '').toString().toLowerCase().contains('urgent'),
     );
   }
@@ -269,12 +381,26 @@ class CustomerOrder {
       'clientPhone': clientPhone,
       'clientAddress': clientAddress,
       'serviceType': serviceType,
+      if (jobTitle != null) 'title': jobTitle,
+      if (agreedWarrantyMonths != null)
+        'agreedWarrantyMonths': agreedWarrantyMonths,
       'description': description,
       'time': time,
       'amount': numericAmount,
       'formattedAmount': amount,
       'status': status.toApiValue(),
       'isImmediate': isImmediate,
+      'isEnRoute': isEnRoute,
+      'enRouteAt': enRouteAt?.toIso8601String(),
+      'hasArrived': hasArrived,
+      'arrivedAt': arrivedAt?.toIso8601String(),
+      'workStartedAt': workStartedAt?.toIso8601String(),
+      'workEndedAt': workEndedAt?.toIso8601String(),
+      'workDurationSeconds': workDurationSeconds,
+      'paymentStatus': paymentStatus,
+      'paymentMethod': paymentMethod,
+      'cancellationReason': cancellationReason,
+      'rescheduleReason': rescheduleReason,
       'createdAt': createdAt.toIso8601String(),
       if (completedAt != null) 'completedAt': completedAt!.toIso8601String(),
       if (rejectionReason != null) 'rejectionReason': rejectionReason,
@@ -296,8 +422,7 @@ class CustomerOrder {
         clientPhone: '+94 77 555 4321',
         clientAddress: 'No. 42/B, Flower Road, Colombo 07',
         serviceType: 'Emergency Plumbing Repair',
-        description:
-            'Bathroom pipe joint burst under sink, urgent shut-off and PVC fitting replacement needed.',
+        description: 'Bathroom pipe joint burst under sink, urgent shut-off and PVC fitting replacement needed.',
         time: 'Today, 02:00 PM',
         amount: 'LKR 3,500.00',
         status: OrderStatus.pending,
@@ -310,8 +435,7 @@ class CustomerOrder {
         clientPhone: '+94 71 445 8899',
         clientAddress: 'No. 18, Havelock Road, Colombo 05',
         serviceType: 'Main Distribution Board Trip & Rewiring',
-        description:
-            'Main 40A trip switch tripping intermittently when water pump or refrigerator starts.',
+        description: 'Main 40A trip switch tripping intermittently when water pump or refrigerator starts.',
         time: 'Today, 03:30 PM',
         amount: 'LKR 4,500.00',
         status: OrderStatus.pending,
@@ -324,8 +448,7 @@ class CustomerOrder {
         clientPhone: '+94 77 334 6655',
         clientAddress: '45, Galle Road, Dehiwala',
         serviceType: 'Inverter AC Chemical Wash & Gas Top-up',
-        description:
-            'Master bedroom 12,000 BTU inverter AC cooling slowly, chemical wash and R32 pressure check.',
+        description: 'Master bedroom 12,000 BTU inverter AC cooling slowly, chemical wash and R32 pressure check.',
         time: 'Today, 04:30 PM',
         amount: 'LKR 4,800.00',
         status: OrderStatus.accepted,
@@ -337,8 +460,7 @@ class CustomerOrder {
         clientPhone: '+94 70 882 1133',
         clientAddress: '102/3, Stanley Thilakarathne Mw, Nugegoda',
         serviceType: 'Ceiling Fan & LED Panel Installation',
-        description:
-            'Install 2 KDK ceiling fans and 4 recessed LED downlights in living hall.',
+        description: 'Install 2 KDK ceiling fans and 4 recessed LED downlights in living hall.',
         time: 'Tomorrow, 09:30 AM',
         amount: 'LKR 3,200.00',
         status: OrderStatus.pending,
@@ -350,8 +472,7 @@ class CustomerOrder {
         clientPhone: '+94 76 112 4499',
         clientAddress: '15/A, Nawala Road, Rajagiriya',
         serviceType: 'Overhead Water Tank Ball Valve Servicing',
-        description:
-            'Water tank overflowing onto roof slab. High-pressure brass float valve needs replacement.',
+        description: 'Water tank overflowing onto roof slab. High-pressure brass float valve needs replacement.',
         time: 'Tomorrow, 11:30 AM',
         amount: 'LKR 2,800.00',
         status: OrderStatus.accepted,
@@ -363,8 +484,7 @@ class CustomerOrder {
         clientPhone: '+94 76 223 9911',
         clientAddress: '24/1, Peradeniya Road, Kandy',
         serviceType: 'Elderly Vitals Care & Mobility Support',
-        description:
-            'Home nursing visit for senior patient: blood pressure check, sugar profile, and walking aid.',
+        description: 'Home nursing visit for senior patient: blood pressure check, sugar profile, and walking aid.',
         time: 'In 2 days, 10:00 AM',
         amount: 'LKR 4,000.00',
         status: OrderStatus.accepted,
@@ -376,8 +496,7 @@ class CustomerOrder {
         clientPhone: '+94 72 991 3344',
         clientAddress: '78, Negombo Road, Kurunegala',
         serviceType: 'Solar Hybrid Inverter Inspection',
-        description:
-            'Check error 09 DC bus overvoltage and replace solar DC surge protector breaker.',
+        description: 'Check error 09 DC bus overvoltage and replace solar DC surge protector breaker.',
         time: 'In 3 days, 02:00 PM',
         amount: 'LKR 6,500.00',
         status: OrderStatus.accepted,
@@ -389,8 +508,7 @@ class CustomerOrder {
         clientPhone: '+94 75 778 2211',
         clientAddress: '62, Matara Road, Galle',
         serviceType: 'Teak Pantry Cupboard Alignment & Lock Fix',
-        description:
-            'Repair 3 misaligned kitchen pantry drawers and install hydraulic soft-close hinges.',
+        description: 'Repair 3 misaligned kitchen pantry drawers and install hydraulic soft-close hinges.',
         time: 'In 5 days, 09:30 AM',
         amount: 'LKR 5,000.00',
         status: OrderStatus.accepted,
@@ -404,18 +522,15 @@ class CustomerOrder {
         clientPhone: '+94 77 889 0011',
         clientAddress: '33/2, Ward Place, Colombo 07',
         serviceType: 'Main Water Distribution Pipeline Overhaul',
-        description:
-            'Replaced 1-inch PPR pipeline from ground sump to pressure pump with pressure testing.',
+        description: 'Replaced 1-inch PPR pipeline from ground sump to pressure pump with pressure testing.',
         time: 'Yesterday, 02:00 PM',
         amount: 'LKR 7,500.00',
         status: OrderStatus.completed,
         createdAt: now.subtract(const Duration(days: 1, hours: 8)),
         completedAt: now.subtract(const Duration(days: 1)),
         rating: 5.0,
-        review:
-            'Exceptional workmanship! Arrived promptly in Colombo 07, very clean and professional.',
-        completionNotes:
-            'High-grade PPR pipe installed with brass unions. Zero pressure loss observed.',
+        review: 'Exceptional workmanship! Arrived promptly in Colombo 07, very clean and professional.',
+        completionNotes: 'High-grade PPR pipe installed with brass unions. Zero pressure loss observed.',
       ),
       CustomerOrder(
         id: 'ORD-095',
@@ -423,8 +538,7 @@ class CustomerOrder {
         clientPhone: '+94 71 556 7788',
         clientAddress: '50, Kandy Road, Gampaha',
         serviceType: 'Bathroom Plumbing & Mixer Tap Fitting',
-        description:
-            'Hot/cold mixer tap replacement with concealed angle valves in guest bathroom.',
+        description: 'Hot/cold mixer tap replacement with concealed angle valves in guest bathroom.',
         time: '2 days ago, 03:00 PM',
         amount: 'LKR 3,800.00',
         status: OrderStatus.completed,
@@ -432,8 +546,7 @@ class CustomerOrder {
         completedAt: now.subtract(const Duration(days: 2)),
         rating: 4.9,
         review: 'Fixed our leaking mixer tap cleanly and tested under pump pressure. Highly recommended!',
-        completionNotes:
-            'Installed ceramic disc mixer and certified leak-free warranty for 6 months.',
+        completionNotes: 'Installed ceramic disc mixer and certified leak-free warranty for 6 months.',
       ),
       CustomerOrder(
         id: 'ORD-091',
@@ -441,8 +554,7 @@ class CustomerOrder {
         clientPhone: '+94 78 443 1122',
         clientAddress: '14/B, Cotta Road, Borella',
         serviceType: 'Air Conditioner Coil Repair & Gas Refill',
-        description:
-            'Outdoor unit condenser leak repaired with silver brazing and replenished 600g R410A.',
+        description: 'Outdoor unit condenser leak repaired with silver brazing and replenished 600g R410A.',
         time: '3 days ago, 11:00 AM',
         amount: 'LKR 8,500.00',
         status: OrderStatus.completed,
@@ -450,8 +562,7 @@ class CustomerOrder {
         completedAt: now.subtract(const Duration(days: 3)),
         rating: 5.0,
         review: 'The technician explained everything clearly. AC is cooling perfectly now!',
-        completionNotes:
-            'High pressure nitrogen pressure tested at 250 psi. Running ampere balanced at 4.2A.',
+        completionNotes: 'High pressure nitrogen pressure tested at 250 psi. Running ampere balanced at 4.2A.',
       ),
 
       // --- Declined / Cancelled Jobs ---
@@ -461,15 +572,13 @@ class CustomerOrder {
         clientPhone: '+94 76 667 8899',
         clientAddress: '112, High Level Road, Maharagama',
         serviceType: 'Industrial 3-Phase Transformer Maintenance',
-        description:
-            'Industrial factory main high-voltage step-down transformer maintenance.',
+        description: 'Industrial factory main high-voltage step-down transformer maintenance.',
         time: 'Yesterday, 09:00 AM',
         amount: 'LKR 25,000.00',
         status: OrderStatus.declined,
         createdAt: now.subtract(const Duration(days: 1, hours: 2)),
         completedAt: now.subtract(const Duration(days: 1, hours: 1)),
-        rejectionReason:
-            'Outside domestic service coverage; requires factory industrial HV certification.',
+        rejectionReason: 'Outside domestic service coverage; requires factory industrial HV certification.',
       ),
       CustomerOrder(
         id: 'ORD-093',
@@ -477,15 +586,13 @@ class CustomerOrder {
         clientPhone: '+94 71 223 3445',
         clientAddress: '47, Lake Road, Kurunegala',
         serviceType: 'Gas Geyser Water Heater Repair',
-        description:
-            'Central LP gas geyser burner ignition sparking failed.',
+        description: 'Central LP gas geyser burner ignition sparking failed.',
         time: '4 days ago, 01:30 PM',
         amount: 'LKR 3,500.00',
         status: OrderStatus.declined,
         createdAt: now.subtract(const Duration(days: 4, hours: 3)),
         completedAt: now.subtract(const Duration(days: 4, hours: 2)),
-        rejectionReason:
-            'Provider schedule was fully booked during requested emergency slot.',
+        rejectionReason: 'Provider schedule was fully booked during requested emergency slot.',
       ),
     ];
   }

@@ -1,12 +1,7 @@
 import 'customer_order.dart';
 import 'customer_job_post_model.dart';
 
-enum InquiryStatus {
-  pending,
-  quoted,
-  declined,
-  accepted,
-}
+enum InquiryStatus { pending, quoted, declined, accepted, assigned }
 
 extension InquiryStatusExtension on InquiryStatus {
   String get label {
@@ -18,7 +13,9 @@ extension InquiryStatusExtension on InquiryStatus {
       case InquiryStatus.declined:
         return 'Declined';
       case InquiryStatus.accepted:
-        return 'Accepted by Customer';
+        return 'Customer approved • Accept job';
+      case InquiryStatus.assigned:
+        return 'Job accepted';
     }
   }
 }
@@ -60,8 +57,8 @@ class PostInquiryModel {
     this.quotedAmount,
     this.quotation,
     DateTime? createdAt,
-  })  : photos = photos ?? [],
-        createdAt = createdAt ?? DateTime.now();
+  }) : photos = photos ?? [],
+       createdAt = createdAt ?? DateTime.now();
 
   /// Converts this post inquiry into a CustomerOrder object so it can
   /// be quoted and managed seamlessly via SubmitQuotationPage and OrderService.
@@ -71,13 +68,20 @@ class PostInquiryModel {
       clientName: customerName,
       clientPhone: customerPhone,
       clientAddress: customerAddress,
-      serviceType: '$category • $postTitle',
+      serviceType: category,
+      jobTitle: problemTitle,
+      agreedWarrantyMonths: quotation?.warrantyMonths,
       description: '$problemTitle: $description',
-      time: '$preferredDate ($preferredTime)',
-      amount: quotedAmount != null ? 'Rs. ${quotedAmount!.toStringAsFixed(0)}' : estimatedBudget,
-      status: status == InquiryStatus.quoted
-          ? OrderStatus.pending
-          : (status == InquiryStatus.declined ? OrderStatus.declined : OrderStatus.pending),
+      time:
+          '${quotation?.proposedDate.isNotEmpty == true ? quotation!.proposedDate : preferredDate}, ${quotation?.proposedTime.isNotEmpty == true ? quotation!.proposedTime : preferredTime}',
+      amount: quotedAmount != null
+          ? 'Rs. ${quotedAmount!.toStringAsFixed(0)}'
+          : estimatedBudget,
+      status: status == InquiryStatus.assigned
+          ? OrderStatus.accepted
+          : (status == InquiryStatus.declined
+                ? OrderStatus.declined
+                : OrderStatus.pending),
       createdAt: createdAt,
     );
   }
@@ -97,14 +101,17 @@ class PostInquiryModel {
           ? List<String>.from((json['photos'] as List).map((e) => e.toString()))
           : [],
       preferredDate: (json['preferredDate'] ?? 'Today').toString(),
-      preferredTime: (json['preferredTime'] ?? '10:00 AM - 12:30 PM').toString(),
+      preferredTime: (json['preferredTime'] ?? '10:00 AM - 12:30 PM')
+          .toString(),
       estimatedBudget: (json['estimatedBudget'] ?? 'Rs. 5,000').toString(),
       status: _statusFromString((json['status'] ?? 'pending').toString()),
       quotedAmount: json['quotedAmount'] != null
           ? double.tryParse(json['quotedAmount'].toString())
           : null,
       quotation: json['quotation'] is Map<String, dynamic>
-          ? CustomerPostQuotation.fromJson(json['quotation'] as Map<String, dynamic>)
+          ? CustomerPostQuotation.fromJson(
+              json['quotation'] as Map<String, dynamic>,
+            )
           : null,
       createdAt: json['createdAt'] != null
           ? DateTime.tryParse(json['createdAt'].toString()) ?? DateTime.now()
@@ -142,6 +149,8 @@ class PostInquiryModel {
         return InquiryStatus.declined;
       case 'accepted':
         return InquiryStatus.accepted;
+      case 'assigned':
+        return InquiryStatus.assigned;
       case 'pending':
       default:
         return InquiryStatus.pending;
@@ -159,8 +168,7 @@ class PostInquiryModel {
         customerPhone: '+94 77 821 4432',
         customerAddress: 'No. 24/B, Flower Road, Maharagama',
         problemTitle: 'Main Mixer Valve Leak & Low Shower Pressure',
-        description:
-            'The shower hot/cold mixer handle got loose yesterday and water is continuously dripping behind the tile joint. Need emergency replacement or washer fix.',
+        description: 'The shower hot/cold mixer handle got loose yesterday and water is continuously dripping behind the tile joint. Need emergency replacement or washer fix.',
         photos: ['mixer_valve_leak.jpg', 'pipe_joint_damage.jpg'],
         preferredDate: 'Today, 03:30 PM',
         estimatedBudget: 'Rs. 4,500 - 6,000',
@@ -175,8 +183,7 @@ class PostInquiryModel {
         customerPhone: '+94 71 332 9811',
         customerAddress: 'No. 110, High Level Rd, Nugegoda',
         problemTitle: 'Frequent RCCB Tripping Whenever A/C Turns On',
-        description:
-            'Whenever the living room 18000BTU AC starts up, the main 40A RCCB breaker trips. Suspect an earth leakage or overloaded circuit board.',
+        description: 'Whenever the living room 18000BTU AC starts up, the main 40A RCCB breaker trips. Suspect an earth leakage or overloaded circuit board.',
         photos: ['breaker_panel.jpg', 'burnt_fuse_wire.jpg'],
         preferredDate: 'Tomorrow, 10:00 AM',
         estimatedBudget: 'Rs. 6,000 - 8,500',
@@ -191,8 +198,7 @@ class PostInquiryModel {
         customerPhone: '+94 76 990 1204',
         customerAddress: 'No. 8, Station Road, Dehiwala',
         problemTitle: 'Kitchen Sink Drainage Pipe Blocked & Overflowing',
-        description:
-            'Water draining very slowly and backing up into the second sink basin. Used drain cleaner but did not clear.',
+        description: 'Water draining very slowly and backing up into the second sink basin. Used drain cleaner but did not clear.',
         photos: ['sink_drain_clog.jpg'],
         preferredDate: 'Yesterday',
         preferredTime: '05:00 PM',
@@ -220,4 +226,3 @@ class PostInquiryModel {
     ];
   }
 }
-

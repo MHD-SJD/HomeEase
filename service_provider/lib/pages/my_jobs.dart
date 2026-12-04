@@ -457,7 +457,7 @@ class _MyJobsPageState extends State<MyJobsPage> {
                   iconColor: const Color(0xFF4ADE80),
                   count: '$_totalCompletedCount Jobs',
                   label: 'Completed',
-                  value: '\$${_totalEarnings.toStringAsFixed(2)}',
+                  value: 'LKR ${_totalEarnings.toStringAsFixed(2)}',
                   valueLabel: 'Total Earned',
                 ),
               ),
@@ -474,7 +474,7 @@ class _MyJobsPageState extends State<MyJobsPage> {
                   iconColor: const Color(0xFFF87171),
                   count: '$_totalDeclinedCount Jobs',
                   label: 'Rejected',
-                  value: '\$${_totalMissedEarnings.toStringAsFixed(2)}',
+                  value: 'LKR ${_totalMissedEarnings.toStringAsFixed(2)}',
                   valueLabel: 'Declined Value',
                 ),
               ),
@@ -611,11 +611,11 @@ class _MyJobsPageState extends State<MyJobsPage> {
               ),
               const PopupMenuItem(
                 value: JobSortOption.highestAmount,
-                child: Text('Highest Amount (\$\$\$)'),
+                child: Text('Highest Amount (LKR ↑)'),
               ),
               const PopupMenuItem(
                 value: JobSortOption.lowestAmount,
-                child: Text('Lowest Amount (\$)'),
+                child: Text('Lowest Amount (LKR ↓)'),
               ),
               const PopupMenuItem(
                 value: JobSortOption.highestRating,
@@ -1615,7 +1615,7 @@ class _MyJobsPageState extends State<MyJobsPage> {
                             ),
                           ),
                           const Text(
-                            '\$0.00 (0% Promo)',
+                            'LKR 0.00 (0% Promo)',
                             style: TextStyle(
                               fontWeight: FontWeight.w500,
                               fontSize: 12,

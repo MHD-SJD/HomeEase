@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'api_client.dart';
 
-/// Model representing an incoming chat message or care notification
+/// Model representing a live notification stored in PostgreSQL
 class InboxMessage {
   final String id;
   final String senderName;
@@ -28,11 +28,10 @@ class InboxMessage {
   });
 }
 
-/// Central singleton service managing incoming user messages and notifications
+/// Central singleton service managing incoming user notifications strictly from PostgreSQL
 class InboxService extends ChangeNotifier {
   static final InboxService instance = InboxService._();
   InboxService._() {
-    _initializeDefaultMessages();
     fetchNotifications();
   }
 
@@ -43,96 +42,74 @@ class InboxService extends ChangeNotifier {
   int get unreadCount => _messages.where((m) => !m.isRead).length;
   bool get isLoading => _isLoading;
 
-  void _initializeDefaultMessages() {
-    _messages.addAll([
-      InboxMessage(
-        id: 'msg_1',
-        senderName: 'Sanduni Fernando',
-        senderRole: 'Senior Home Cleaning Specialist',
-        category: 'Home Cleaning',
-        message: 'Hello! I have confirmed your Home Cleaning appointment for tomorrow at 10:00 AM. I will bring all necessary eco-friendly dusting & mopping supplies. See you soon!',
-        time: 'Just now',
-        icon: Icons.cleaning_services_rounded,
-        iconBg: const Color(0xFFE8F8F8),
-        iconFg: const Color(0xFF2BAAAA),
-        isRead: false,
-      ),
-      InboxMessage(
-        id: 'msg_2',
-        senderName: 'Kamal Perera',
-        senderRole: 'Kitchen & Appliance Deep Cleaner',
-        category: 'Kitchen Cleaning',
-        message: 'Hi there! Just checking if you need specialized degreasing for your oven and chimney exhaust as well?',
-        time: '25m ago',
-        icon: Icons.kitchen_rounded,
-        iconBg: const Color(0xFFFFECEF),
-        iconFg: const Color(0xFFE85D7A),
-        isRead: false,
-      ),
-      InboxMessage(
-        id: 'msg_3',
-        senderName: 'Dr. Anoma Jayasinghe',
-        senderRole: 'Deep Cleaning & Sanitization Expert',
-        category: 'Deep Cleaning',
-        message: 'Your full house sanitization request has been successfully scheduled. Our team is prepared.',
-        time: '2h ago',
-        icon: Icons.sanitizer_rounded,
-        iconBg: const Color(0xFFEEECFF),
-        iconFg: const Color(0xFF6C63FF),
-        isRead: false,
-      ),
-      InboxMessage(
-        id: 'msg_4',
-        senderName: 'Home Ease Support',
-        senderRole: 'Customer Care & Updates',
-        category: 'System',
-        message: 'Welcome to Home Ease! You can now easily find verified caregivers and book home services instantly.',
-        time: 'Yesterday',
-        icon: Icons.verified_user_rounded,
-        iconBg: const Color(0xFFE9F5EC),
-        iconFg: const Color(0xFF2E7D45),
-        isRead: true,
-      ),
-    ]);
+  static String _formatRelativeTime(String? iso) {
+    if (iso == null || iso.isEmpty) return 'Recent';
+    final dt = DateTime.tryParse(iso);
+    if (dt == null) return 'Recent';
+    final diff = DateTime.now().difference(dt.toLocal());
+    if (diff.inMinutes < 1) return 'Just now';
+    if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
+    if (diff.inHours < 24) return '${diff.inHours}h ago';
+    return '${diff.inDays}d ago';
   }
 
-  /// Sync notifications from Backend API
+  /// Sync live notifications strictly from PostgreSQL Backend API (`/notifications`)
   Future<void> fetchNotifications() async {
+    await ApiClient.instance.ensureInitialized();
     if (!ApiClient.instance.isAuthenticated) return;
     _isLoading = true;
+    notifyListeners();
 
     try {
       final res = await ApiClient.instance.get('/notifications');
       if (res.isSuccess && res.data is List) {
         final list = res.data as List;
+        _messages.clear();
         for (var item in list) {
           if (item is Map) {
             final id = item['id']?.toString() ?? '';
-            // Avoid duplicate additions
-            if (_messages.any((m) => m.id == id)) continue;
-
-            final title = item['title']?.toString() ?? 'Home Ease Notification';
+            final title = item['title']?.toString() ?? 'HomeEase Notification';
             final body = item['body']?.toString() ?? '';
+            final type = (item['type'] ?? 'system').toString().toLowerCase();
             final isRead = item['is_read'] == true;
+            final createdStr = item['created_at']?.toString();
 
-            _messages.insert(
-              0,
+            IconData icn = Icons.notifications_active_rounded;
+            Color bg = const Color(0xFFE8F8F8);
+            Color fg = const Color(0xFF2BAAAA);
+            String cat = 'System';
+            String role = 'System Update';
+
+            if (type == 'booking') {
+              icn = Icons.calendar_month_rounded;
+              bg = const Color(0xFFE9F5EC);
+              fg = const Color(0xFF2E7D45);
+              cat = 'Caregivers';
+              role = 'Booking Update';
+            } else if (type == 'emergency') {
+              icn = Icons.emergency_share_rounded;
+              bg = const Color(0xFFFFECEF);
+              fg = const Color(0xFFE53935);
+              cat = 'System';
+              role = 'SOS Safety Response';
+            }
+
+            _messages.add(
               InboxMessage(
                 id: id,
                 senderName: title,
-                senderRole: 'Notification',
-                category: 'System',
+                senderRole: role,
+                category: cat,
                 message: body,
-                time: 'Recent',
-                icon: Icons.notifications_active_rounded,
-                iconBg: const Color(0xFFE8F8F8),
-                iconFg: const Color(0xFF2BAAAA),
+                time: _formatRelativeTime(createdStr),
+                icon: icn,
+                iconBg: bg,
+                iconFg: fg,
                 isRead: isRead,
               ),
             );
           }
         }
-        notifyListeners();
       }
     } catch (e) {
       debugPrint('[InboxService] Error fetching notifications: $e');
@@ -142,7 +119,7 @@ class InboxService extends ChangeNotifier {
     }
   }
 
-  /// Mark single message as read
+  /// Mark single notification as read in PostgreSQL
   Future<void> markAsRead(String id) async {
     final index = _messages.indexWhere((m) => m.id == id);
     if (index != -1 && !_messages[index].isRead) {
@@ -159,8 +136,8 @@ class InboxService extends ChangeNotifier {
     }
   }
 
-  /// Mark all messages as read
-  void markAllAsRead() {
+  /// Mark all notifications as read in PostgreSQL
+  Future<void> markAllAsRead() async {
     bool changed = false;
     for (var m in _messages) {
       if (!m.isRead) {
@@ -170,22 +147,36 @@ class InboxService extends ChangeNotifier {
     }
     if (changed) {
       notifyListeners();
+      if (ApiClient.instance.isAuthenticated) {
+        try {
+          await ApiClient.instance.post('/notifications/read-all');
+        } catch (e) {
+          debugPrint('[InboxService] Backend markAllAsRead error: $e');
+        }
+      }
     }
   }
 
-  /// Delete message
-  void deleteMessage(String id) {
+  /// Delete notification in PostgreSQL
+  Future<void> deleteMessage(String id) async {
     _messages.removeWhere((m) => m.id == id);
     notifyListeners();
+    if (ApiClient.instance.isAuthenticated && id.contains('-')) {
+      try {
+        await ApiClient.instance.delete('/notifications/$id');
+      } catch (e) {
+        debugPrint('[InboxService] Backend deleteMessage error: $e');
+      }
+    }
   }
 
-  /// Add new incoming message
+  /// Add notification locally & refresh from DB
   void addMessage({
     required String senderName,
     required String senderRole,
     required String category,
     required String message,
-    IconData icon = Icons.chat_bubble_outline_rounded,
+    IconData icon = Icons.notifications_active_rounded,
     Color iconBg = const Color(0xFFE8F8F8),
     Color iconFg = const Color(0xFF2BAAAA),
   }) {
@@ -205,5 +196,6 @@ class InboxService extends ChangeNotifier {
       ),
     );
     notifyListeners();
+    fetchNotifications();
   }
 }

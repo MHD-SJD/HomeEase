@@ -12,6 +12,7 @@ class DashboardHeader extends StatelessWidget {
   final VoidCallback onLanguage;
   final VoidCallback onLogout;
   final ValueChanged<bool> onImmediateChanged;
+  final VoidCallback? onSimulateQuickJob;
 
   const DashboardHeader({
     super.key,
@@ -25,6 +26,7 @@ class DashboardHeader extends StatelessWidget {
     required this.onLanguage,
     required this.onLogout,
     required this.onImmediateChanged,
+    this.onSimulateQuickJob,
   });
 
   @override
@@ -281,6 +283,31 @@ class DashboardHeader extends StatelessWidget {
                           ],
                         ),
                       ),
+                      if (onSimulateQuickJob != null)
+                        TextButton.icon(
+                          onPressed: onSimulateQuickJob,
+                          style: TextButton.styleFrom(
+                            backgroundColor: const Color(0xFFEA580C),
+                            foregroundColor: Colors.white,
+                            minimumSize: const Size(0, 28),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          icon: const Icon(Icons.bolt_rounded, size: 13),
+                          label: const Text(
+                            'Test Quick Job',
+                            style: TextStyle(
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
                       Switch(
                         value: immediate,
                         onChanged: onImmediateChanged,
