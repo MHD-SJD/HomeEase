@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../pages/login_page.dart';
 import '../pages/signup_page.dart';
 import '../pages/home_page.dart';
-import '../pages/requests.dart';
+import '../pages/jobs_page.dart';
 import '../pages/my_jobs.dart';
 import '../pages/kyc/kyc_intro_page.dart';
 import '../pages/kyc/personal_details_page.dart';
@@ -18,7 +18,6 @@ import '../pages/availability_settings_page.dart';
 import '../pages/job_details_page.dart';
 import '../pages/submit_quotation_page.dart';
 import '../pages/warranty_generator_page.dart';
-import '../pages/profile/my_services_page.dart';
 import '../pages/profile/my_personal_details_page.dart';
 import '../pages/profile/change_password_page.dart';
 import '../pages/welcome_page.dart';
@@ -35,7 +34,6 @@ class AppRoutes {
   static const String jobDetails = '/job-details';
   static const String submitQuotation = '/submit-quotation';
   static const String warrantyGenerator = '/warranty-generator';
-  static const String myServices = '/my-services';
   static const String myPersonalDetails = '/my-personal-details';
   static const String changePassword = '/change-password';
 
@@ -58,7 +56,7 @@ class AppRoutes {
         login: (context) => const LoginPage(),
         signup: (context) => const SignupPage(),
         home: (context) => const HomePage(),
-        requests: (context) => const RequestsPage(showAppBar: true),
+        requests: (context) => const JobsPage(showAppBar: true),
         myJobs: (context) => const MyJobsPage(showAppBar: true),
         availability: (context) => const AvailabilitySettingsPage(),
         kycIntro: (context) => const KycIntroPage(),
@@ -70,7 +68,6 @@ class AppRoutes {
         kycReview: (context) => const KycReviewPage(),
         kycStatus: (context) => const KycStatusPage(),
         kycProfile: (context) => const VerifiedProfilePage(),
-        myServices: (context) => const MyServicesPage(),
         myPersonalDetails: (context) => const MyPersonalDetailsPage(),
         changePassword: (context) => const ChangePasswordPage(),
       };
@@ -86,7 +83,7 @@ class AppRoutes {
       case home:
         return MaterialPageRoute(builder: (_) => const HomePage());
       case requests:
-        return MaterialPageRoute(builder: (_) => const RequestsPage(showAppBar: true));
+        return MaterialPageRoute(builder: (_) => const JobsPage(showAppBar: true));
       case myJobs:
         return MaterialPageRoute(builder: (_) => const MyJobsPage(showAppBar: true));
       case availability:

@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'api_config.dart';
 
-/// Custom exception thrown when an API call fails.
+/// Custom exception thrown when an API call fails.cd
 class ApiException implements Exception {
   final String message;
   final int? statusCode;
@@ -57,6 +57,43 @@ class ApiClient {
     return headers;
   }
 
+  /// Automatically authenticate as default demo provider if no session exists
+  Future<void> ensureAuthenticated() async {
+    if (isAuthenticated) return;
+    try {
+      final uri = _buildUri(ApiConfig.login);
+      final response = await _httpClient.post(
+        uri,
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+        body: jsonEncode({
+          'email': 'kasun.plumb@gmail.com',
+          'password': 'password123',
+        }),
+      ).timeout(const Duration(seconds: 4));
+
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        final decoded = jsonDecode(response.body);
+        final token = (decoded['token'] ??
+                decoded['accessToken'] ??
+                decoded['access_token'] ??
+                decoded['data']?['token'])
+            ?.toString();
+        if (token != null && token.isNotEmpty) {
+          _authToken = token;
+        }
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _checkAuthBeforeRequest(String endpoint) async {
+    if (endpoint == ApiConfig.login || endpoint == ApiConfig.register) return;
+    if (!isAuthenticated) {
+      await ensureAuthenticated();
+    }
+  }
   /// Resolves an endpoint path against [ApiConfig.baseUrl].
   Uri _buildUri(String endpoint, [Map<String, dynamic>? queryParameters]) {
     final cleanBase = ApiConfig.baseUrl.endsWith('/')
@@ -82,6 +119,7 @@ class ApiClient {
     Map<String, dynamic>? queryParameters,
     Map<String, String>? headers,
   }) async {
+    await _checkAuthBeforeRequest(endpoint);
     final uri = _buildUri(endpoint, queryParameters);
     try {
       final response = await _httpClient
@@ -101,6 +139,7 @@ class ApiClient {
     Map<String, dynamic>? body,
     Map<String, String>? headers,
   }) async {
+    await _checkAuthBeforeRequest(endpoint);
     final uri = _buildUri(endpoint);
     try {
       final response = await _httpClient
@@ -124,6 +163,7 @@ class ApiClient {
     Map<String, dynamic>? body,
     Map<String, String>? headers,
   }) async {
+    await _checkAuthBeforeRequest(endpoint);
     final uri = _buildUri(endpoint);
     try {
       final response = await _httpClient
@@ -147,6 +187,7 @@ class ApiClient {
     Map<String, dynamic>? body,
     Map<String, String>? headers,
   }) async {
+    await _checkAuthBeforeRequest(endpoint);
     final uri = _buildUri(endpoint);
     try {
       final response = await _httpClient
@@ -170,6 +211,7 @@ class ApiClient {
     Map<String, dynamic>? body,
     Map<String, String>? headers,
   }) async {
+    await _checkAuthBeforeRequest(endpoint);
     final uri = _buildUri(endpoint);
     try {
       final response = await _httpClient
@@ -217,4 +259,3 @@ class ApiClient {
     );
   }
 }
-

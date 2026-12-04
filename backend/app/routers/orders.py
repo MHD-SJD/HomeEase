@@ -74,6 +74,67 @@ async def list_orders(
     skills_list = [s.strip() for s in skills.split(",") if s.strip()] if skills else []
 
     results = []
+
+    # 1. Fetch direct customer bookings
+    booking_records = await fetch_all(
+        """
+        SELECT b.id, b.service_title, b.category_name, b.scheduled_date, b.scheduled_time,
+               b.address_line, b.city, b.notes, b.amount, b.status, b.customer_name, b.customer_phone,
+               b.created_at, b.caregiver_name,
+               u.first_name AS cust_first, u.last_name AS cust_last, u.phone AS cust_phone
+        FROM bookings b
+        LEFT JOIN users u ON u.id = b.customer_id
+        ORDER BY b.created_at DESC
+        LIMIT 50
+        """
+    )
+    status_map = {
+        "Requested": "pending",
+        "pending": "pending",
+        "Confirmed": "accepted",
+        "accepted": "accepted",
+        "In Progress": "inProgress",
+        "inprogress": "inProgress",
+        "Completed": "completed",
+        "completed": "completed",
+        "Declined": "declined",
+        "Cancelled": "declined",
+    }
+    for b in booking_records:
+        cust_name = b["customer_name"] or f"{b['cust_first'] or ''} {b['cust_last'] or ''}".strip() or "Customer"
+        cust_phone = b["customer_phone"] or b["cust_phone"] or "+94 77 123 4567"
+        amt = float(b["amount"] or 3500.0)
+        st = status_map.get(b["status"], "pending")
+        if status_filter and st != status_filter.lower():
+            continue
+        results.append({
+            "id": str(b["id"]),
+            "_id": str(b["id"]),
+            "orderNumber": f"BK-{str(b['id'])[:6].upper()}",
+            "title": b["service_title"],
+            "description": b["notes"] or f"Direct service booking with {b['caregiver_name']}",
+            "category": b["category_name"] or "General",
+            "serviceType": b["category_name"] or b["service_title"] or "General",
+            "customerName": cust_name,
+            "clientName": cust_name,
+            "customerPhone": cust_phone,
+            "clientPhone": cust_phone,
+            "address": f"{b['address_line'] or ''}, {b['city'] or 'Colombo'}".strip(", "),
+            "clientAddress": f"{b['address_line'] or ''}, {b['city'] or 'Colombo'}".strip(", "),
+            "city": b["city"] or "Colombo",
+            "date": b["scheduled_date"].strftime("%Y-%m-%d") if b["scheduled_date"] else "Flexible",
+            "time": b["scheduled_time"] or "Flexible",
+            "status": st,
+            "amount": f"LKR {amt:,.2f}",
+            "quotationsCount": 1,
+            "isDirectBooking": True,
+            "requestType": "personal_request",
+            "isSkillMatched": True,
+            "matchedSkills": [b["category_name"] or "General"],
+            "createdAt": b["created_at"].strftime("%Y-%m-%d %I:%M %p") if b["created_at"] else "",
+        })
+
+    # 2. Add customer marketplace requests
     for r in records:
         customer_name = f"{r['customer_first']} {r['customer_last']}".strip()
         matched = _check_skill_match(r["category_name"], r["title"], r["description"], skills_list) if skills_list else []
@@ -99,15 +160,116 @@ async def list_orders(
             "city": r["city"] or "Colombo",
             "date": r["preferred_date"].strftime("%Y-%m-%d") if r["preferred_date"] else "Flexible",
             "time": r["preferred_start_time"] or "Flexible",
-            "status": r["status"],
+            "status": r["status"] if r["status"] in ("pending", "accepted", "completed", "declined") else "pending",
             "amount": "LKR 0.00",
             "quotationsCount": r["quotations_count"] or 0,
+            "isDirectBooking": False,
+            "requestType": "customer_post",
             "isSkillMatched": is_matched,
             "matchedSkills": matched,
             "createdAt": r["created_at"].strftime("%Y-%m-%d %I:%M %p") if r["created_at"] else "",
         })
 
     return results
+
+
+@router.post("/orders/{order_id}/accept")
+async def accept_order(
+    order_id: str,
+    payload: Optional[Dict[str, Any]] = None,
+):
+    """
+    Accepts an incoming booking request or service order.
+    """
+    # Check if direct booking
+    booking = await fetch_one(
+        """
+        UPDATE bookings
+        SET status = 'Confirmed', updated_at = CURRENT_TIMESTAMP
+        WHERE id::text = $1 OR request_id::text = $1
+        RETURNING id, customer_id, caregiver_name, service_title, scheduled_date
+        """,
+        order_id,
+    )
+    if booking:
+        if booking.get("customer_id"):
+            await execute(
+                """
+                INSERT INTO notifications (user_id, title, body, type, reference_id)
+                VALUES ($1, $2, $3, 'booking', $4)
+                """,
+                booking["customer_id"],
+                f"Booking Accepted - {booking['caregiver_name']}",
+                f"{booking['caregiver_name']} has accepted your booking request for {booking['scheduled_date']}.",
+                str(booking["id"]),
+            )
+        return {"success": True, "status": "accepted", "message": "Booking accepted successfully."}
+
+    # Check if service request
+    req = await fetch_one(
+        """
+        UPDATE service_requests
+        SET status = 'accepted', updated_at = CURRENT_TIMESTAMP
+        WHERE id::text = $1
+        RETURNING id, customer_id, title
+        """,
+        order_id,
+    )
+    if req:
+        return {"success": True, "status": "accepted", "message": "Service request accepted."}
+
+    raise HTTPException(status_code=404, detail="Order or booking not found.")
+
+
+@router.post("/orders/{order_id}/decline")
+async def decline_order(
+    order_id: str,
+    payload: Optional[Dict[str, Any]] = None,
+):
+    """
+    Declines an incoming booking request or service order.
+    Releases provider availability so other customers can book.
+    """
+    reason = (payload or {}).get("rejectionReason") or (payload or {}).get("reason") or "Declined by service provider"
+    booking = await fetch_one(
+        """
+        UPDATE bookings
+        SET status = 'Declined',
+            notes = COALESCE(notes, '') || ' [Declined: ' || $2 || ']',
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id::text = $1 OR request_id::text = $1
+        RETURNING id, customer_id, caregiver_name, service_title, scheduled_date
+        """,
+        order_id,
+        reason,
+    )
+    if booking:
+        if booking.get("customer_id"):
+            await execute(
+                """
+                INSERT INTO notifications (user_id, title, body, type, reference_id)
+                VALUES ($1, $2, $3, 'booking', $4)
+                """,
+                booking["customer_id"],
+                f"Booking Declined - {booking['caregiver_name']}",
+                f"{booking['caregiver_name']} was unable to accept your request: {reason}.",
+                str(booking["id"]),
+            )
+        return {"success": True, "status": "declined", "message": "Booking declined."}
+
+    req = await fetch_one(
+        """
+        UPDATE service_requests
+        SET status = 'declined', updated_at = CURRENT_TIMESTAMP
+        WHERE id::text = $1
+        RETURNING id
+        """,
+        order_id,
+    )
+    if req:
+        return {"success": True, "status": "declined", "message": "Service request declined."}
+
+    raise HTTPException(status_code=404, detail="Order or booking not found.")
 
 
 @router.get("/orders/matched")
@@ -336,27 +498,37 @@ async def get_provider_jobs(current_user: Dict[str, Any] = Depends(get_current_u
 @router.post("/orders/{order_id}/complete")
 async def complete_job(
     order_id: str,
-    current_user: Dict[str, Any] = Depends(get_current_user),
+    payload: Optional[Dict[str, Any]] = None,
 ):
     """
     Marks job as completed, moves payment to provider's pending payout balance,
-    and updates booking status.
+    updates booking status to 'Completed', and releases provider availability back to 'Free'.
     """
     booking = await fetch_one(
-        "SELECT id, provider_profile_id, amount FROM bookings WHERE id::text = $1 OR request_id::text = $1 LIMIT 1",
-        order_id
+        """
+        UPDATE bookings
+        SET status = 'Completed', updated_at = CURRENT_TIMESTAMP
+        WHERE id::text = $1 OR request_id::text = $1
+        RETURNING id, provider_profile_id, customer_id, caregiver_name, service_title, scheduled_date, amount
+        """,
+        order_id,
     )
     if not booking:
+        req = await fetch_one(
+            """
+            UPDATE service_requests
+            SET status = 'completed', updated_at = CURRENT_TIMESTAMP
+            WHERE id::text = $1
+            RETURNING id
+            """,
+            order_id,
+        )
+        if req:
+            return {"success": True, "amount": 0, "message": "Service request marked completed."}
         raise HTTPException(status_code=404, detail="Active booking not found for this order.")
 
     amount = float(booking["amount"] or 3500.0)
-    prov_id = str(booking["provider_profile_id"])
-
-    # Update booking status
-    await execute(
-        "UPDATE bookings SET status = 'Completed', updated_at = CURRENT_TIMESTAMP WHERE id = $1",
-        booking["id"]
-    )
+    prov_id = str(booking["provider_profile_id"]) if booking.get("provider_profile_id") else None
 
     # Credit provider's pending payout & lifetime gross earnings
     if prov_id:
@@ -376,6 +548,19 @@ async def complete_job(
             VALUES ($1, 'JOB_PAYMENT', $2, 'Job earnings credited for completed service', $3, 'Completed')
             """,
             prov_id, amount, str(booking["id"])
+        )
+
+    # Notify customer
+    if booking.get("customer_id"):
+        await execute(
+            """
+            INSERT INTO notifications (user_id, title, body, type, reference_id)
+            VALUES ($1, $2, $3, 'booking', $4)
+            """,
+            booking["customer_id"],
+            f"Job Completed - {booking['caregiver_name']}",
+            f"{booking['caregiver_name']} has completed your job '{booking['service_title']}' for {booking['scheduled_date']}.",
+            str(booking["id"])
         )
 
     return {
@@ -428,3 +613,154 @@ async def generate_warranty(
         "validUntil": valid_until.strftime("%Y-%m-%d"),
         "message": f"Digital warranty issued successfully! Claim Code: {claim_code}",
     }
+
+
+@router.patch("/orders/{order_id}")
+async def patch_order_status(
+    order_id: str,
+    payload: Dict[str, Any],
+):
+    """Updates booking or service request execution status (En Route, Arrived, In Progress, etc.) in PostgreSQL."""
+    raw_status = (payload.get("status") or "").strip().lower()
+    booking_status_map = {
+        "pending": "Requested",
+        "accepted": "Confirmed",
+        "inprogress": "In Progress",
+        "in_progress": "In Progress",
+        "completed": "Completed",
+        "declined": "Declined",
+    }
+    mapped_booking_status = booking_status_map.get(raw_status)
+    note_addition = ""
+    if payload.get("hasArrived"):
+        note_addition = " [Arrived at workplace]"
+    elif payload.get("isEnRoute"):
+        note_addition = " [Provider en route]"
+
+    booking = await fetch_one(
+        """
+        UPDATE bookings
+        SET
+            status = COALESCE($1, status),
+            notes = CASE WHEN $2 != '' THEN COALESCE(notes, '') || $2 ELSE notes END,
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id::text = $3 OR request_id::text = $3
+        RETURNING id, status
+        """,
+        mapped_booking_status,
+        note_addition,
+        order_id,
+    )
+    if booking:
+        return {"success": True, "id": str(booking["id"]), "status": booking["status"]}
+
+    req = await fetch_one(
+        """
+        UPDATE service_requests
+        SET status = COALESCE($1, status), updated_at = CURRENT_TIMESTAMP
+        WHERE id::text = $2
+        RETURNING id, status
+        """,
+        raw_status if raw_status else None,
+        order_id,
+    )
+    if req:
+        return {"success": True, "id": str(req["id"]), "status": req["status"]}
+
+    raise HTTPException(status_code=404, detail="Order not found.")
+
+
+@router.get("/provider/inquiries")
+async def get_provider_inquiries(current_user: Dict[str, Any] = Depends(get_current_user)):
+    """
+    Returns live customer quotation inquiries from PostgreSQL (service_requests + provider's quotations)
+    for the logged-in service provider.
+    """
+    user_id = str(current_user["id"])
+    email = current_user.get("email", "")
+    prov = await fetch_one(
+        "SELECT id, category, hourly_rate FROM provider_profiles WHERE user_id::text = $1 OR LOWER(email) = LOWER($2) LIMIT 1",
+        user_id,
+        email,
+    )
+    if not prov:
+        prov = await fetch_one("SELECT id, category, hourly_rate FROM provider_profiles LIMIT 1")
+
+    prov_id = str(prov["id"]) if prov else ""
+    default_rate = float(prov["hourly_rate"] or 3500.0) if prov else 3500.0
+
+    rows = await fetch_all(
+        """
+        SELECT
+            sr.id, sr.title, sr.description, sr.category_name, sr.who_need,
+            sr.preferred_date, sr.preferred_start_time, sr.address_line, sr.city,
+            sr.status, sr.created_at,
+            u.first_name AS cust_first, u.last_name AS cust_last, u.phone AS cust_phone
+        FROM service_requests sr
+        JOIN users u ON u.id = sr.customer_id
+        WHERE sr.status IN ('open', 'quoted', 'booked', 'accepted')
+        ORDER BY sr.created_at DESC
+        LIMIT 30
+        """
+    )
+
+    inquiries = []
+    for r in rows:
+        req_id = str(r["id"])
+        own_q = await fetch_one(
+            """
+            SELECT id, price, note, estimated_hours, status, created_at
+            FROM quotations
+            WHERE request_id = $1 AND provider_id::text = $2
+            ORDER BY created_at DESC
+            LIMIT 1
+            """,
+            r["id"],
+            prov_id,
+        )
+        inq_status = "pending"
+        quoted_amt = None
+        quote_obj = None
+        if own_q:
+            quoted_amt = float(own_q["price"] or 0.0)
+            q_st = (own_q["status"] or "pending").lower()
+            if q_st == "accepted":
+                inq_status = "accepted"
+            elif q_st in ("declined", "rejected"):
+                inq_status = "declined"
+            else:
+                inq_status = "quoted"
+            quote_obj = {
+                "postId": req_id,
+                "proposedPrice": quoted_amt,
+                "message": own_q["note"] or "",
+                "estimatedDuration": f"{float(own_q['estimated_hours'] or 2.0):g} hours",
+                "status": q_st,
+                "submittedAt": own_q["created_at"].isoformat() if own_q["created_at"] else None,
+            }
+
+        cust_name = f"{r['cust_first'] or ''} {r['cust_last'] or ''}".strip() or "Customer"
+        cat_label = r["category_name"] or r["who_need"] or "Home Service"
+        pref_date = r["preferred_date"].strftime("%Y-%m-%d") if r["preferred_date"] else ""
+
+        inquiries.append({
+            "id": req_id,
+            "postId": req_id,
+            "postTitle": r["title"],
+            "category": cat_label,
+            "customerName": cust_name,
+            "customerPhone": r["customer_phone"] if "customer_phone" in r else (r["cust_phone"] or "+94 77 000 0000"),
+            "customerAddress": f"{r['address_line'] or ''}, {r['city'] or 'Colombo'}".strip(", "),
+            "problemTitle": r["title"],
+            "description": r["description"] or r["title"],
+            "photos": [],
+            "preferredDate": f"{pref_date} • {r['preferred_start_time'] or 'Flexible'}".strip(" •"),
+            "estimatedBudget": f"LKR {default_rate:,.0f}",
+            "status": inq_status,
+            "quotedAmount": quoted_amt,
+            "quotation": quote_obj,
+            "createdAt": r["created_at"].isoformat() if r["created_at"] else None,
+        })
+
+    return inquiries
+

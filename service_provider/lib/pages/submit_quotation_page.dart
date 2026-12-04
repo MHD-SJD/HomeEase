@@ -240,7 +240,7 @@ class _SubmitQuotationPageState extends State<SubmitQuotationPage> {
                       controller: _materialsCostController,
                       keyboardType: const TextInputType.numberWithOptions(decimal: true),
                       decoration: InputDecoration(
-                        labelText: 'Materials (\$)',
+                        labelText: 'Materials (LKR)',
                         prefixText: 'LKR ',
                         filled: true,
                         fillColor: Colors.white,

@@ -119,7 +119,8 @@ async def init_schema():
         icon_name VARCHAR(50),
         color VARCHAR(50) DEFAULT '#2BAAAA',
         bg VARCHAR(50) DEFAULT '#E8F8F8',
-        created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+        created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
     );
 
     -- 4. Service Provider Profiles Table (Full KYC, Wallet & Details)
@@ -384,6 +385,9 @@ async def init_schema():
     ALTER TABLE bookings ADD COLUMN IF NOT EXISTS warranty_code VARCHAR(100);
 
     ALTER TABLE service_requests ADD COLUMN IF NOT EXISTS category_name VARCHAR(100);
+    ALTER TABLE service_requests ADD COLUMN IF NOT EXISTS is_custom_category BOOLEAN DEFAULT FALSE;
+    ALTER TABLE service_requests ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP;
+    ALTER TABLE quotations ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP;
     ALTER TABLE quotations ADD COLUMN IF NOT EXISTS provider_phone VARCHAR(50);
     ALTER TABLE quotations ADD COLUMN IF NOT EXISTS provider_category VARCHAR(100);
     ALTER TABLE quotations ADD COLUMN IF NOT EXISTS provider_avatar TEXT;
@@ -391,6 +395,9 @@ async def init_schema():
 
     ALTER TABLE user_profiles DROP COLUMN IF EXISTS age;
     ALTER TABLE user_profiles ADD COLUMN IF NOT EXISTS emergency_contacts JSONB DEFAULT '[]'::jsonb;
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS auth_provider VARCHAR(50) DEFAULT 'email';
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS social_id VARCHAR(255);
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_url TEXT;
 
     -- Performance Indexes
     CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);
@@ -476,6 +483,19 @@ async def seed_data():
             )
 
         # 4. Seed Verified Providers & Wallets (matching Admin Dashboard & Mobile App)
+        kasun_user = await conn.fetchrow("SELECT id FROM users WHERE email = $1", "kasun.plumb@gmail.com")
+        if not kasun_user:
+            prov_pwd_hash = hash_password("password123")
+            kasun_user = await conn.fetchrow(
+                """
+                INSERT INTO users (email, password_hash, first_name, last_name, phone, role)
+                VALUES ($1, $2, $3, $4, $5, 'service_provider')
+                RETURNING id
+                """,
+                "kasun.plumb@gmail.com", prov_pwd_hash, "Kasun", "Bandara", "+94 77 123 4567"
+            )
+        kasun_user_id = kasun_user["id"] if kasun_user else None
+
         prov_count = await conn.fetchval("SELECT COUNT(*) FROM provider_profiles")
         if prov_count == 0:
             sample_providers = [
@@ -659,3 +679,88 @@ async def seed_data():
             ON CONFLICT (id) DO NOTHING
             """
         )
+
+        # 9. Seed Warranties if empty
+        warranty_count = await conn.fetchval("SELECT COUNT(*) FROM warranties")
+        if warranty_count == 0:
+            sample_warranties = [
+                (
+                    "WAR-3011", "BK-9901", "Praveen Rathnayake", "Kasun Bandara",
+                    "Plumber", "High-Pressure Water Pump & Inlet Valve Overhaul",
+                    6, "Covers parts and labour for pipeline joint and valve replacement",
+                    "HE-WAR-882190", "Active"
+                ),
+                (
+                    "WAR-3012", "BK-9904", "Anoma Wickramasinghe", "Sunil Weerakkody",
+                    "AC Servicing", "Inverter AC Compressor & Gas Seal Servicing",
+                    12, "Covers refrigerant seal integrity and indoor coil servicing",
+                    "HE-WAR-882191", "Active"
+                ),
+                (
+                    "WAR-3013", "BK-9908", "Dr. Rohan Perera", "Ruwan Kumara",
+                    "Electrician", "Three-Phase Distribution Board & RCCB Upgrade",
+                    12, "Full workmanship warranty on main breaker panel wiring",
+                    "HE-WAR-882192", "Active"
+                ),
+            ]
+            for w in sample_warranties:
+                await conn.execute(
+                    """
+                    INSERT INTO warranties (
+                        id, booking_id, customer_name, provider_name, service_category,
+                        device_or_service, warranty_period_months, valid_until, terms, claim_code, status
+                    )
+                    VALUES ($1, $2, $3, $4, $5, $6, $7::int, CURRENT_DATE + make_interval(months => $7::int), $8, $9, $10)
+                    ON CONFLICT (id) DO NOTHING
+                    """,
+                    *w
+                )
+
+        # 10. Seed Complaints if empty
+        complaint_count = await conn.fetchval("SELECT COUNT(*) FROM complaints")
+        if complaint_count == 0:
+            sample_complaints = [
+                (
+                    "CMP-201", "Praveen Rathnayake", "Dinesh Perera", "BK-9812",
+                    "Slight misalignment noticed on pantry cupboard hinge after 2 days",
+                    "Pending", "Medium", ""
+                ),
+                (
+                    "CMP-202", "Anoma Wickramasinghe", "Ruwan Kumara", "BK-9755",
+                    "Provider arrived 25 minutes past scheduled morning slot due to rain",
+                    "Resolved", "Low", "Verified delay with customer and applied courtesy discount."
+                ),
+            ]
+            for c in sample_complaints:
+                await conn.execute(
+                    """
+                    INSERT INTO complaints (
+                        id, customer_name, provider_name, booking_id, issue, status, priority, resolution_notes
+                    )
+                    VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+                    ON CONFLICT (id) DO NOTHING
+                    """,
+                    *c
+                )
+
+        # 11. Seed Default Customer Emergency Contacts & Welcome Notification in DB if empty
+        cust_row = await conn.fetchrow("SELECT id FROM users WHERE email = 'customer@homeease.lk' LIMIT 1")
+        if cust_row:
+            await conn.execute(
+                """
+                UPDATE user_profiles
+                SET emergency_contacts = $1::jsonb
+                WHERE user_id = $2 AND (emergency_contacts IS NULL OR emergency_contacts = '[]'::jsonb)
+                """,
+                '[{"id":"EC-01","name":"Priyanthi Rathnayake","phone":"+94 77 449 1123","relationship":"Spouse"},{"id":"EC-02","name":"Nalaka Bandara","phone":"+94 71 889 4455","relationship":"Brother"}]',
+                cust_row["id"],
+            )
+            notif_count = await conn.fetchval("SELECT COUNT(*) FROM notifications WHERE user_id = $1", cust_row["id"])
+            if notif_count == 0:
+                await conn.execute(
+                    """
+                    INSERT INTO notifications (user_id, title, body, type)
+                    VALUES ($1, 'Welcome to HomeEase', 'Your account is connected to the live HomeEase database. Book verified providers or post a care need anytime.', 'system')
+                    """,
+                    cust_row["id"],
+                )

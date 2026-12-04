@@ -197,6 +197,107 @@ export const AdminApi = {
     return null;
   },
 
+  // Customer approval & management
+  async approveCustomer(customerId) {
+    try {
+      const res = await fetch(`${API_BASE}/customers/${customerId}/approve`, { method: 'POST' });
+      if (res.ok) return await res.json();
+    } catch (e) {
+      console.error('[AdminApi] Error approving customer:', e);
+    }
+    return null;
+  },
+
+  async rejectCustomer(customerId) {
+    try {
+      const res = await fetch(`${API_BASE}/customers/${customerId}/reject`, { method: 'POST' });
+      if (res.ok) return await res.json();
+    } catch (e) {
+      console.error('[AdminApi] Error rejecting customer:', e);
+    }
+    return null;
+  },
+
+  async toggleCustomerStatus(customerId) {
+    try {
+      const res = await fetch(`${API_BASE}/customers/${customerId}/toggle-status`, { method: 'POST' });
+      if (res.ok) return await res.json();
+    } catch (e) {
+      console.error('[AdminApi] Error toggling customer status:', e);
+    }
+    return null;
+  },
+
+  async updateCustomer(customerId, data) {
+    try {
+      const res = await fetch(`${API_BASE}/customers/${customerId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      });
+      if (res.ok) return await res.json();
+    } catch (e) {
+      console.error('[AdminApi] Error updating customer:', e);
+    }
+    return null;
+  },
+
+  // Provider rejection, suspension, reactivate & update
+  async rejectProvider(providerId) {
+    try {
+      const res = await fetch(`${API_BASE}/providers/${providerId}/reject`, { method: 'POST' });
+      if (res.ok) return await res.json();
+    } catch (e) {
+      console.error('[AdminApi] Error rejecting provider:', e);
+    }
+    return null;
+  },
+
+  async suspendProvider(providerId) {
+    try {
+      const res = await fetch(`${API_BASE}/providers/${providerId}/suspend`, { method: 'POST' });
+      if (res.ok) return await res.json();
+    } catch (e) {
+      console.error('[AdminApi] Error suspending provider:', e);
+    }
+    return null;
+  },
+
+  async reactivateProvider(providerId) {
+    try {
+      const res = await fetch(`${API_BASE}/providers/${providerId}/reactivate`, { method: 'POST' });
+      if (res.ok) return await res.json();
+    } catch (e) {
+      console.error('[AdminApi] Error reactivating provider:', e);
+    }
+    return null;
+  },
+
+  async updateProvider(providerId, data) {
+    try {
+      const res = await fetch(`${API_BASE}/providers/${providerId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      });
+      if (res.ok) return await res.json();
+    } catch (e) {
+      console.error('[AdminApi] Error updating provider:', e);
+    }
+    return null;
+  },
+
+  // Escrow Refund
+  async refundEscrow(bookingId) {
+    try {
+      const res = await fetch(`${API_BASE}/bookings/${bookingId}/refund-escrow`, { method: 'POST' });
+      if (res.ok) return await res.json();
+    } catch (e) {
+      console.error('[AdminApi] Error refunding escrow:', e);
+    }
+    return null;
+  },
+
   // 11. Platform Settings
   async getSettings() {
     try {
@@ -218,6 +319,55 @@ export const AdminApi = {
       if (res.ok) return await res.json();
     } catch (e) {
       console.error('[AdminApi] Error updating settings:', e);
+    }
+    return null;
+  },
+  // 12. Custom Category Requests (from customer "Other" option in Add Post)
+  async getCategoryRequests() {
+    try {
+      const res = await fetch(`${API_BASE}/category-requests`);
+      if (res.ok) return await res.json();
+    } catch (e) {
+      console.warn('[AdminApi] Error fetching category requests:', e);
+    }
+    return [];
+  },
+
+  async addServiceCategory(payload) {
+    try {
+      const res = await fetch(`${API_BASE}/categories/add`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      if (res.ok) return await res.json();
+    } catch (e) {
+      console.error('[AdminApi] Error adding service category:', e);
+    }
+    return null;
+  },
+
+  async approveCategoryRequest(requestId, payload = {}) {
+    try {
+      const res = await fetch(`${API_BASE}/category-requests/${requestId}/approve`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      if (res.ok) return await res.json();
+    } catch (e) {
+      console.error('[AdminApi] Error approving category request:', e);
+    }
+    return null;
+  },
+
+  // 13. Live Analytics & Aggregated Charts from PostgreSQL
+  async getAnalytics() {
+    try {
+      const res = await fetch(`${API_BASE}/analytics`);
+      if (res.ok) return await res.json();
+    } catch (e) {
+      console.warn('[AdminApi] Error fetching analytics:', e);
     }
     return null;
   },

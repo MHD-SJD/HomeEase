@@ -1,19 +1,20 @@
 import 'package:flutter/material.dart';
+
 import 'routers/app_routes.dart';
 import 'services/language_service.dart';
 import 'theme/app_colors.dart';
+import 'services/local_state_store.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await LocalStateStore.instance.initialize();
   runApp(const MyApp());
 }
 
 class MyApp extends StatelessWidget {
   final String initialRoute;
 
-  const MyApp({
-    super.key,
-    this.initialRoute = AppRoutes.initialRoute,
-  });
+  const MyApp({super.key, this.initialRoute = AppRoutes.initialRoute});
 
   @override
   Widget build(BuildContext context) {
@@ -25,6 +26,25 @@ class MyApp extends StatelessWidget {
         return MaterialApp(
           title: 'Service Provider Portal',
           debugShowCheckedModeBanner: false,
+          builder: (context, child) => ValueListenableBuilder<String?>(
+            valueListenable: LocalStateStore.instance.error,
+            builder: (_, error, _) => Column(
+              children: [
+                if (error != null)
+                  Material(
+                    color: Colors.orange.shade100,
+                    child: SafeArea(
+                      bottom: false,
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Text(error),
+                      ),
+                    ),
+                  ),
+                Expanded(child: child ?? const SizedBox()),
+              ],
+            ),
+          ),
           theme: ThemeData(
             useMaterial3: true,
             primaryColor: AppColors.primaryGreen,
@@ -38,7 +58,10 @@ class MyApp extends StatelessWidget {
             inputDecorationTheme: InputDecorationTheme(
               filled: true,
               fillColor: Colors.grey.shade50,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 16,
+              ),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
                 borderSide: BorderSide(color: Colors.grey.shade300),
@@ -53,7 +76,10 @@ class MyApp extends StatelessWidget {
               ),
               errorBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
-                borderSide: const BorderSide(color: Colors.redAccent, width: 1.5),
+                borderSide: const BorderSide(
+                  color: Colors.redAccent,
+                  width: 1.5,
+                ),
               ),
               focusedErrorBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),

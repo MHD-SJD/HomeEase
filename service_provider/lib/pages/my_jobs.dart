@@ -1,22 +1,13 @@
 import 'package:flutter/material.dart';
+
 import '../models/customer_order.dart';
 import '../theme/app_colors.dart';
 import 'job_details_page.dart';
 import 'warranty_generator_page.dart';
 
-enum DateRangePreset {
-  allTime,
-  today,
-  thisWeek,
-  thisMonth,
-  custom,
-}
+enum DateRangePreset { allTime, today, thisWeek, thisMonth, custom }
 
-enum JobStatusFilter {
-  all,
-  completed,
-  declined,
-}
+enum JobStatusFilter { all, completed, declined }
 
 enum JobSortOption {
   newest,
@@ -88,7 +79,9 @@ class _MyJobsPageState extends State<MyJobsPage> {
   List<CustomerOrder> get _filteredOrders {
     final now = DateTime.now();
     final todayStart = DateTime(now.year, now.month, now.day);
-    final weekStart = todayStart.subtract(Duration(days: todayStart.weekday - 1));
+    final weekStart = todayStart.subtract(
+      Duration(days: todayStart.weekday - 1),
+    );
     final monthStart = DateTime(now.year, now.month, 1);
 
     return _completedAndDeclinedOrders.where((order) {
@@ -145,7 +138,9 @@ class _MyJobsPageState extends State<MyJobsPage> {
         final matchesName = order.clientName.toLowerCase().contains(query);
         final matchesService = order.serviceType.toLowerCase().contains(query);
         final matchesId = order.id.toLowerCase().contains(query);
-        final matchesAddress = order.clientAddress.toLowerCase().contains(query);
+        final matchesAddress = order.clientAddress.toLowerCase().contains(
+          query,
+        );
         final matchesReason =
             order.rejectionReason?.toLowerCase().contains(query) ?? false;
 
@@ -159,24 +154,23 @@ class _MyJobsPageState extends State<MyJobsPage> {
       }
 
       return true;
-    }).toList()
-      ..sort((a, b) {
-        final dateA = a.completedAt ?? a.createdAt;
-        final dateB = b.completedAt ?? b.createdAt;
+    }).toList()..sort((a, b) {
+      final dateA = a.completedAt ?? a.createdAt;
+      final dateB = b.completedAt ?? b.createdAt;
 
-        switch (_sortOption) {
-          case JobSortOption.newest:
-            return dateB.compareTo(dateA);
-          case JobSortOption.oldest:
-            return dateA.compareTo(dateB);
-          case JobSortOption.highestAmount:
-            return b.numericAmount.compareTo(a.numericAmount);
-          case JobSortOption.lowestAmount:
-            return a.numericAmount.compareTo(b.numericAmount);
-          case JobSortOption.highestRating:
-            return (b.rating ?? 0.0).compareTo(a.rating ?? 0.0);
-        }
-      });
+      switch (_sortOption) {
+        case JobSortOption.newest:
+          return dateB.compareTo(dateA);
+        case JobSortOption.oldest:
+          return dateA.compareTo(dateB);
+        case JobSortOption.highestAmount:
+          return b.numericAmount.compareTo(a.numericAmount);
+        case JobSortOption.lowestAmount:
+          return a.numericAmount.compareTo(b.numericAmount);
+        case JobSortOption.highestRating:
+          return (b.rating ?? 0.0).compareTo(a.rating ?? 0.0);
+      }
+    });
   }
 
   // Quick statistics
@@ -207,11 +201,9 @@ class _MyJobsPageState extends State<MyJobsPage> {
     final firstDate = now.subtract(const Duration(days: 365));
     final lastDate = now.add(const Duration(days: 30));
 
-    final initialDateRange = _customDateRange ??
-        DateTimeRange(
-          start: now.subtract(const Duration(days: 7)),
-          end: now,
-        );
+    final initialDateRange =
+        _customDateRange ??
+        DateTimeRange(start: now.subtract(const Duration(days: 7)), end: now);
 
     final picked = await showDateRangePicker(
       context: context,
@@ -248,8 +240,18 @@ class _MyJobsPageState extends State<MyJobsPage> {
 
   String _formatDate(DateTime dt) {
     const months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
     ];
     final month = months[dt.month - 1];
     final day = dt.day.toString().padLeft(2, '0');
@@ -281,7 +283,12 @@ class _MyJobsPageState extends State<MyJobsPage> {
     final filteredList = _filteredOrders;
 
     final content = SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
+      padding: EdgeInsets.fromLTRB(
+        16,
+        12,
+        16,
+        12 + MediaQuery.paddingOf(context).bottom,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -401,7 +408,11 @@ class _MyJobsPageState extends State<MyJobsPage> {
             children: [
               const Row(
                 children: [
-                  Icon(Icons.history_toggle_off_rounded, color: AppColors.lightMint, size: 20),
+                  Icon(
+                    Icons.history_toggle_off_rounded,
+                    color: AppColors.lightMint,
+                    size: 20,
+                  ),
                   SizedBox(width: 8),
                   Text(
                     'Jobs History & Outcomes',
@@ -414,11 +425,16 @@ class _MyJobsPageState extends State<MyJobsPage> {
                 ],
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
                   color: AppColors.lightMint.withValues(alpha: 0.2),
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: AppColors.softSage.withValues(alpha: 0.4)),
+                  border: Border.all(
+                    color: AppColors.softSage.withValues(alpha: 0.4),
+                  ),
                 ),
                 child: Text(
                   'Success Rate: $_completionRate%',
@@ -441,7 +457,7 @@ class _MyJobsPageState extends State<MyJobsPage> {
                   iconColor: const Color(0xFF4ADE80),
                   count: '$_totalCompletedCount Jobs',
                   label: 'Completed',
-                  value: '\$${_totalEarnings.toStringAsFixed(2)}',
+                  value: 'LKR ${_totalEarnings.toStringAsFixed(2)}',
                   valueLabel: 'Total Earned',
                 ),
               ),
@@ -458,7 +474,7 @@ class _MyJobsPageState extends State<MyJobsPage> {
                   iconColor: const Color(0xFFF87171),
                   count: '$_totalDeclinedCount Jobs',
                   label: 'Rejected',
-                  value: '\$${_totalMissedEarnings.toStringAsFixed(2)}',
+                  value: 'LKR ${_totalMissedEarnings.toStringAsFixed(2)}',
                   valueLabel: 'Declined Value',
                 ),
               ),
@@ -537,7 +553,11 @@ class _MyJobsPageState extends State<MyJobsPage> {
               decoration: InputDecoration(
                 hintText: 'Search by client, service, ID...',
                 hintStyle: TextStyle(color: Colors.grey.shade400, fontSize: 13),
-                prefixIcon: Icon(Icons.search, color: Colors.grey.shade500, size: 20),
+                prefixIcon: Icon(
+                  Icons.search,
+                  color: Colors.grey.shade500,
+                  size: 20,
+                ),
                 suffixIcon: _searchQuery.isNotEmpty
                     ? IconButton(
                         icon: const Icon(Icons.close, size: 18),
@@ -571,7 +591,10 @@ class _MyJobsPageState extends State<MyJobsPage> {
           child: PopupMenuButton<JobSortOption>(
             initialValue: _sortOption,
             tooltip: 'Sort Options',
-            icon: const Icon(Icons.swap_vert_rounded, color: AppColors.deepEvergreen),
+            icon: const Icon(
+              Icons.swap_vert_rounded,
+              color: AppColors.deepEvergreen,
+            ),
             onSelected: (option) {
               setState(() {
                 _sortOption = option;
@@ -588,11 +611,11 @@ class _MyJobsPageState extends State<MyJobsPage> {
               ),
               const PopupMenuItem(
                 value: JobSortOption.highestAmount,
-                child: Text('Highest Amount (\$\$\$)'),
+                child: Text('Highest Amount (LKR ↑)'),
               ),
               const PopupMenuItem(
                 value: JobSortOption.lowestAmount,
-                child: Text('Lowest Amount (\$)'),
+                child: Text('Lowest Amount (LKR ↓)'),
               ),
               const PopupMenuItem(
                 value: JobSortOption.highestRating,
@@ -663,7 +686,7 @@ class _MyJobsPageState extends State<MyJobsPage> {
                       color: activeColor.withValues(alpha: 0.2),
                       blurRadius: 4,
                       offset: const Offset(0, 2),
-                    )
+                    ),
                   ]
                 : null,
           ),
@@ -681,7 +704,9 @@ class _MyJobsPageState extends State<MyJobsPage> {
               Text(
                 '($count)',
                 style: TextStyle(
-                  color: isSelected ? AppColors.lightMint : Colors.grey.shade500,
+                  color: isSelected
+                      ? AppColors.lightMint
+                      : Colors.grey.shade500,
                   fontSize: 11,
                   fontWeight: FontWeight.bold,
                 ),
@@ -699,7 +724,11 @@ class _MyJobsPageState extends State<MyJobsPage> {
       children: [
         Row(
           children: [
-            const Icon(Icons.date_range_rounded, size: 16, color: AppColors.richForest),
+            const Icon(
+              Icons.date_range_rounded,
+              size: 16,
+              color: AppColors.richForest,
+            ),
             const SizedBox(width: 6),
             const Text(
               'Date Filter:',
@@ -710,7 +739,8 @@ class _MyJobsPageState extends State<MyJobsPage> {
               ),
             ),
             const Spacer(),
-            if (_datePreset == DateRangePreset.custom && _customDateRange != null)
+            if (_datePreset == DateRangePreset.custom &&
+                _customDateRange != null)
               Text(
                 '${_formatDate(_customDateRange!.start)} - ${_formatDate(_customDateRange!.end)}',
                 style: const TextStyle(
@@ -818,7 +848,11 @@ class _MyJobsPageState extends State<MyJobsPage> {
       ),
       child: Row(
         children: [
-          const Icon(Icons.filter_list_rounded, size: 16, color: AppColors.primaryGreen),
+          const Icon(
+            Icons.filter_list_rounded,
+            size: 16,
+            color: AppColors.primaryGreen,
+          ),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
@@ -834,7 +868,11 @@ class _MyJobsPageState extends State<MyJobsPage> {
           ),
           InkWell(
             onTap: _resetAllFilters,
-            child: const Icon(Icons.close_rounded, size: 16, color: AppColors.darkForest),
+            child: const Icon(
+              Icons.close_rounded,
+              size: 16,
+              color: AppColors.darkForest,
+            ),
           ),
         ],
       ),
@@ -855,9 +893,11 @@ class _MyJobsPageState extends State<MyJobsPage> {
       parts.add('Date: This Week');
     } else if (_datePreset == DateRangePreset.thisMonth) {
       parts.add('Date: This Month');
-    } else if (_datePreset == DateRangePreset.custom && _customDateRange != null) {
+    } else if (_datePreset == DateRangePreset.custom &&
+        _customDateRange != null) {
       parts.add(
-          'Date: ${_formatDate(_customDateRange!.start)} to ${_formatDate(_customDateRange!.end)}');
+        'Date: ${_formatDate(_customDateRange!.start)} to ${_formatDate(_customDateRange!.end)}',
+      );
     }
 
     if (_searchQuery.isNotEmpty) {
@@ -903,7 +943,10 @@ class _MyJobsPageState extends State<MyJobsPage> {
                 Row(
                   children: [
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
                       decoration: BoxDecoration(
                         color: Colors.grey.shade100,
                         borderRadius: BorderRadius.circular(6),
@@ -925,7 +968,9 @@ class _MyJobsPageState extends State<MyJobsPage> {
                       style: TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.bold,
-                        color: isCompleted ? AppColors.primaryGreen : Colors.red.shade700,
+                        color: isCompleted
+                            ? AppColors.primaryGreen
+                            : Colors.red.shade700,
                       ),
                     ),
                   ],
@@ -945,9 +990,13 @@ class _MyJobsPageState extends State<MyJobsPage> {
                 Row(
                   children: [
                     Icon(
-                      isCompleted ? Icons.check_circle_outline : Icons.cancel_outlined,
+                      isCompleted
+                          ? Icons.check_circle_outline
+                          : Icons.cancel_outlined,
                       size: 13,
-                      color: isCompleted ? AppColors.primaryGreen : Colors.red.shade600,
+                      color: isCompleted
+                          ? AppColors.primaryGreen
+                          : Colors.red.shade600,
                     ),
                     const SizedBox(width: 4),
                     Text(
@@ -1009,7 +1058,10 @@ class _MyJobsPageState extends State<MyJobsPage> {
                     // Rating or Call Icon
                     if (isCompleted && order.rating != null) ...[
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
                         decoration: BoxDecoration(
                           color: Colors.amber.shade50,
                           borderRadius: BorderRadius.circular(12),
@@ -1018,7 +1070,11 @@ class _MyJobsPageState extends State<MyJobsPage> {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(Icons.star_rounded, size: 14, color: Colors.amber),
+                            const Icon(
+                              Icons.star_rounded,
+                              size: 14,
+                              color: Colors.amber,
+                            ),
                             const SizedBox(width: 3),
                             Text(
                               order.rating!.toStringAsFixed(1),
@@ -1049,7 +1105,11 @@ class _MyJobsPageState extends State<MyJobsPage> {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(Icons.info_outline, size: 14, color: Colors.red.shade700),
+                        Icon(
+                          Icons.info_outline,
+                          size: 14,
+                          color: Colors.red.shade700,
+                        ),
                         const SizedBox(width: 6),
                         Expanded(
                           child: Text(
@@ -1076,14 +1136,18 @@ class _MyJobsPageState extends State<MyJobsPage> {
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
-                        color: isCompleted ? AppColors.primaryGreen : Colors.red.shade700,
+                        color: isCompleted
+                            ? AppColors.primaryGreen
+                            : Colors.red.shade700,
                       ),
                     ),
                     const SizedBox(width: 4),
                     Icon(
                       Icons.arrow_forward_ios_rounded,
                       size: 11,
-                      color: isCompleted ? AppColors.primaryGreen : Colors.red.shade700,
+                      color: isCompleted
+                          ? AppColors.primaryGreen
+                          : Colors.red.shade700,
                     ),
                   ],
                 ),
@@ -1181,10 +1245,15 @@ class _MyJobsPageState extends State<MyJobsPage> {
               backgroundColor: AppColors.primaryGreen,
               foregroundColor: Colors.white,
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
             ),
             icon: const Icon(Icons.refresh_rounded, size: 16),
-            label: const Text('Reset All Filters', style: TextStyle(fontSize: 12)),
+            label: const Text(
+              'Reset All Filters',
+              style: TextStyle(fontSize: 12),
+            ),
           ),
         ],
       ),
@@ -1240,7 +1309,9 @@ class _MyJobsPageState extends State<MyJobsPage> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          isCompleted ? 'Job Receipt & Summary' : 'Declined Job Record',
+                          isCompleted
+                              ? 'Job Receipt & Summary'
+                              : 'Declined Job Record',
                           style: const TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.bold,
@@ -1318,12 +1389,19 @@ class _MyJobsPageState extends State<MyJobsPage> {
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Icon(Icons.location_on_outlined, size: 16, color: AppColors.primaryGreen),
+                          const Icon(
+                            Icons.location_on_outlined,
+                            size: 16,
+                            color: AppColors.primaryGreen,
+                          ),
                           const SizedBox(width: 6),
                           Expanded(
                             child: Text(
                               order.clientAddress,
-                              style: TextStyle(fontSize: 12, color: Colors.grey.shade800),
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Colors.grey.shade800,
+                              ),
                             ),
                           ),
                         ],
@@ -1352,12 +1430,19 @@ class _MyJobsPageState extends State<MyJobsPage> {
                     children: [
                       Text(
                         order.serviceType,
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 13,
+                        ),
                       ),
                       const SizedBox(height: 4),
                       Text(
                         order.description,
-                        style: TextStyle(fontSize: 12, color: Colors.grey.shade700, height: 1.3),
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Colors.grey.shade700,
+                          height: 1.3,
+                        ),
                       ),
                     ],
                   ),
@@ -1369,7 +1454,10 @@ class _MyJobsPageState extends State<MyJobsPage> {
                     const SizedBox(height: 14),
                     const Text(
                       'Provider Work Notes',
-                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                     const SizedBox(height: 6),
                     Container(
@@ -1378,11 +1466,17 @@ class _MyJobsPageState extends State<MyJobsPage> {
                       decoration: BoxDecoration(
                         color: AppColors.lightMint.withValues(alpha: 0.3),
                         borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: AppColors.softSage.withValues(alpha: 0.5)),
+                        border: Border.all(
+                          color: AppColors.softSage.withValues(alpha: 0.5),
+                        ),
                       ),
                       child: Text(
                         order.completionNotes!,
-                        style: const TextStyle(fontSize: 12, color: AppColors.darkForest, height: 1.3),
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: AppColors.darkForest,
+                          height: 1.3,
+                        ),
                       ),
                     ),
                   ],
@@ -1391,7 +1485,10 @@ class _MyJobsPageState extends State<MyJobsPage> {
                     const SizedBox(height: 14),
                     const Text(
                       'Customer Feedback & Rating',
-                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                     const SizedBox(height: 6),
                     Container(
@@ -1422,7 +1519,10 @@ class _MyJobsPageState extends State<MyJobsPage> {
                                 const SizedBox(width: 6),
                                 Text(
                                   '${order.rating} / 5.0',
-                                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 12,
+                                  ),
                                 ),
                               ],
                             ),
@@ -1486,12 +1586,20 @@ class _MyJobsPageState extends State<MyJobsPage> {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
-                            isCompleted ? 'Agreed Service Fee' : 'Estimated Value',
-                            style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+                            isCompleted
+                                ? 'Agreed Service Fee'
+                                : 'Estimated Value',
+                            style: TextStyle(
+                              color: Colors.grey.shade600,
+                              fontSize: 12,
+                            ),
                           ),
                           Text(
                             order.amount,
-                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 13,
+                            ),
                           ),
                         ],
                       ),
@@ -1501,11 +1609,18 @@ class _MyJobsPageState extends State<MyJobsPage> {
                         children: [
                           Text(
                             'Platform Commission',
-                            style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+                            style: TextStyle(
+                              color: Colors.grey.shade600,
+                              fontSize: 12,
+                            ),
                           ),
                           const Text(
-                            '\$0.00 (0% Promo)',
-                            style: TextStyle(fontWeight: FontWeight.w500, fontSize: 12, color: Colors.green),
+                            'LKR 0.00 (0% Promo)',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w500,
+                              fontSize: 12,
+                              color: Colors.green,
+                            ),
                           ),
                         ],
                       ),
@@ -1514,15 +1629,22 @@ class _MyJobsPageState extends State<MyJobsPage> {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
-                            isCompleted ? 'Net Payout Received' : 'Declined Total',
-                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                            isCompleted
+                                ? 'Net Payout Received'
+                                : 'Declined Total',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 14,
+                            ),
                           ),
                           Text(
                             order.amount,
                             style: TextStyle(
                               fontWeight: FontWeight.bold,
                               fontSize: 18,
-                              color: isCompleted ? AppColors.primaryGreen : Colors.red.shade700,
+                              color: isCompleted
+                                  ? AppColors.primaryGreen
+                                  : Colors.red.shade700,
                             ),
                           ),
                         ],
@@ -1540,9 +1662,13 @@ class _MyJobsPageState extends State<MyJobsPage> {
                         child: OutlinedButton.icon(
                           style: OutlinedButton.styleFrom(
                             foregroundColor: AppColors.primaryGreen,
-                            side: const BorderSide(color: AppColors.primaryGreen),
+                            side: const BorderSide(
+                              color: AppColors.primaryGreen,
+                            ),
                             padding: const EdgeInsets.symmetric(vertical: 12),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
                           ),
                           icon: const Icon(Icons.verified_rounded, size: 16),
                           label: const Text('Warranty'),
@@ -1551,7 +1677,8 @@ class _MyJobsPageState extends State<MyJobsPage> {
                             Navigator.push(
                               context,
                               MaterialPageRoute(
-                                builder: (_) => WarrantyGeneratorPage(order: order),
+                                builder: (_) =>
+                                    WarrantyGeneratorPage(order: order),
                               ),
                             );
                           },
@@ -1564,7 +1691,9 @@ class _MyJobsPageState extends State<MyJobsPage> {
                             foregroundColor: AppColors.deepEvergreen,
                             side: BorderSide(color: Colors.grey.shade400),
                             padding: const EdgeInsets.symmetric(vertical: 12),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
                           ),
                           icon: const Icon(Icons.history_rounded, size: 16),
                           label: const Text('Lifecycle'),
@@ -1587,7 +1716,9 @@ class _MyJobsPageState extends State<MyJobsPage> {
                           backgroundColor: AppColors.primaryGreen,
                           foregroundColor: Colors.white,
                           padding: const EdgeInsets.symmetric(vertical: 12),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
                         ),
                         onPressed: () => Navigator.pop(ctx),
                         child: const Text('Close'),

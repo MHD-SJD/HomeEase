@@ -16,7 +16,7 @@ import {
   Briefcase
 } from 'lucide-react';
 
-export default function ProviderModal({ provider, onClose, onVerify, onSuspend, onReactivate }) {
+export default function ProviderModal({ provider, onClose, onVerify, onSuspend, onReactivate, onReject }) {
   const [suspensionReason, setSuspensionReason] = useState('');
   const [showSuspendInput, setShowSuspendInput] = useState(false);
 
@@ -238,13 +238,27 @@ export default function ProviderModal({ provider, onClose, onVerify, onSuspend, 
 
           <div className="flex items-center space-x-2">
             {provider.verificationStatus === 'Pending Verification' && (
-              <button
-                onClick={handleVerify}
-                className="px-5 py-2 bg-gradient-to-r from-emerald-600 to-[#2D6A4F] hover:from-emerald-700 text-white rounded-xl text-xs font-bold shadow-md flex items-center gap-2 transition"
-              >
-                <CheckCircle className="w-4 h-4" />
-                <span>Verify & Activate Provider</span>
-              </button>
+              <>
+                <button
+                  onClick={() => {
+                    if (onReject) {
+                      onReject(provider.id);
+                      onClose();
+                    }
+                  }}
+                  className="px-4 py-2 border border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-xl text-xs font-bold flex items-center gap-1.5 transition"
+                >
+                  <XCircle className="w-4 h-4" />
+                  <span>Reject Application</span>
+                </button>
+                <button
+                  onClick={handleVerify}
+                  className="px-5 py-2 bg-gradient-to-r from-emerald-600 to-[#2D6A4F] hover:from-emerald-700 text-white rounded-xl text-xs font-bold shadow-md flex items-center gap-2 transition"
+                >
+                  <CheckCircle className="w-4 h-4" />
+                  <span>Verify & Activate Provider</span>
+                </button>
+              </>
             )}
 
             {provider.verificationStatus === 'Verified' && !showSuspendInput && (

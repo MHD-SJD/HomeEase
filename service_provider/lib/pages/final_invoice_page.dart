@@ -1,850 +1,519 @@
 import 'package:flutter/material.dart';
+
 import '../models/customer_order.dart';
 import '../models/warranty_and_quotation.dart';
 import '../services/order_service.dart';
+import '../services/api_config.dart';
 import '../theme/app_colors.dart';
-import '../routers/app_routes.dart';
 
 class FinalInvoicePage extends StatefulWidget {
   final CustomerOrder order;
-  final WarrantyModel warranty;
+  final WarrantyModel? warranty;
   final List<String> partsList;
   final List<String>? completedTasks;
   final String? completionNotes;
-
+  final int? elapsedWorkSeconds;
   const FinalInvoicePage({
     super.key,
     required this.order,
-    required this.warranty,
-    required this.partsList,
+    this.warranty,
+    this.partsList = const [],
     this.completedTasks,
     this.completionNotes,
+    this.elapsedWorkSeconds,
   });
-
   @override
   State<FinalInvoicePage> createState() => _FinalInvoicePageState();
 }
 
 class _FinalInvoicePageState extends State<FinalInvoicePage> {
-  final _formKey = GlobalKey<FormState>();
-
-  late TextEditingController _basePriceController;
-  final TextEditingController _extraCostController = TextEditingController(text: '0');
-  final TextEditingController _extraReasonController = TextEditingController();
-  final TextEditingController _newPartNameController = TextEditingController();
-  final TextEditingController _newPartPriceController = TextEditingController();
-  final TextEditingController _invoiceNotesController = TextEditingController();
-
-  bool _hasExtraCost = false;
-  String _selectedPaymentMethod = 'In-App Online Payment';
-  bool _isFinalizing = false;
-
-  late List<InvoiceItem> _invoiceParts;
+  final _form = GlobalKey<FormState>();
+  final _extra = TextEditingController(text: '0');
+  final _reason = TextEditingController();
+  final _notes = TextEditingController();
+  final _terms = TextEditingController();
+  final List<InvoiceItem> _parts = [];
+  int _months = 3;
+  bool _busy = false;
+  InvoiceModel? get _sent => OrderService().getInvoice(widget.order.id);
+  bool get _locked => _sent != null;
+  double get _labour => double.tryParse(_extra.text) ?? 0;
+  double get _partsTotal => _parts.fold(0, (sum, p) => sum + p.total);
+  double get _total =>
+      _sent?.grandTotal ?? widget.order.numericAmount + _labour + _partsTotal;
+  String money(double n) => 'LKR ${n.toStringAsFixed(2)}';
 
   @override
   void initState() {
     super.initState();
-    // Base estimated price from customer order
-    final base = widget.order.numericAmount > 0
-        ? widget.order.numericAmount.toStringAsFixed(2)
-        : '95.00';
-    _basePriceController = TextEditingController(text: base);
-
-    // Initialize invoice parts from warranty parts list
-    _invoiceParts = widget.partsList.map((part) {
-      double defaultPrice = 20.0;
-      final pLower = part.toLowerCase();
-      if (pLower.contains('compressor') || pLower.contains('motor')) {
-        defaultPrice = 45.0;
-      } else if (pLower.contains('valve') || pLower.contains('breaker') || pLower.contains('cartridge')) {
-        defaultPrice = 25.0;
-      } else if (pLower.contains('seal') || pLower.contains('washer') || pLower.contains('ring')) {
-        defaultPrice = 12.0;
-      }
-      return InvoiceItem(name: part, price: defaultPrice, quantity: 1);
-    }).toList();
-
-    _invoiceNotesController.text =
-        'Thank you for trusting our service. All service labor and replaced components are guaranteed under Digital Warranty #${widget.warranty.id} for ${widget.warranty.durationLabel}.';
-  }
-
-  @override
-  void dispose() {
-    _basePriceController.dispose();
-    _extraCostController.dispose();
-    _extraReasonController.dispose();
-    _newPartNameController.dispose();
-    _newPartPriceController.dispose();
-    _invoiceNotesController.dispose();
-    super.dispose();
-  }
-
-  double get _baseCost => double.tryParse(_basePriceController.text) ?? 0.0;
-  double get _extraCost => _hasExtraCost ? (double.tryParse(_extraCostController.text) ?? 0.0) : 0.0;
-  double get _partsTotal => _invoiceParts.fold(0.0, (sum, item) => sum + item.total);
-  double get _grandTotal => _baseCost + _extraCost + _partsTotal;
-
-  void _addNewPart() {
-    final name = _newPartNameController.text.trim();
-    final price = double.tryParse(_newPartPriceController.text.trim()) ?? 0.0;
-
-    if (name.isNotEmpty && price > 0) {
-      setState(() {
-        _invoiceParts.add(InvoiceItem(name: name, price: price, quantity: 1));
-        _newPartNameController.clear();
-        _newPartPriceController.clear();
-      });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Added "$name" (\$${price.toStringAsFixed(2)}) to invoice'),
-          backgroundColor: AppColors.primaryGreen,
-          duration: const Duration(milliseconds: 1200),
+    final draft = OrderService().invoiceDraft(widget.order.id);
+    final sent = _sent;
+    _months =
+        widget.order.agreedWarrantyMonths ??
+        widget.warranty?.warrantyDurationMonths ??
+        3;
+    _extra.text = '${sent?.additionalLaborCost ?? draft?['extra'] ?? 0}';
+    _reason.text =
+        sent?.additionalCostReason ?? draft?['reason']?.toString() ?? '';
+    _notes.text =
+        sent?.notes ??
+        draft?['notes']?.toString() ??
+        widget.completionNotes ??
+        widget.order.completionNotes ??
+        '';
+    final warranty =
+        widget.warranty ?? OrderService().getWarranty(widget.order.id);
+    _terms.text = warranty?.terms ?? draft?['terms']?.toString() ?? 'Covers the completed workmanship and listed replaced parts, subject to the terms agreed with the customer.';
+    _months =
+        warranty?.warrantyDurationMonths ??
+        (draft?['months'] as int?) ??
+        _months;
+    if (sent != null) {
+      _parts.addAll(sent.partsItems);
+    } else if (draft?['parts'] is List) {
+      _parts.addAll(
+        (draft!['parts'] as List).map(
+          (p) => InvoiceItem.fromJson(Map<String, dynamic>.from(p as Map)),
         ),
       );
     }
   }
 
-  void _removePart(int index) {
-    setState(() {
-      _invoiceParts.removeAt(index);
+  void _changed() {
+    if (_locked) return;
+    setState(() {});
+    OrderService().saveInvoiceDraft(widget.order.id, {
+      'extra': _extra.text,
+      'reason': _reason.text,
+      'notes': _notes.text,
+      'terms': _terms.text,
+      'months': _months,
+      'parts': _parts.map((p) => p.toJson()).toList(),
     });
   }
 
-  Future<void> _handleCompleteAndIssueInvoice() async {
-    if (!_formKey.currentState!.validate()) return;
+  @override
+  void dispose() {
+    _extra.dispose();
+    _reason.dispose();
+    _notes.dispose();
+    _terms.dispose();
+    super.dispose();
+  }
 
-    setState(() => _isFinalizing = true);
-
-    final now = DateTime.now();
-    final invoiceNumber = 'INV-${widget.order.id.replaceAll('#', '')}-${now.millisecondsSinceEpoch.toString().substring(7)}';
-
-    final invoice = InvoiceModel(
-      invoiceNumber: invoiceNumber,
-      orderId: widget.order.id,
-      clientName: widget.order.clientName,
-      serviceType: widget.order.serviceType,
-      baseEstimatePrice: _baseCost,
-      additionalLaborCost: _extraCost,
-      additionalCostReason: _extraReasonController.text.trim(),
-      partsItems: List.from(_invoiceParts),
-      warrantyId: widget.warranty.id,
-      warrantyDuration: widget.warranty.durationLabel,
-      paymentMethod: _selectedPaymentMethod,
-      notes: _invoiceNotesController.text.trim(),
-    );
-
-    // Save invoice & update order amount to grand total
-    await OrderService().saveInvoice(invoice);
-
-    // Complete order in OrderService
-    await OrderService().completeJob(
-      widget.order,
-      completionNotes: widget.completionNotes ?? 'Job completed with final invoice $invoiceNumber.',
-    );
-
-    if (!mounted) return;
-    setState(() => _isFinalizing = false);
-
-    // Show Invoice Receipt Success Dialog
-    showDialog(
+  Future<void> _addPart() async {
+    final name = TextEditingController();
+    final price = TextEditingController();
+    final quantity = TextEditingController(text: '1');
+    final form = GlobalKey<FormState>();
+    final result = await showDialog<InvoiceItem>(
       context: context,
-      barrierDismissible: false,
       builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        title: Row(
-          children: const [
-            Icon(Icons.receipt_long_rounded, color: AppColors.primaryGreen, size: 28),
-            SizedBox(width: 8),
-            Text('Invoice Generated!'),
-          ],
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF0FDF4),
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: const Color(0xFFBBF7D0)),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        invoice.invoiceNumber,
-                        style: const TextStyle(fontWeight: FontWeight.bold, color: AppColors.deepEvergreen),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: AppColors.primaryGreen,
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: const Text('ISSUED', style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
-                      ),
-                    ],
-                  ),
-                  const Divider(height: 16),
-                  Text('Client: ${invoice.clientName}'),
-                  Text('Base Service: \$${_baseCost.toStringAsFixed(2)}'),
-                  if (_extraCost > 0)
-                    Text('Extra Charges: +\$${_extraCost.toStringAsFixed(2)} (${invoice.additionalCostReason})', style: const TextStyle(color: Colors.orange)),
-                  if (_partsTotal > 0)
-                    Text('Hardware Parts: +\$${_partsTotal.toStringAsFixed(2)} (${_invoiceParts.length} items)'),
-                  const SizedBox(height: 6),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text('Total Bill:', style: TextStyle(fontWeight: FontWeight.bold)),
-                      Text(
-                        '\$${_grandTotal.toStringAsFixed(2)}',
-                        style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18, color: AppColors.primaryGreen),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
-            Row(
+        title: const Text('Add materials / spare part'),
+        content: SingleChildScrollView(
+          child: Form(
+            key: form,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.verified_rounded, size: 16, color: Color(0xFF10B981)),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    'Digital Warranty #${widget.warranty.id} is active (${widget.warranty.durationLabel}).',
-                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.deepEvergreen),
+                TextFormField(
+                  controller: name,
+                  decoration: const InputDecoration(
+                    labelText: 'Part / material name',
                   ),
+                  validator: (v) =>
+                      v == null || v.trim().isEmpty ? 'Enter a name' : null,
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: price,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  decoration: const InputDecoration(
+                    labelText: 'Unit price (LKR)',
+                  ),
+                  validator: (v) {
+                    final p = double.tryParse(v ?? '');
+                    return p == null || !p.isFinite || p <= 0
+                        ? 'Enter a price greater than zero'
+                        : null;
+                  },
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: quantity,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(labelText: 'Quantity'),
+                  validator: (v) => (int.tryParse(v ?? '') ?? 0) <= 0
+                      ? 'Enter a whole quantity greater than zero'
+                      : null,
                 ),
               ],
             ),
-          ],
+          ),
         ),
         actions: [
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primaryGreen,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-            ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
             onPressed: () {
-              Navigator.pop(ctx); // Close dialog
-              Navigator.pushNamedAndRemoveUntil(context, AppRoutes.home, (route) => false);
+              if (form.currentState!.validate()) {
+                Navigator.pop(
+                  ctx,
+                  InvoiceItem(
+                    name: name.text.trim(),
+                    price: double.parse(price.text),
+                    quantity: int.parse(quantity.text),
+                  ),
+                );
+              }
             },
-            child: const Text('Finish Order'),
+            child: const Text('Add'),
           ),
         ],
       ),
     );
+    if (result != null && mounted) {
+      _parts.add(result);
+      _changed();
+    }
+    // The route transition may still be reading its controllers this frame.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      name.dispose();
+      price.dispose();
+      quantity.dispose();
+    });
   }
+
+  Future<void> _send() async {
+    if (_busy || _locked || !_form.currentState!.validate()) return;
+    setState(() => _busy = true);
+    final now = DateTime.now();
+    final warranty = WarrantyModel.create(
+      orderId: widget.order.id,
+      clientName: widget.order.clientName,
+      serviceType: widget.order.serviceType,
+      warrantyDurationMonths: _months,
+      partsReplaced: {
+        ...widget.partsList,
+        ..._parts.map((p) => p.name),
+      }.toList(),
+      coveredTasks: widget.completedTasks ?? const [],
+      terms: _terms.text.trim(),
+      issuedDate: now,
+    );
+    final invoice = InvoiceModel(
+      invoiceNumber: 'INV-${now.microsecondsSinceEpoch}',
+      orderId: widget.order.id,
+      clientName: widget.order.clientName,
+      serviceType: widget.order.serviceType,
+      baseEstimatePrice: widget.order.numericAmount,
+      additionalLaborCost: _labour,
+      additionalCostReason: _reason.text.trim(),
+      partsItems: List.of(_parts),
+      warrantyId: warranty.id,
+      warrantyDuration: warranty.durationLabel,
+      notes: _notes.text.trim(),
+      paymentMethod: 'Customer chooses',
+      isPaid: false,
+    );
+    final saved = await OrderService().saveInvoice(invoice);
+    if (saved) await OrderService().saveWarranty(warranty);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (!saved) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            OrderService().errorMessage ?? 'Could not save the invoice.',
+          ),
+        ),
+      );
+    }
+  }
+
+  Future<void> _testPayment() async {
+    final method = await showModalBottomSheet<String>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Simulate customer payment',
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+              ),
+              const Text(
+                'Testing only. This records a local payment result; no real payment is processed.',
+              ),
+              const SizedBox(height: 12),
+              ...['Cash', 'Online', 'Card Pay'].map(
+                (m) => ListTile(
+                  title: Text(m),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.pop(ctx, m),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (method == null || !mounted) return;
+    final saved = await OrderService().recordCustomerPayment(
+      widget.order,
+      paymentMethod: method,
+    );
+    if (mounted) {
+      setState(() {});
+      if (!saved) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Payment cannot be recorded for this invoice.'),
+          ),
+        );
+      }
+    }
+  }
+
+  Widget _summaryRow(String label, String value, {bool bold = false}) =>
+      Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Row(
+          children: [
+            Expanded(child: Text(label)),
+            const SizedBox(width: 12),
+            Flexible(
+              child: Text(
+                value,
+                style: TextStyle(
+                  fontWeight: bold ? FontWeight.bold : FontWeight.normal,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {
+    final sent = _sent;
+    final paid = sent?.isPaid == true;
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAF9),
-      appBar: AppBar(
-        title: const Text('Final Job Invoice & Billing'),
-        backgroundColor: AppColors.primaryGreen,
-        foregroundColor: Colors.white,
-        elevation: 0,
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16.0),
+      backgroundColor: const Color(0xFFF2F7F5),
+      appBar: AppBar(title: const Text('Invoice & Warranty')),
+      body: SafeArea(
         child: Form(
-          key: _formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          key: _form,
+          child: ListView(
+            padding: const EdgeInsets.all(18),
             children: [
-              // Client & Order Header Card
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: Colors.grey.shade200),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              widget.order.clientName,
-                              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.darkForest),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(widget.order.serviceType, style: TextStyle(fontSize: 12, color: Colors.grey.shade700)),
-                          ],
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: AppColors.lightMint,
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Text(
-                            'Order #${widget.order.id}',
-                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: AppColors.deepEvergreen),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const Divider(height: 20),
-                    Row(
-                      children: [
-                        const Icon(Icons.verified_outlined, size: 16, color: AppColors.primaryGreen),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: Text(
-                            'Linked Warranty: ${widget.warranty.id} • ${widget.warranty.durationLabel}',
-                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.deepEvergreen),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
+              Text(
+                paid
+                    ? 'Paid • ${sent!.paymentMethod}'
+                    : sent != null
+                    ? 'Invoice sent • Awaiting payment'
+                    : 'Work completed • Prepare invoice',
+                style: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.darkForest,
                 ),
               ),
-              const SizedBox(height: 16),
-
-              // 1. Base Estimated Price
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: Colors.grey.shade200),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: const [
-                        Text(
-                          '1. Base Service / Estimate Price',
-                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.darkForest),
-                        ),
-                        Text('Original Quote', style: TextStyle(fontSize: 11, color: Colors.grey)),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    TextFormField(
-                      controller: _basePriceController,
-                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                      decoration: InputDecoration(
-                        prefixIcon: const Icon(Icons.attach_money_rounded, color: AppColors.primaryGreen),
-                        filled: true,
-                        fillColor: const Color(0xFFF9FAFB),
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
-                          borderSide: BorderSide(color: Colors.grey.shade300),
+              const SizedBox(height: 8),
+              Text(
+                '${widget.order.clientName} • ${widget.order.jobTitle ?? widget.order.serviceType}',
+              ),
+              if (sent != null) Text(sent.invoiceNumber),
+              const SizedBox(height: 18),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    children: [
+                      _summaryRow(
+                        'Agreed amount',
+                        money(
+                          sent?.baseEstimatePrice ?? widget.order.numericAmount,
                         ),
                       ),
-                      validator: (val) => val == null || double.tryParse(val) == null ? 'Enter valid base amount' : null,
-                      onChanged: (_) => setState(() {}),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Standard labor and diagnostics as scheduled in initial booking.',
-                      style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              // 2. Additional Charges Above Estimate (Wedipura Ganayanna nam)
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: _hasExtraCost ? Colors.orange.shade300 : Colors.grey.shade200,
+                      _summaryRow(
+                        'Additional labour',
+                        money(sent?.additionalLaborCost ?? _labour),
+                      ),
+                      _summaryRow(
+                        'Materials / spare parts',
+                        money(sent?.partsTotal ?? _partsTotal),
+                      ),
+                      const Divider(),
+                      _summaryRow('Total', money(_total), bold: true),
+                    ],
                   ),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Row(
-                          children: const [
-                            Icon(Icons.add_shopping_cart_rounded, size: 18, color: Colors.orange),
-                            SizedBox(width: 8),
-                            Text(
-                              '2. Additional Charges (Above Estimate)',
-                              style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.darkForest),
-                            ),
-                          ],
-                        ),
-                        Switch(
-                          value: _hasExtraCost,
-                          activeThumbColor: Colors.orange,
-                          onChanged: (val) {
-                            setState(() {
-                              _hasExtraCost = val;
-                              if (val && _extraCostController.text == '0') {
-                                _extraCostController.text = '25.00';
-                                _extraReasonController.text = 'Unforeseen labor and extra installation time';
-                              }
-                            });
+              ),
+              const SizedBox(height: 18),
+              if (!_locked) ...[
+                const Text(
+                  'Additional labour',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 8),
+                TextFormField(
+                  key: const ValueKey('invoice-extra'),
+                  controller: _extra,
+                  onChanged: (_) => _changed(),
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  decoration: const InputDecoration(
+                    labelText: 'Extra labour charge (LKR)',
+                    helperText: 'Keep 0 when no additional labour is charged.',
+                  ),
+                  validator: (v) {
+                    final n = double.tryParse(v ?? '');
+                    return n == null || !n.isFinite || n < 0
+                        ? 'Enter zero or a positive amount'
+                        : null;
+                  },
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  key: const ValueKey('invoice-extra-reason'),
+                  controller: _reason,
+                  onChanged: (_) => _changed(),
+                  maxLines: 2,
+                  decoration: const InputDecoration(
+                    labelText: 'Reason for extra labour',
+                  ),
+                  validator: (v) =>
+                      _labour > 0 && (v == null || v.trim().isEmpty)
+                      ? 'Explain the additional charge'
+                      : null,
+                ),
+                const SizedBox(height: 18),
+              ] else if (sent!.additionalCostReason.isNotEmpty)
+                Text('Additional labour: ${sent.additionalCostReason}'),
+              const Text(
+                'Materials / spare parts',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              ),
+              ..._parts.asMap().entries.map(
+                (e) => ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(e.value.name),
+                  subtitle: Text(
+                    '${e.value.quantity} × ${money(e.value.price)}',
+                  ),
+                  trailing: _locked
+                      ? Text(money(e.value.total))
+                      : IconButton(
+                          tooltip: 'Remove material',
+                          icon: const Icon(Icons.delete_outline),
+                          onPressed: () {
+                            _parts.removeAt(e.key);
+                            _changed();
                           },
                         ),
-                      ],
-                    ),
-                    Text(
-                      'Turn on if actual work exceeded original quote due to complications or extra labor.',
-                      style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
-                    ),
-                    if (_hasExtraCost) ...[
-                      const SizedBox(height: 12),
-                      // Quick Chips for Extra Reasons
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 6,
-                        children: [
-                          {'label': 'Difficult Access (+ \$20)', 'amount': '20.00', 'reason': 'Difficult physical access & wall clearance'},
-                          {'label': 'Emergency / Urgent (+ \$35)', 'amount': '35.00', 'reason': 'Emergency call-out & urgent completion fee'},
-                          {'label': 'Extra 1hr Labor (+ \$25)', 'amount': '25.00', 'reason': '1 hour additional troubleshooting & repair work'},
-                          {'label': 'Pipe Re-routing (+ \$30)', 'amount': '30.00', 'reason': 'Obstacle clearance and pipe rerouting'},
-                        ].map((chip) {
-                          return ActionChip(
-                            avatar: const Icon(Icons.bolt, size: 14, color: Colors.orange),
-                            backgroundColor: Colors.orange.shade50,
-                            label: Text(
-                              chip['label']!,
-                              style: TextStyle(fontSize: 11, color: Colors.orange.shade900, fontWeight: FontWeight.w600),
-                            ),
-                            onPressed: () {
-                              setState(() {
-                                _extraCostController.text = chip['amount']!;
-                                _extraReasonController.text = chip['reason']!;
-                              });
-                            },
-                          );
-                        }).toList(),
-                      ),
-                      const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          Expanded(
-                            flex: 2,
-                            child: TextFormField(
-                              controller: _extraCostController,
-                              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                              decoration: InputDecoration(
-                                prefixIcon: const Icon(Icons.attach_money_rounded, color: Colors.orange),
-                                labelText: 'Extra Amount (\$)',
-                                filled: true,
-                                fillColor: const Color(0xFFF9FAFB),
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(10),
-                                  borderSide: BorderSide(color: Colors.grey.shade300),
-                                ),
-                              ),
-                              onChanged: (_) => setState(() {}),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            flex: 3,
-                            child: TextFormField(
-                              controller: _extraReasonController,
-                              decoration: InputDecoration(
-                                labelText: 'Reason for Extra Charge',
-                                hintText: 'e.g. Extra 1 hr troubleshooting',
-                                filled: true,
-                                fillColor: const Color(0xFFF9FAFB),
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(10),
-                                  borderSide: BorderSide(color: Colors.grey.shade300),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ],
                 ),
               ),
-              const SizedBox(height: 16),
-
-              // 3. Replaced Hardware / Materials Parts with individual itemized prices
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: Colors.grey.shade200),
+              if (_parts.isEmpty) const Text('No additional material charges.'),
+              if (!_locked)
+                OutlinedButton.icon(
+                  onPressed: _addPart,
+                  icon: const Icon(Icons.add),
+                  label: const Text('Add material / spare part'),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Row(
-                          children: const [
-                            Icon(Icons.precision_manufacturing_rounded, size: 18, color: AppColors.primaryGreen),
-                            SizedBox(width: 8),
-                            Text(
-                              '3. Hardware Parts & Materials Pricing',
-                              style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.darkForest),
-                            ),
-                          ],
+              const SizedBox(height: 18),
+              const Text(
+                'Warranty',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 8),
+              if (_locked)
+                Text(sent!.warrantyDuration)
+              else
+                DropdownButtonFormField<int>(
+                  initialValue: _months,
+                  decoration: const InputDecoration(
+                    labelText: 'Warranty duration',
+                  ),
+                  items: ({0, 1, 3, 6, 12, 24, _months}.toList()..sort())
+                      .map(
+                        (m) => DropdownMenuItem(
+                          value: m,
+                          child: Text(m == 0 ? 'No warranty' : '$m months'),
                         ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                          decoration: BoxDecoration(
-                            color: AppColors.lightMint,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Text(
-                            'Parts Total: \$${_partsTotal.toStringAsFixed(2)}',
-                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.deepEvergreen),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      'Enter prices for all replaced hardware components and parts installed:',
-                      style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
-                    ),
-                    const SizedBox(height: 12),
-
-                    // List of Parts
-                    if (_invoiceParts.isNotEmpty)
-                      Column(
-                        children: List.generate(_invoiceParts.length, (index) {
-                          final item = _invoiceParts[index];
-                          return Container(
-                            margin: const EdgeInsets.only(bottom: 8),
-                            padding: const EdgeInsets.all(10),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFF9FAFB),
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: Colors.grey.shade300),
-                            ),
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  flex: 3,
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        item.name,
-                                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                      const SizedBox(height: 2),
-                                      Text(
-                                        'Qty: ${item.quantity} × \$${item.price.toStringAsFixed(2)}',
-                                        style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                // Price Input
-                                SizedBox(
-                                  width: 80,
-                                  height: 38,
-                                  child: TextFormField(
-                                    initialValue: item.price.toStringAsFixed(2),
-                                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-                                    decoration: InputDecoration(
-                                      prefixText: '\$ ',
-                                      contentPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-                                      filled: true,
-                                      fillColor: Colors.white,
-                                      border: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(8),
-                                        borderSide: BorderSide(color: Colors.grey.shade300),
-                                      ),
-                                    ),
-                                    onChanged: (val) {
-                                      final newPrice = double.tryParse(val) ?? 0.0;
-                                      setState(() {
-                                        item.price = newPrice;
-                                      });
-                                    },
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                // Subtotal
-                                SizedBox(
-                                  width: 60,
-                                  child: Text(
-                                    '\$${item.total.toStringAsFixed(2)}',
-                                    style: const TextStyle(fontWeight: FontWeight.bold, color: AppColors.primaryGreen, fontSize: 13),
-                                    textAlign: TextAlign.right,
-                                  ),
-                                ),
-                                IconButton(
-                                  icon: const Icon(Icons.delete_outline, color: Colors.redAccent, size: 18),
-                                  onPressed: () => _removePart(index),
-                                ),
-                              ],
-                            ),
-                          );
-                        }),
                       )
-                    else
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 8.0),
-                        child: Text(
-                          'No hardware parts added. Use the input below to add replaced parts.',
-                          style: TextStyle(fontSize: 12, color: Colors.grey.shade500),
-                        ),
-                      ),
-
-                    // Add new part row
-                    const Divider(height: 16),
-                    Row(
-                      children: [
-                        Expanded(
-                          flex: 3,
-                          child: TextField(
-                            controller: _newPartNameController,
-                            decoration: InputDecoration(
-                              hintText: 'New Part Name (e.g., Capacitor)',
-                              hintStyle: TextStyle(color: Colors.grey.shade400, fontSize: 12),
-                              contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                              filled: true,
-                              fillColor: const Color(0xFFF9FAFB),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(8),
-                                borderSide: BorderSide(color: Colors.grey.shade300),
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          flex: 2,
-                          child: TextField(
-                            controller: _newPartPriceController,
-                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                            decoration: InputDecoration(
-                              prefixText: '\$ ',
-                              hintText: 'Price',
-                              hintStyle: TextStyle(color: Colors.grey.shade400, fontSize: 12),
-                              contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-                              filled: true,
-                              fillColor: const Color(0xFFF9FAFB),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(8),
-                                borderSide: BorderSide(color: Colors.grey.shade300),
-                              ),
-                            ),
-                            onSubmitted: (_) => _addNewPart(),
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        ElevatedButton(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.primaryGreen,
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                          ),
-                          onPressed: _addNewPart,
-                          child: const Text('+ Add', style: TextStyle(fontSize: 12)),
-                        ),
-                      ],
-                    ),
-                  ],
+                      .toList(),
+                  onChanged: (m) {
+                    _months = m!;
+                    _changed();
+                  },
                 ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _terms,
+                readOnly: _locked,
+                maxLines: 3,
+                onChanged: (_) => _changed(),
+                decoration: const InputDecoration(
+                  labelText: 'Coverage and warranty terms',
+                ),
+                validator: (v) => _months > 0 && (v == null || v.trim().isEmpty)
+                    ? 'Enter warranty terms'
+                    : null,
               ),
-              const SizedBox(height: 16),
-
-              // Grand Total & Cost Breakdown Summary Card
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(18),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [AppColors.deepEvergreen, AppColors.primaryGreen],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  borderRadius: BorderRadius.circular(16),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.primaryGreen.withValues(alpha: 0.25),
-                      blurRadius: 10,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Text(
-                          'FINAL INVOICE SUMMARY',
-                          style: TextStyle(
-                            color: Colors.white70,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 11,
-                            letterSpacing: 0.8,
-                          ),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.2),
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                          child: const Text('TOTAL PAYABLE', style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
-                        ),
-                      ],
-                    ),
-                    const Divider(color: Colors.white24, height: 20),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Text('Base Service Estimate:', style: TextStyle(color: Colors.white70, fontSize: 13)),
-                        Text('\$${_baseCost.toStringAsFixed(2)}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-                      ],
-                    ),
-                    if (_hasExtraCost && _extraCost > 0) ...[
-                      const SizedBox(height: 6),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text('Extra Work / Charges:', style: TextStyle(color: Colors.orange.shade200, fontSize: 13)),
-                          Text('+\$${_extraCost.toStringAsFixed(2)}', style: TextStyle(color: Colors.orange.shade200, fontWeight: FontWeight.bold)),
-                        ],
-                      ),
-                    ],
-                    if (_partsTotal > 0) ...[
-                      const SizedBox(height: 6),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text('Hardware / Parts (${_invoiceParts.length}):', style: const TextStyle(color: Colors.white70, fontSize: 13)),
-                          Text('+\$${_partsTotal.toStringAsFixed(2)}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-                        ],
-                      ),
-                    ],
-                    const Divider(color: Colors.white38, height: 22),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Text(
-                          'Grand Total Amount:',
-                          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16),
-                        ),
-                        Text(
-                          '\$${_grandTotal.toStringAsFixed(2)}',
-                          style: const TextStyle(
-                            color: Color(0xFF4ADE80),
-                            fontWeight: FontWeight.w900,
-                            fontSize: 26,
-                            letterSpacing: 0.5,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              // Payment Method Choice
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: Colors.grey.shade200),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Payment Method',
-                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.darkForest),
-                    ),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 8,
-                      children: [
-                        'Cash Payment',
-                        'In-App Online Payment',
-                        'Bank Transfer',
-                      ].map((method) {
-                        final isSel = _selectedPaymentMethod == method;
-                        return ChoiceChip(
-                          label: Text(method),
-                          selected: isSel,
-                          onSelected: (val) {
-                            if (val) setState(() => _selectedPaymentMethod = method);
-                          },
-                          selectedColor: AppColors.lightMint,
-                          backgroundColor: const Color(0xFFF9FAFB),
-                          labelStyle: TextStyle(
-                            fontSize: 11,
-                            fontWeight: isSel ? FontWeight.bold : FontWeight.normal,
-                            color: isSel ? AppColors.deepEvergreen : Colors.black87,
-                          ),
-                        );
-                      }).toList(),
-                    ),
-                  ],
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _notes,
+                readOnly: _locked,
+                maxLines: 3,
+                onChanged: (_) => _changed(),
+                decoration: const InputDecoration(
+                  labelText: 'Service / invoice notes',
                 ),
               ),
               const SizedBox(height: 24),
-
-              // Action Button to Issue Invoice & Settle
-              SizedBox(
-                width: double.infinity,
-                height: 52,
-                child: ElevatedButton.icon(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF16A34A),
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  ),
-                  icon: _isFinalizing
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
-                        )
-                      : const Icon(Icons.check_circle_rounded),
+              if (!_locked)
+                FilledButton.icon(
+                  key: const ValueKey('send-invoice'),
+                  onPressed:
+                      _busy || widget.order.status != OrderStatus.completed
+                      ? null
+                      : _send,
+                  icon: const Icon(Icons.send_outlined),
                   label: Text(
-                    '✓ Issue Final Invoice (\$${_grandTotal.toStringAsFixed(2)}) & Finish Job',
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                    _busy
+                        ? 'Saving…'
+                        : 'Send invoice & warranty${ApiConfig.frontendDemoMode ? ' (test)' : ''}',
                   ),
-                  onPressed: _isFinalizing ? null : _handleCompleteAndIssueInvoice,
                 ),
-              ),
-              const SizedBox(height: 30),
+              if (widget.order.status != OrderStatus.completed)
+                const Text('Complete the work before sending an invoice.'),
+              if (_locked && !paid && ApiConfig.frontendDemoMode)
+                OutlinedButton.icon(
+                  onPressed: _testPayment,
+                  icon: const Icon(Icons.science_outlined),
+                  label: const Text('Test: customer payment'),
+                ),
+              if (paid)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 12),
+                  child: Text(
+                    'Payment recorded. This job is complete.',
+                    style: TextStyle(
+                      color: AppColors.primaryGreen,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              const SizedBox(height: 28),
             ],
           ),
         ),
@@ -852,4 +521,3 @@ class _FinalInvoicePageState extends State<FinalInvoicePage> {
     );
   }
 }
-

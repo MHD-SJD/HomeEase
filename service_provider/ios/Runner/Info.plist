@@ -43,10 +43,16 @@
 					<string>$(PRODUCT_MODULE_NAME).SceneDelegate</string>
 					<key>UISceneStoryboardFile</key>
 					<string>Main</string>
-				</dict>
+				<key>NSCameraUsageDescription</key><string>Take service photos before, during and after work.</string>
+<key>NSPhotoLibraryUsageDescription</key><string>Select photos for service posts and job evidence.</string>
+</dict>
 			</array>
-		</dict>
-	</dict>
+		<key>NSCameraUsageDescription</key><string>Take service photos before, during and after work.</string>
+<key>NSPhotoLibraryUsageDescription</key><string>Select photos for service posts and job evidence.</string>
+</dict>
+	<key>NSCameraUsageDescription</key><string>Take service photos before, during and after work.</string>
+<key>NSPhotoLibraryUsageDescription</key><string>Select photos for service posts and job evidence.</string>
+</dict>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
 	<key>UILaunchStoryboardName</key>
@@ -66,5 +72,7 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+<key>NSCameraUsageDescription</key><string>Take service photos before, during and after work.</string>
+<key>NSPhotoLibraryUsageDescription</key><string>Select photos for service posts and job evidence.</string>
 </dict>
 </plist>

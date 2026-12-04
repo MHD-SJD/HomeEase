@@ -2,6 +2,9 @@ import 'package:flutter/foundation.dart';
 import 'api_client.dart';
 import 'api_config.dart';
 import 'kyc_service.dart';
+import 'order_service.dart';
+import 'service_post_service.dart';
+import 'wallet_service.dart';
 
 /// Authentication Service handling Provider Login, Registration, and Session Token via REST API.
 class AuthService extends ChangeNotifier {
@@ -43,6 +46,7 @@ class AuthService extends ChangeNotifier {
       if (response is Map<String, dynamic>) {
         final token = (response['token'] ??
                 response['accessToken'] ??
+                response['access_token'] ??
                 response['data']?['token'])
             ?.toString();
         if (token != null && token.isNotEmpty) {
@@ -64,10 +68,23 @@ class AuthService extends ChangeNotifier {
         }
       }
 
+      await Future.wait([
+        KycService().fetchKycProfile(),
+        WalletService.instance.fetchWallet(),
+        OrderService().fetchOrders(),
+        ServicePostService().fetchInquiries(),
+      ]).catchError((_) => <Object?>[]);
+
       _isLoading = false;
       notifyListeners();
       return true;
     } catch (e) {
+      if (e is ApiException && e.statusCode == 403) {
+        _errorMessage = e.message;
+        _isLoading = false;
+        notifyListeners();
+        return false;
+      }
       if (ApiConfig.enableMockFallback) {
         // Fallback during frontend development when backend server is offline
         await Future.delayed(const Duration(milliseconds: 700));
@@ -110,6 +127,7 @@ class AuthService extends ChangeNotifier {
       if (response is Map<String, dynamic>) {
         final token = (response['token'] ??
                 response['accessToken'] ??
+                response['access_token'] ??
                 response['data']?['token'])
             ?.toString();
         if (token != null && token.isNotEmpty) {
@@ -135,6 +153,12 @@ class AuthService extends ChangeNotifier {
       notifyListeners();
       return true;
     } catch (e) {
+      if (e is ApiException && e.statusCode == 403) {
+        _errorMessage = e.message;
+        _isLoading = false;
+        notifyListeners();
+        return false;
+      }
       if (ApiConfig.enableMockFallback) {
         await Future.delayed(const Duration(milliseconds: 700));
         _apiClient.setAuthToken('mock-jwt-token-${DateTime.now().millisecondsSinceEpoch}');
@@ -195,6 +219,12 @@ class AuthService extends ChangeNotifier {
       notifyListeners();
       return true;
     } catch (e) {
+      if (e is ApiException && e.statusCode == 403) {
+        _errorMessage = e.message;
+        _isLoading = false;
+        notifyListeners();
+        return false;
+      }
       if (ApiConfig.enableMockFallback) {
         await Future.delayed(const Duration(milliseconds: 700));
         _isLoading = false;
@@ -209,6 +239,31 @@ class AuthService extends ChangeNotifier {
   }
 
   /// Sign out and clear session token via `POST /api/auth/logout`
+  /// Sets provider session directly from OAuth 2.0 authentication result
+  void setSessionFromOAuth({
+    required String token,
+    required String email,
+    required String fullName,
+    String? phone,
+    String? providerId,
+  }) {
+    if (token.isNotEmpty) {
+      _apiClient.setAuthToken(token);
+    }
+    _providerId = providerId ?? 'PROV-${DateTime.now().millisecondsSinceEpoch}';
+    final kyc = KycService();
+    kyc.updatePersonal(
+      kyc.data.personal.copyWith(
+        fullName: fullName.trim(),
+        email: email.trim(),
+        contactNumber: phone,
+      ),
+    );
+    _isLoading = false;
+    _errorMessage = null;
+    notifyListeners();
+  }
+
   Future<void> logout() async {
     try {
       if (_apiClient.isAuthenticated) {

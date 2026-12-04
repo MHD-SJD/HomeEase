@@ -1,0 +1,1075 @@
+code = '''import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import '../services/api_client.dart';
+import 'caregiver_detail_page.dart';
+import 'peoples_page.dart';
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  QuickBookingPage — Filter & Book Service Providers with Live Date Availability
+// ─────────────────────────────────────────────────────────────────────────────
+
+const _kBg          = Color(0xFFF4F7FB);
+const _kCard        = Colors.white;
+const _kPrimary     = Color(0xFF1A3C5E);
+const _kThemeGreen  = Color(0xFF1B4D3E);
+const _kHeaderGreen = Color(0xFF2D6A4F);
+const _kGreenActive = Color(0xFF2E7D45);
+const _kBusyAmber   = Color(0xFFE65100);
+const _kText        = Color(0xFF1A3C5E);
+const _kSubtext     = Color(0xFF8FA3B1);
+const _kBorder      = Color(0xFFE2E8F0);
+const _kGold        = Color(0xFFE09000);
+
+class QuickBookingPage extends StatefulWidget {
+  const QuickBookingPage({super.key});
+
+  @override
+  State<QuickBookingPage> createState() => _QuickBookingPageState();
+}
+
+class _QuickBookingPageState extends State<QuickBookingPage> {
+  String _selectedCategory = 'All';
+  String _selectedLocation = 'All';
+  String _searchQuery = '';
+  DateTime _selectedDate = DateTime.now();
+  bool _onlyFree = false;
+  bool _isLoading = false;
+
+  List<CaregiverPerson> _liveProviders = [];
+
+  final List<String> _categories = [
+    'All',
+    'Plumber',
+    'Carpenter',
+    'Electrician',
+    'Home Nurse',
+    'Elderly Care',
+    'Baby Care',
+    'House Cleaner',
+    'Painter',
+    'Gardener',
+    'General Handyman',
+    'Other',
+  ];
+
+  final List<String> _locations = [
+    'All',
+    'Colombo',
+    'Colombo 03',
+    'Colombo 05',
+    'Colombo 07',
+    'Gampaha',
+    'Kandy',
+    'Kurunegala',
+    'Negombo',
+    'Battaramulla',
+    'Nugegoda',
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchProviders();
+  }
+
+  String get _formattedDateParam {
+    final y = _selectedDate.year.toString();
+    final m = _selectedDate.month.toString().padLeft(2, '0');
+    final d = _selectedDate.day.toString().padLeft(2, '0');
+    return '$y-$m-$d';
+  }
+
+  String get _displayDate {
+    const months = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+    ];
+    final now = DateTime.now();
+    if (_selectedDate.year == now.year &&
+        _selectedDate.month == now.month &&
+        _selectedDate.day == now.day) {
+      return 'Today (${months[_selectedDate.month - 1]} ${_selectedDate.day})';
+    }
+    final tomorrow = now.add(const Duration(days: 1));
+    if (_selectedDate.year == tomorrow.year &&
+        _selectedDate.month == tomorrow.month &&
+        _selectedDate.day == tomorrow.day) {
+      return 'Tomorrow (${months[_selectedDate.month - 1]} ${_selectedDate.day})';
+    }
+    return '${months[_selectedDate.month - 1]} ${_selectedDate.day}, ${_selectedDate.year}';
+  }
+
+  Future<void> _fetchProviders() async {
+    setState(() => _isLoading = true);
+    try {
+      final queryParams = <String, String>{
+        'date': _formattedDateParam,
+      };
+      if (_selectedCategory != 'All') queryParams['category'] = _selectedCategory;
+      if (_selectedLocation != 'All') queryParams['city'] = _selectedLocation;
+      if (_searchQuery.isNotEmpty) queryParams['search'] = _searchQuery;
+
+      final res = await ApiClient.instance.get(
+        '/profiles/providers',
+        queryParameters: queryParams,
+        authenticated: false,
+      );
+
+      if (res.isSuccess && res.data is List) {
+        final list = res.data as List;
+        final List<CaregiverPerson> parsed = [];
+        for (var item in list) {
+          if (item is Map) {
+            final firstName = item['first_name']?.toString() ?? '';
+            final lastName = item['last_name']?.toString() ?? '';
+            final name = '$firstName $lastName'.trim();
+            final headline = item['headline']?.toString() ?? 'Home Specialist';
+            final city = item['city']?.toString() ?? 'Colombo';
+            final rating = (item['rating'] as num?)?.toDouble() ?? 5.0;
+            final reviewCount = (item['review_count'] as num?)?.toInt() ?? 0;
+            final yearsExp = (item['years_of_experience'] as num?)?.toInt() ?? 0;
+            final rate = (item['hourly_rate'] as num?)?.toDouble() ?? 3500.0;
+            final profileId = item['profile_id']?.toString();
+            final isBusy = item['is_busy'] == true;
+            final busyReason = item['busy_reason']?.toString();
+            final availStatus = item['availability_status']?.toString() ?? (isBusy ? 'Busy' : 'Free');
+
+            parsed.add(
+              CaregiverPerson(
+                profileId: profileId,
+                name: name,
+                role: headline,
+                category: item['category']?.toString() ?? 'General Care',
+                rating: rating,
+                reviewsCount: reviewCount,
+                experience: '$yearsExp+ yrs exp',
+                location: city,
+                rate: 'LKR ${rate.toStringAsFixed(0)}/session',
+                isAvailable: !isBusy,
+                tags: const ['Verified', 'Top Rated'],
+                avatarIcon: _categoryIcon(item['category']?.toString() ?? headline),
+                avatarGradient: _avatarGradient(name),
+                isBusy: isBusy,
+                busyReason: busyReason,
+                availabilityStatus: availStatus,
+              ),
+            );
+          }
+        }
+        if (mounted) {
+          setState(() {
+            _liveProviders = parsed;
+            _isLoading = false;
+          });
+        }
+        return;
+      }
+    } catch (_) {}
+
+    // Fallback if backend offline
+    if (mounted) {
+      setState(() => _isLoading = false);
+    }
+  }
+
+  IconData _categoryIcon(String category) {
+    final lower = category.toLowerCase();
+    if (lower.contains('plumb')) return Icons.plumbing_rounded;
+    if (lower.contains('carpent')) return Icons.carpenter_rounded;
+    if (lower.contains('electr')) return Icons.electrical_services_rounded;
+    if (lower.contains('nurse')) return Icons.medical_services_rounded;
+    if (lower.contains('elder')) return Icons.elderly_rounded;
+    if (lower.contains('baby')) return Icons.child_care_rounded;
+    if (lower.contains('clean')) return Icons.cleaning_services_rounded;
+    if (lower.contains('paint')) return Icons.format_paint_rounded;
+    if (lower.contains('garden')) return Icons.yard_rounded;
+    return Icons.handyman_rounded;
+  }
+
+  List<Color> _avatarGradient(String name) {
+    final code = name.codeUnits.fold(0, (a, b) => a + b);
+    final palettes = [
+      [const Color(0xFF00838F), const Color(0xFF004D40)],
+      [const Color(0xFFE09000), const Color(0xFFB26B00)],
+      [const Color(0xFFE53935), const Color(0xFFB71C1C)],
+      [const Color(0xFF2E7D45), const Color(0xFF1B4D27)],
+      [const Color(0xFF6C63FF), const Color(0xFF3D35CC)],
+      [const Color(0xFF8E24AA), const Color(0xFF4A148C)],
+    ];
+    return palettes[code % palettes.length];
+  }
+
+  List<CaregiverPerson> get _filteredProviders {
+    final source = _liveProviders.isNotEmpty ? _liveProviders : kCaregiversList;
+    return source.where((p) {
+      final matchesCategory = _selectedCategory == 'All' ||
+          p.category.toLowerCase().contains(_selectedCategory.toLowerCase());
+
+      final matchesLocation = _selectedLocation == 'All' ||
+          p.location.toLowerCase().contains(_selectedLocation.toLowerCase());
+
+      final matchesSearch = _searchQuery.isEmpty ||
+          p.name.toLowerCase().contains(_searchQuery.toLowerCase()) ||
+          p.role.toLowerCase().contains(_searchQuery.toLowerCase()) ||
+          p.tags.any((t) => t.toLowerCase().contains(_searchQuery.toLowerCase()));
+
+      final matchesFreeOnly = !_onlyFree || !p.isBusy;
+
+      return matchesCategory && matchesLocation && matchesSearch && matchesFreeOnly;
+    }).toList();
+  }
+
+  Future<void> _pickDate() async {
+    HapticFeedback.lightImpact();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _selectedDate,
+      firstDate: DateTime.now().subtract(const Duration(days: 1)),
+      lastDate: DateTime.now().add(const Duration(days: 90)),
+      builder: (context, child) {
+        return Theme(
+          data: Theme.of(context).copyWith(
+            colorScheme: const ColorScheme.light(
+              primary: _kHeaderGreen,
+              onPrimary: Colors.white,
+              onSurface: _kText,
+            ),
+          ),
+          child: child!,
+        );
+      },
+    );
+    if (picked != null && picked != _selectedDate) {
+      setState(() => _selectedDate = picked);
+      _fetchProviders();
+    }
+  }
+
+  void _resetFilters() {
+    HapticFeedback.lightImpact();
+    setState(() {
+      _selectedCategory = 'All';
+      _selectedLocation = 'All';
+      _searchQuery = '';
+      _selectedDate = DateTime.now();
+      _onlyFree = false;
+    });
+    _fetchProviders();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final providers = _filteredProviders;
+    final bool hasActiveFilters = _selectedCategory != 'All' ||
+        _selectedLocation != 'All' ||
+        _searchQuery.isNotEmpty ||
+        _onlyFree;
+
+    return Scaffold(
+      backgroundColor: _kBg,
+      body: CustomScrollView(
+        slivers: [
+          // ── 1. Top Header ──────────────────────────────────────────
+          SliverToBoxAdapter(
+            child: Container(
+              padding: EdgeInsets.fromLTRB(
+                16,
+                MediaQuery.of(context).padding.top + 12,
+                20,
+                24,
+              ),
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [_kThemeGreen, _kHeaderGreen],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black12,
+                    blurRadius: 16,
+                    offset: Offset(0, 6),
+                  ),
+                ],
+              ),
+              child: Row(
+                children: [
+                  IconButton(
+                    icon: const Icon(Icons.arrow_back_ios_new_rounded,
+                        color: Colors.white, size: 20),
+                    onPressed: () => Navigator.pop(context),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: const [
+                        Text(
+                          'Quick Booking',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 22,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -0.3,
+                          ),
+                        ),
+                        SizedBox(height: 2),
+                        Text(
+                          'Check Live Availability & Book Directly',
+                          style: TextStyle(
+                            color: Colors.white70,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.refresh_rounded, color: Colors.white),
+                    onPressed: _fetchProviders,
+                    tooltip: 'Refresh Providers',
+                  ),
+                ],
+              ),
+            ),
+          ),
+
+          // ── 2. Filter Bar Card ─────────────────────────────────────
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 18, 20, 12),
+              child: Container(
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(
+                  color: _kCard,
+                  borderRadius: BorderRadius.circular(24),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.04),
+                      blurRadius: 14,
+                      offset: const Offset(0, 5),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Row(
+                          children: const [
+                            Icon(Icons.tune_rounded, color: _kHeaderGreen, size: 20),
+                            SizedBox(width: 8),
+                            Text(
+                              'Availability & Filters',
+                              style: TextStyle(
+                                color: _kText,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
+                        if (hasActiveFilters)
+                          GestureDetector(
+                            onTap: _resetFilters,
+                            child: const Text(
+                              'Reset Filters',
+                              style: TextStyle(
+                                color: Color(0xFFE53935),
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+
+                    // Date Selection Banner
+                    GestureDetector(
+                      onTap: _pickDate,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFEAF5EF),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: _kHeaderGreen.withValues(alpha: 0.3)),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.calendar_month_rounded, color: _kHeaderGreen, size: 20),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text(
+                                    'Selected Service Date',
+                                    style: TextStyle(
+                                      color: _kHeaderGreen,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    _displayDate,
+                                    style: const TextStyle(
+                                      color: _kText,
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                              decoration: BoxDecoration(
+                                color: _kHeaderGreen,
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: const Text(
+                                'Change Date',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(height: 14),
+
+                    // Filter Dropdowns Row: Location & Category
+                    Row(
+                      children: [
+                        // Location Filter Dropdown
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'Location',
+                                style: TextStyle(
+                                  color: _kSubtext,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              _buildDropdownContainer(
+                                icon: Icons.location_on_outlined,
+                                child: DropdownButtonHideUnderline(
+                                  child: DropdownButton<String>(
+                                    value: _selectedLocation,
+                                    isExpanded: true,
+                                    icon: const Icon(Icons.keyboard_arrow_down_rounded,
+                                        size: 18, color: _kHeaderGreen),
+                                    style: const TextStyle(
+                                      color: _kText,
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                    items: _locations.map((loc) {
+                                      return DropdownMenuItem(
+                                        value: loc,
+                                        child: Text(
+                                          loc == 'All' ? 'All Locations' : loc,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      );
+                                    }).toList(),
+                                    onChanged: (val) {
+                                      if (val != null) {
+                                        setState(() => _selectedLocation = val);
+                                        _fetchProviders();
+                                      }
+                                    },
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+
+                        // Category Filter Dropdown
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'Category',
+                                style: TextStyle(
+                                  color: _kSubtext,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              _buildDropdownContainer(
+                                icon: Icons.cleaning_services_outlined,
+                                child: DropdownButtonHideUnderline(
+                                  child: DropdownButton<String>(
+                                    value: _selectedCategory,
+                                    isExpanded: true,
+                                    icon: const Icon(Icons.keyboard_arrow_down_rounded,
+                                        size: 18, color: _kHeaderGreen),
+                                    style: const TextStyle(
+                                      color: _kText,
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                    items: _categories.map((cat) {
+                                      return DropdownMenuItem(
+                                        value: cat,
+                                        child: Text(
+                                          cat == 'All' ? 'All Services' : cat,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      );
+                                    }).toList(),
+                                    onChanged: (val) {
+                                      if (val != null) {
+                                        setState(() => _selectedCategory = val);
+                                        _fetchProviders();
+                                      }
+                                    },
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+
+                    const SizedBox(height: 14),
+
+                    // Search input box
+                    Container(
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: _kBg,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: TextField(
+                        onChanged: (val) {
+                          setState(() => _searchQuery = val.trim());
+                        },
+                        onSubmitted: (_) => _fetchProviders(),
+                        style: const TextStyle(color: _kText, fontSize: 13),
+                        decoration: InputDecoration(
+                          hintText: 'Search provider by name, skill, or trade...',
+                          hintStyle: const TextStyle(color: _kSubtext, fontSize: 12),
+                          prefixIcon: const Icon(Icons.search_rounded,
+                              size: 18, color: _kSubtext),
+                          suffixIcon: _searchQuery.isNotEmpty
+                              ? GestureDetector(
+                                  onTap: () {
+                                    setState(() => _searchQuery = '');
+                                    _fetchProviders();
+                                  },
+                                  child: const Icon(Icons.close_rounded,
+                                      size: 16, color: _kSubtext),
+                                )
+                              : null,
+                          border: InputBorder.none,
+                          contentPadding:
+                              const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(height: 10),
+
+                    // Toggle: Free / Available Only
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Row(
+                          children: const [
+                            Icon(Icons.check_circle_outline_rounded,
+                                color: _kGreenActive, size: 16),
+                            SizedBox(width: 6),
+                            Text(
+                              'Show Available (Free) Only',
+                              style: TextStyle(
+                                color: _kText,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                        Switch.adaptive(
+                          value: _onlyFree,
+                          activeColor: _kGreenActive,
+                          onChanged: (v) => setState(() => _onlyFree = v),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+
+          // ── 3. Results Header ──────────────────────────────────────
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(22, 10, 22, 12),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Providers on ${_formattedDateParam} (${providers.length})',
+                    style: const TextStyle(
+                      color: _kText,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  if (_isLoading)
+                    const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2, color: _kHeaderGreen),
+                    )
+                  else if (hasActiveFilters)
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: _kHeaderGreen.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Text(
+                        'Filtered',
+                        style: TextStyle(
+                          color: _kHeaderGreen,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+
+          // ── 4. Provider Cards List ─────────────────────────────────
+          if (_isLoading && _liveProviders.isEmpty)
+            const SliverToBoxAdapter(
+              child: Center(
+                child: Padding(
+                  padding: EdgeInsets.all(40),
+                  child: CircularProgressIndicator(color: _kHeaderGreen),
+                ),
+              ),
+            )
+          else if (providers.isEmpty)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 40),
+                child: Container(
+                  padding: const EdgeInsets.all(28),
+                  decoration: BoxDecoration(
+                    color: _kCard,
+                    borderRadius: BorderRadius.circular(24),
+                  ),
+                  child: Column(
+                    children: [
+                      Container(
+                        width: 64,
+                        height: 64,
+                        decoration: const BoxDecoration(
+                          color: Color(0xFFF0F4F8),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.person_search_rounded,
+                          color: _kSubtext,
+                          size: 32,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      const Text(
+                        'No Service Providers Found',
+                        style: TextStyle(
+                          color: _kText,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'No service providers matched your filters for ${_displayDate}. Try choosing another date or resetting filters.',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: _kSubtext,
+                          fontSize: 13,
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                      ElevatedButton.icon(
+                        onPressed: _resetFilters,
+                        icon: const Icon(Icons.refresh_rounded, size: 18),
+                        label: const Text('Reset All Filters'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: _kHeaderGreen,
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            )
+          else
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 36),
+              sliver: SliverList(
+                delegate: SliverChildBuilderDelegate(
+                  (ctx, i) {
+                    final c = providers[i];
+                    final isBusy = c.isBusy;
+
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 14),
+                      child: GestureDetector(
+                        onTap: () {
+                          HapticFeedback.lightImpact();
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => CaregiverDetailPage(
+                                caregiver: c,
+                                initialDate: _selectedDate,
+                              ),
+                            ),
+                          );
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: _kCard,
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(
+                              color: isBusy ? _kBusyAmber.withValues(alpha: 0.3) : Colors.transparent,
+                              width: 1.5,
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: _kPrimary.withValues(alpha: 0.06),
+                                blurRadius: 14,
+                                offset: const Offset(0, 4),
+                              ),
+                            ],
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              // Row: Avatar + Info + Availability Badge
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  // Avatar with status
+                                  Stack(
+                                    alignment: Alignment.bottomRight,
+                                    children: [
+                                      Container(
+                                        width: 54,
+                                        height: 54,
+                                        decoration: BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          gradient: LinearGradient(
+                                            colors: c.avatarGradient,
+                                            begin: Alignment.topLeft,
+                                            end: Alignment.bottomRight,
+                                          ),
+                                        ),
+                                        child: Icon(c.avatarIcon, color: Colors.white, size: 28),
+                                      ),
+                                      Container(
+                                        width: 14,
+                                        height: 14,
+                                        decoration: BoxDecoration(
+                                          color: isBusy ? _kBusyAmber : _kGreenActive,
+                                          shape: BoxShape.circle,
+                                          border: Border.all(color: Colors.white, width: 2),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(width: 14),
+
+                                  // Name, Role & Location
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          children: [
+                                            Flexible(
+                                              child: Text(
+                                                c.name,
+                                                style: const TextStyle(
+                                                  color: _kText,
+                                                  fontSize: 15,
+                                                  fontWeight: FontWeight.w700,
+                                                ),
+                                              ),
+                                            ),
+                                            const SizedBox(width: 4),
+                                            const Icon(Icons.verified_rounded,
+                                                size: 16, color: Color(0xFF2BAAAA)),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 3),
+                                        Text(
+                                          c.role,
+                                          style: const TextStyle(
+                                            color: _kSubtext,
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w500,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 5),
+                                        Row(
+                                          children: [
+                                            const Icon(Icons.star_rounded, size: 15, color: _kGold),
+                                            const SizedBox(width: 3),
+                                            Text(
+                                              '${c.rating} (${c.reviewsCount})',
+                                              style: const TextStyle(
+                                                color: _kText,
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                            ),
+                                            const SizedBox(width: 8),
+                                            Text(
+                                              '• ${c.experience}',
+                                              style: const TextStyle(
+                                                  color: _kSubtext, fontSize: 11),
+                                            ),
+                                          ],
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+
+                                  // Availability Badge
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                                    decoration: BoxDecoration(
+                                      color: isBusy
+                                          ? const Color(0xFFFFF3E0)
+                                          : const Color(0xFFE8F5E9),
+                                      borderRadius: BorderRadius.circular(10),
+                                      border: Border.all(
+                                        color: isBusy
+                                            ? _kBusyAmber.withValues(alpha: 0.4)
+                                            : _kGreenActive.withValues(alpha: 0.4),
+                                      ),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          isBusy ? Icons.event_busy_rounded : Icons.check_circle_rounded,
+                                          size: 12,
+                                          color: isBusy ? _kBusyAmber : _kGreenActive,
+                                        ),
+                                        const SizedBox(width: 4),
+                                        Text(
+                                          isBusy ? 'Busy' : 'Free',
+                                          style: TextStyle(
+                                            color: isBusy ? _kBusyAmber : _kGreenActive,
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+
+                              // If busy, show notice
+                              if (isBusy) ...[
+                                const SizedBox(height: 10),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFFFF8E1),
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      const Icon(Icons.info_outline_rounded,
+                                          size: 14, color: _kBusyAmber),
+                                      const SizedBox(width: 6),
+                                      Expanded(
+                                        child: Text(
+                                          c.busyReason ?? 'Booked for an active service on this date',
+                                          style: const TextStyle(
+                                            color: Color(0xFF8D6E63),
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w500,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+
+                              const SizedBox(height: 12),
+
+                              // Tags row
+                              Wrap(
+                                spacing: 6,
+                                runSpacing: 6,
+                                children: c.tags.map((tag) {
+                                  return Container(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 8, vertical: 3),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFE8F8F8),
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: Text(
+                                      tag,
+                                      style: const TextStyle(
+                                        color: Color(0xFF2BAAAA),
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  );
+                                }).toList(),
+                              ),
+
+                              const SizedBox(height: 14),
+                              const Divider(height: 1, color: Color(0xFFE8EEF3)),
+                              const SizedBox(height: 12),
+
+                              // Bottom Action Row: Location + Rate + Book Button
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Row(
+                                    children: [
+                                      const Icon(Icons.location_on_outlined,
+                                          size: 14, color: _kSubtext),
+                                      const SizedBox(width: 4),
+                                      Text(
+                                        c.location,
+                                        style: const TextStyle(
+                                          color: _kSubtext,
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Text(
+                                        '• ${c.rate}',
+                                        style: const TextStyle(
+                                          color: _kText,
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  ElevatedButton.icon(
+                                    onPressed: () {
+                                      HapticFeedback.lightImpact();
+                                      Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (_) => CaregiverDetailPage(
+                                            caregiver: c,
+                                            initialDate: _selectedDate,
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                    icon: Icon(
+                                      isBusy ? Icons.visibility_rounded : Icons.calendar_month_rounded,
+                                      size: 14,
+                                    ),
+                                    label: Text(
+                                      isBusy ? 'View Details' : 'Book Care',
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: isBusy ? const Color(0xFF8FA3B1) : _kHeaderGreen,
+                                      foregroundColor: Colors.white,
+                                      elevation: 0,
+                                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                  childCount: providers.length,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDropdownContainer({required Widget child, required IconData icon}) {
+    return Container(
+      height: 44,
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      decoration: BoxDecoration(
+        color: _kBg,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: _kBorder),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, size: 16, color: _kHeaderGreen),
+          const SizedBox(width: 6),
+          Expanded(child: child),
+        ],
+      ),
+    );
+  }
+}
+'''
+
+with open("customer/lib/pages/quick_booking_page.dart", "w", encoding="utf-8", newline="\n") as f:
+    f.write(code)
+
+print("QuickBookingPage rewritten successfully!")
+
