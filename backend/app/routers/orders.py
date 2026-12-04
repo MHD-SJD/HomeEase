@@ -100,6 +100,7 @@ async def list_orders(
         "Declined": "declined",
         "Cancelled": "declined",
     }
+    today_str = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     for b in booking_records:
         cust_name = b["customer_name"] or f"{b['cust_first'] or ''} {b['cust_last'] or ''}".strip() or "Customer"
         cust_phone = b["customer_phone"] or b["cust_phone"] or "+94 77 123 4567"
@@ -107,6 +108,15 @@ async def list_orders(
         st = status_map.get(b["status"], "pending")
         if status_filter and st != status_filter.lower():
             continue
+        date_str = b["scheduled_date"].strftime("%Y-%m-%d") if b["scheduled_date"] else "Flexible"
+        time_str = b["scheduled_time"] or "Flexible"
+        notes_lower = (b["notes"] or "").lower()
+        title_lower = (b["service_title"] or "").lower()
+        is_quick = (
+            any(k in notes_lower or k in title_lower for k in ("quick", "urgent", "instant", "asap", "emergency"))
+            or (date_str == today_str)
+        )
+        display_time = f"{date_str} • {time_str}" if date_str != "Flexible" and time_str != "Flexible" else (time_str if time_str != "Flexible" else date_str)
         results.append({
             "id": str(b["id"]),
             "_id": str(b["id"]),
@@ -115,6 +125,7 @@ async def list_orders(
             "description": b["notes"] or f"Direct service booking with {b['caregiver_name']}",
             "category": b["category_name"] or "General",
             "serviceType": b["category_name"] or b["service_title"] or "General",
+            "caregiverName": b["caregiver_name"] or "",
             "customerName": cust_name,
             "clientName": cust_name,
             "customerPhone": cust_phone,
@@ -122,12 +133,16 @@ async def list_orders(
             "address": f"{b['address_line'] or ''}, {b['city'] or 'Colombo'}".strip(", "),
             "clientAddress": f"{b['address_line'] or ''}, {b['city'] or 'Colombo'}".strip(", "),
             "city": b["city"] or "Colombo",
-            "date": b["scheduled_date"].strftime("%Y-%m-%d") if b["scheduled_date"] else "Flexible",
-            "time": b["scheduled_time"] or "Flexible",
+            "date": date_str,
+            "scheduledTime": time_str,
+            "time": display_time,
             "status": st,
             "amount": f"LKR {amt:,.2f}",
             "quotationsCount": 1,
             "isDirectBooking": True,
+            "isQuickBooking": is_quick,
+            "isImmediate": is_quick,
+            "bookingType": "quick" if is_quick else "personal",
             "requestType": "personal_request",
             "isSkillMatched": True,
             "matchedSkills": [b["category_name"] or "General"],

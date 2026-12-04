@@ -33,9 +33,13 @@ class JobsPage extends StatefulWidget {
 
 class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
   late final CustomerJobPostService _postService;
+  final OrderService _orderService = OrderService();
   String _selectedCategory = 'All';
   String _searchQuery = '';
   String _selectedSection = 'Available';
+  String _bookingTypeFilter = 'All'; // 'All', 'Quick', 'Personal'
+  String _bookingStatusFilter = 'All'; // 'All', 'Pending', 'Active', 'Completed', 'Declined'
+  String? _busyBookingId;
   Timer? _refreshTimer;
   final TextEditingController _searchController = TextEditingController();
 
@@ -54,24 +58,33 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
     super.initState();
     _postService = widget.postService ?? CustomerJobPostService();
     _postService.addListener(_onServiceChange);
+    _orderService.addListener(_onServiceChange);
     WidgetsBinding.instance.addObserver(this);
-    unawaited(_postService.refresh());
+    unawaited(_refreshAll());
     _refreshTimer = Timer.periodic(const Duration(seconds: 30), (_) {
       if (mounted && ModalRoute.of(context)?.isCurrent == true) {
-        unawaited(_postService.refresh());
+        unawaited(_refreshAll());
       }
     });
   }
 
+  Future<void> _refreshAll() async {
+    await Future.wait([
+      _postService.refresh(),
+      _orderService.fetchOrders(),
+    ]);
+  }
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) unawaited(_postService.refresh());
+    if (state == AppLifecycleState.resumed) unawaited(_refreshAll());
   }
 
   @override
   void dispose() {
     _searchController.dispose();
     _postService.removeListener(_onServiceChange);
+    _orderService.removeListener(_onServiceChange);
     WidgetsBinding.instance.removeObserver(this);
     _refreshTimer?.cancel();
     super.dispose();
@@ -79,6 +92,67 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
 
   void _onServiceChange() {
     if (mounted) setState(() {});
+  }
+
+  List<CustomerOrder> get _allDirectBookings {
+    final source = _orderService.orders.isNotEmpty
+        ? _orderService.orders
+        : (widget.orders ?? const <CustomerOrder>[]);
+    final direct = source.where((o) => o.isDirectBooking).toList();
+    int priority(OrderStatus s) => switch (s) {
+      OrderStatus.pending => 0,
+      OrderStatus.inProgress => 1,
+      OrderStatus.accepted => 2,
+      OrderStatus.completed => 3,
+      OrderStatus.declined => 4,
+    };
+    direct.sort((a, b) {
+      final p = priority(a.status).compareTo(priority(b.status));
+      if (p != 0) return p;
+      return b.createdAt.compareTo(a.createdAt);
+    });
+    return direct;
+  }
+
+  int get _pendingDirectBookingsCount => _allDirectBookings
+      .where((o) => o.status == OrderStatus.pending)
+      .length;
+
+  List<CustomerOrder> get _filteredDirectBookings {
+    final q = _searchQuery.toLowerCase().trim();
+    return _allDirectBookings.where((order) {
+      final matchesCategory =
+          _selectedCategory == 'All' ||
+          order.serviceType.toLowerCase().contains(
+            _selectedCategory.toLowerCase(),
+          ) ||
+          (order.jobTitle ?? '').toLowerCase().contains(
+            _selectedCategory.toLowerCase(),
+          );
+      final matchesSearch =
+          q.isEmpty ||
+          order.clientName.toLowerCase().contains(q) ||
+          order.serviceType.toLowerCase().contains(q) ||
+          (order.jobTitle ?? '').toLowerCase().contains(q) ||
+          order.description.toLowerCase().contains(q) ||
+          order.clientAddress.toLowerCase().contains(q) ||
+          (order.orderNumber ?? '').toLowerCase().contains(q);
+      final matchesType = switch (_bookingTypeFilter) {
+        'Quick' => order.isQuickBooking,
+        'Personal' => !order.isQuickBooking,
+        _ => true,
+      };
+      final matchesStatus = switch (_bookingStatusFilter) {
+        'Pending' => order.status == OrderStatus.pending,
+        'Active' =>
+          order.status == OrderStatus.accepted ||
+              order.status == OrderStatus.inProgress,
+        'Completed' => order.status == OrderStatus.completed,
+        'Declined' => order.status == OrderStatus.declined,
+        _ => true,
+      };
+      return matchesCategory && matchesSearch && matchesType && matchesStatus;
+    }).toList();
   }
 
   List<CustomerJobPost> get _filteredPosts {
@@ -482,6 +556,7 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
                         children: [
                           Text(
                             switch (_selectedSection) {
+                              'Direct' => 'Direct & quick bookings',
                               'Approved' => 'Your approved jobs',
                               'Pending' || 'Not selected' => 'Your quotations',
                               _ => 'Job marketplace',
@@ -495,6 +570,8 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
                           const SizedBox(height: 5),
                           Text(
                             switch (_selectedSection) {
+                              'Direct' =>
+                                'Personal & instant booking requests sent directly to you',
                               'Approved' =>
                                 'Customer-approved work, ready to continue',
                               'Pending' =>
@@ -518,8 +595,10 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
                         color: Colors.white.withValues(alpha: .12),
                         borderRadius: BorderRadius.circular(16),
                       ),
-                      child: const Icon(
-                        Icons.work_outline_rounded,
+                      child: Icon(
+                        _selectedSection == 'Direct'
+                            ? Icons.flash_on_rounded
+                            : Icons.work_outline_rounded,
                         color: Colors.white,
                         size: 27,
                       ),
@@ -638,7 +717,9 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
             children: [
               Expanded(
                 child: Text(
-                  _selectedSection == 'Available'
+                  _selectedSection == 'Direct'
+                      ? 'Direct & quick bookings'
+                      : _selectedSection == 'Available'
                       ? 'Available customer posts'
                       : _selectedSection == 'Approved'
                       ? 'Approved & scheduled'
@@ -672,14 +753,17 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
                 ),
               ),
               IconButton(
-                tooltip: 'Refresh jobs and approvals',
-                onPressed: _postService.isLoading ? null : _postService.refresh,
+                tooltip: 'Refresh jobs and bookings',
+                onPressed: (_postService.isLoading || _orderService.isLoading)
+                    ? null
+                    : _refreshAll,
                 icon: const Icon(Icons.refresh_rounded),
               ),
             ],
           ),
         ),
-        if (_postService.isLoading) const LinearProgressIndicator(minHeight: 2),
+        if (_postService.isLoading || _orderService.isLoading)
+          const LinearProgressIndicator(minHeight: 2),
         if (_postService.errorMessage != null)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
@@ -688,7 +772,9 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
               style: const TextStyle(color: Colors.redAccent),
             ),
           ),
-        if (_selectedSection == 'Approved')
+        if (_selectedSection == 'Direct')
+          Expanded(child: _buildDirectBookings())
+        else if (_selectedSection == 'Approved')
           Expanded(child: _buildApprovedJobs())
         else
           // Posts List
@@ -753,9 +839,16 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
     setState(() {
       _selectedSection = section;
       _selectedCategory = 'All';
+      _bookingTypeFilter = 'All';
+      _bookingStatusFilter = 'All';
       _searchQuery = '';
       _searchController.clear();
     });
+    if (section == 'Direct') {
+      unawaited(_orderService.fetchOrders());
+    } else {
+      unawaited(_postService.refresh());
+    }
   }
 
   Widget _buildSectionTabs() {
@@ -769,17 +862,26 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
         .length;
     final sections = [
       (
+        'Direct',
+        'Bookings',
+        Icons.flash_on_rounded,
+        _allDirectBookings.length,
+        _pendingDirectBookingsCount > 0,
+      ),
+      (
         'Available',
-        'Marketplace',
+        'Posts',
         Icons.storefront_outlined,
         _postService.availablePostsCount,
+        false,
       ),
-      ('Pending', 'Pending', Icons.hourglass_top_rounded, pending),
+      ('Pending', 'Quotes', Icons.hourglass_top_rounded, pending, false),
       (
         'Approved',
         'Approved',
         Icons.verified_outlined,
         _postService.approvedJobs.length,
+        false,
       ),
     ];
     return Container(
@@ -811,7 +913,7 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
                     label: '${section.$2}, ${section.$4} jobs',
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
-                        vertical: 12,
+                        vertical: 11,
                         horizontal: 2,
                       ),
                       child: Column(
@@ -819,23 +921,43 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Icon(section.$3, size: 18, color: color),
-                              const SizedBox(width: 7),
+                              Stack(
+                                clipBehavior: Clip.none,
+                                children: [
+                                  Icon(section.$3, size: 17, color: color),
+                                  if (section.$5 && !selected)
+                                    Positioned(
+                                      right: -3,
+                                      top: -3,
+                                      child: Container(
+                                        width: 7,
+                                        height: 7,
+                                        decoration: const BoxDecoration(
+                                          color: Color(0xFFE07A00),
+                                          shape: BoxShape.circle,
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                              const SizedBox(width: 5),
                               Text(
                                 '${section.$4}',
                                 style: TextStyle(
+                                  fontSize: 13,
                                   color: color,
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
                             ],
                           ),
-                          const SizedBox(height: 7),
+                          const SizedBox(height: 5),
                           Text(
                             section.$2,
                             maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              fontSize: 11,
+                              fontSize: 10.5,
                               color: color,
                               fontWeight: FontWeight.w700,
                             ),
@@ -947,6 +1069,733 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
     );
   }
 
+  Future<void> _handleAcceptDirectBooking(CustomerOrder order) async {
+    if (_busyBookingId != null) return;
+    setState(() => _busyBookingId = order.id);
+    final success = await _orderService.acceptOrder(order);
+    if (!mounted) return;
+    setState(() => _busyBookingId = null);
+    if (success) {
+      widget.onOrderAccepted?.call(order);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Accepted ${order.isQuickBooking ? "Quick" : "Personal"} booking for ${order.clientName}.',
+          ),
+          backgroundColor: AppColors.primaryGreen,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            _orderService.errorMessage ?? 'Could not accept booking.',
+          ),
+          backgroundColor: Colors.redAccent,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+  }
+
+  Future<void> _confirmDeclineDirectBooking(CustomerOrder order) async {
+    if (_busyBookingId != null) return;
+    final reasonController = TextEditingController();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        title: const Text(
+          'Decline booking request?',
+          style: TextStyle(
+            fontSize: 17,
+            fontWeight: FontWeight.w700,
+            color: AppColors.darkForest,
+          ),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'You are about to decline ${order.clientName}\'s ${order.isQuickBooking ? "Quick" : "Personal"} booking for ${order.jobTitle ?? order.serviceType}.',
+              style: const TextStyle(fontSize: 13, color: AppColors.mutedText),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: reasonController,
+              maxLines: 2,
+              decoration: InputDecoration(
+                hintText: 'Optional reason (e.g. Fully booked on this slot)',
+                hintStyle: TextStyle(fontSize: 12, color: Colors.grey.shade400),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                contentPadding: const EdgeInsets.all(12),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFC62828),
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Decline'),
+          ),
+        ],
+      ),
+    );
+    final reason = reasonController.text.trim();
+    reasonController.dispose();
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _busyBookingId = order.id);
+    final success = await _orderService.declineOrder(
+      order,
+      reason: reason.isNotEmpty ? reason : 'Declined by service provider',
+    );
+    if (!mounted) return;
+    setState(() => _busyBookingId = null);
+    if (success) {
+      widget.onOrderDeclined?.call(order);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Booking request declined.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            _orderService.errorMessage ?? 'Could not decline booking.',
+          ),
+          backgroundColor: Colors.redAccent,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+  }
+
+  Widget _buildDirectBookings() {
+    final all = _allDirectBookings;
+    final filtered = _filteredDirectBookings;
+    final pendingCount = all.where((o) => o.status == OrderStatus.pending).length;
+    final quickCount = all.where((o) => o.isQuickBooking).length;
+    final personalCount = all.where((o) => !o.isQuickBooking).length;
+
+    return RefreshIndicator(
+      onRefresh: _refreshAll,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: EdgeInsets.fromLTRB(
+          16,
+          4,
+          16,
+          28 + MediaQuery.paddingOf(context).bottom,
+        ),
+        children: [
+          // Executive summary bar
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: const Color(0xFFE1EBE5)),
+            ),
+            child: Row(
+              children: [
+                _buildBookingStatCell(
+                  label: 'Pending',
+                  count: pendingCount,
+                  color: const Color(0xFFC96A00),
+                  bg: const Color(0xFFFFF4E5),
+                ),
+                const SizedBox(width: 8),
+                _buildBookingStatCell(
+                  label: 'Quick',
+                  count: quickCount,
+                  color: const Color(0xFFD97706),
+                  bg: const Color(0xFFFEF3C7),
+                ),
+                const SizedBox(width: 8),
+                _buildBookingStatCell(
+                  label: 'Personal',
+                  count: personalCount,
+                  color: AppColors.primaryGreen,
+                  bg: const Color(0xFFE6F5EE),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+          // Booking Type & Status filter pills
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                ...['All', 'Quick', 'Personal'].map((type) {
+                  final selected = _bookingTypeFilter == type;
+                  final label = switch (type) {
+                    'Quick' => '⚡ Quick Booking',
+                    'Personal' => 'Personal Booking',
+                    _ => 'All Types',
+                  };
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: ChoiceChip(
+                      showCheckmark: false,
+                      shape: const StadiumBorder(),
+                      label: Text(label),
+                      selected: selected,
+                      onSelected: (v) {
+                        if (v) setState(() => _bookingTypeFilter = type);
+                      },
+                      selectedColor: AppColors.deepEvergreen,
+                      backgroundColor: Colors.white,
+                      labelStyle: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: selected ? Colors.white : AppColors.darkForest,
+                      ),
+                      side: BorderSide(
+                        color: selected
+                            ? AppColors.deepEvergreen
+                            : const Color(0xFFDCE7E0),
+                      ),
+                    ),
+                  );
+                }),
+                Container(
+                  height: 20,
+                  width: 1,
+                  margin: const EdgeInsets.symmetric(horizontal: 6),
+                  color: const Color(0xFFDCE7E0),
+                ),
+                ...['All', 'Pending', 'Active', 'Completed', 'Declined'].map((
+                  st,
+                ) {
+                  final selected = _bookingStatusFilter == st;
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: ChoiceChip(
+                      showCheckmark: false,
+                      shape: const StadiumBorder(),
+                      label: Text(st == 'All' ? 'Any Status' : st),
+                      selected: selected,
+                      onSelected: (v) {
+                        if (v) setState(() => _bookingStatusFilter = st);
+                      },
+                      selectedColor: AppColors.primaryGreen,
+                      backgroundColor: Colors.white,
+                      labelStyle: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: selected ? Colors.white : AppColors.darkForest,
+                      ),
+                      side: BorderSide(
+                        color: selected
+                            ? AppColors.primaryGreen
+                            : const Color(0xFFDCE7E0),
+                      ),
+                    ),
+                  );
+                }),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          if (filtered.isEmpty)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 38),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: const Color(0xFFE5EEE8)),
+              ),
+              child: Column(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: const BoxDecoration(
+                      color: Color(0xFFEEF7F2),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.event_available_rounded,
+                      size: 32,
+                      color: AppColors.primaryGreen,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    all.isEmpty
+                        ? 'No direct or quick bookings yet'
+                        : 'No bookings match your filters',
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.darkForest,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    all.isEmpty
+                        ? 'When a customer books you directly or through Quick Booking, their request will appear here immediately.'
+                        : 'Try clearing your search or switching the booking filter above.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 12,
+                      height: 1.4,
+                      color: Colors.grey.shade600,
+                    ),
+                  ),
+                ],
+              ),
+            )
+          else
+            ...filtered.map(_buildDirectBookingCard),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBookingStatCell({
+    required String label,
+    required int count,
+    required Color color,
+    required Color bg,
+  }) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Column(
+          children: [
+            Text(
+              '$count',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+                color: color,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 10.5,
+                fontWeight: FontWeight.w600,
+                color: color,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDirectBookingCard(CustomerOrder order) {
+    final isQuick = order.isQuickBooking;
+    final isBusy = _busyBookingId == order.id;
+
+    final (Color statusBg, Color statusFg, String statusText) =
+        switch (order.status) {
+          OrderStatus.pending => (
+            const Color(0xFFFFF4E5),
+            const Color(0xFFB85D00),
+            'Pending Request',
+          ),
+          OrderStatus.accepted => (
+            const Color(0xFFE0F6EA),
+            const Color(0xFF138252),
+            'Accepted',
+          ),
+          OrderStatus.inProgress => (
+            const Color(0xFFE3F2FD),
+            const Color(0xFF1565C0),
+            'In Progress',
+          ),
+          OrderStatus.completed => (
+            const Color(0xFFE6F4F1),
+            const Color(0xFF00695C),
+            'Completed',
+          ),
+          OrderStatus.declined => (
+            const Color(0xFFFDECEC),
+            const Color(0xFFC62828),
+            'Declined',
+          ),
+        };
+
+    final cardBorderColor =
+        order.status == OrderStatus.pending && isQuick
+            ? const Color(0xFFF3C685)
+            : order.status == OrderStatus.accepted ||
+                  order.status == OrderStatus.inProgress
+            ? const Color(0xFFC5E5D6)
+            : const Color(0xFFE4EDE7);
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: cardBorderColor, width: 1.2),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.deepEvergreen.withValues(alpha: 0.05),
+            blurRadius: 16,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // 1. Booking Type + Order Ref + Status Badge
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 9,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: isQuick
+                        ? const Color(0xFFFFF3DD)
+                        : const Color(0xFFE6F5EE),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        isQuick
+                            ? Icons.flash_on_rounded
+                            : Icons.person_outline_rounded,
+                        size: 13,
+                        color: isQuick
+                            ? const Color(0xFFC66900)
+                            : AppColors.primaryGreen,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        isQuick ? 'Quick Booking' : 'Personal Booking',
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
+                          color: isQuick
+                              ? const Color(0xFFB45A00)
+                              : AppColors.primaryGreen,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (order.orderNumber != null &&
+                    order.orderNumber!.isNotEmpty) ...[
+                  const SizedBox(width: 6),
+                  Text(
+                    order.orderNumber!,
+                    style: const TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.mutedText,
+                    ),
+                  ),
+                ],
+                const Spacer(),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 9,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: statusBg,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    statusText,
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                      color: statusFg,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+
+            // 2. Customer Avatar, Service Title & Fee
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                CircleAvatar(
+                  radius: 22,
+                  backgroundColor: isQuick
+                      ? const Color(0xFFFFF0D4)
+                      : const Color(0xFFE3F3EB),
+                  child: Text(
+                    order.clientName.isNotEmpty
+                        ? order.clientName[0].toUpperCase()
+                        : 'C',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 16,
+                      color: isQuick
+                          ? const Color(0xFFB85D00)
+                          : AppColors.primaryGreen,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        order.jobTitle ?? order.serviceType,
+                        style: const TextStyle(
+                          fontSize: 15.5,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.darkForest,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        '${order.clientName} • ${order.serviceType}',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: AppColors.mutedText,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      order.amount,
+                      style: const TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.primaryGreen,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    const Text(
+                      'Est. Fee',
+                      style: TextStyle(
+                        fontSize: 10,
+                        color: AppColors.mutedText,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+
+            // 3. Structured Booking Details Panel
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF6FAF8),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: const Color(0xFFE8F0EC)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _jobInfo(
+                    Icons.calendar_month_outlined,
+                    order.time,
+                    AppColors.darkForest,
+                  ),
+                  const SizedBox(height: 7),
+                  _jobInfo(
+                    Icons.location_on_outlined,
+                    order.clientAddress,
+                    AppColors.darkForest,
+                  ),
+                  const SizedBox(height: 7),
+                  _jobInfo(
+                    Icons.phone_outlined,
+                    order.clientPhone,
+                    AppColors.mutedText,
+                  ),
+                  if (order.caregiverName != null &&
+                      order.caregiverName!.trim().isNotEmpty) ...[
+                    const SizedBox(height: 7),
+                    _jobInfo(
+                      Icons.badge_outlined,
+                      'Provider: ${order.caregiverName!.trim()}',
+                      AppColors.darkForest,
+                    ),
+                  ],
+                  if (order.description.trim().isNotEmpty) ...[
+                    const SizedBox(height: 7),
+                    _jobInfo(
+                      Icons.notes_rounded,
+                      order.description.trim(),
+                      AppColors.mutedText,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+
+            // 4. Contextual Action Buttons
+            if (order.status == OrderStatus.pending)
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: const Color(0xFFC62828),
+                        side: const BorderSide(color: Color(0xFFF1B8B8)),
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      onPressed: isBusy
+                          ? null
+                          : () => _confirmDeclineDirectBooking(order),
+                      icon: const Icon(Icons.close_rounded, size: 17),
+                      label: const Text(
+                        'Decline',
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    flex: 2,
+                    child: ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primaryGreen,
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      onPressed: isBusy
+                          ? null
+                          : () => _handleAcceptDirectBooking(order),
+                      icon: isBusy
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Icon(Icons.check_rounded, size: 18),
+                      label: Text(
+                        isBusy ? 'Processing...' : 'Accept Booking',
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ),
+                ],
+              )
+            else if (order.status == OrderStatus.accepted ||
+                order.status == OrderStatus.inProgress)
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primaryGreen,
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  icon: const Icon(Icons.arrow_forward_rounded, size: 18),
+                  label: Text(
+                    order.status == OrderStatus.inProgress
+                        ? 'Continue Active Work'
+                        : 'Open Job & Manage Work',
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  onPressed: () async {
+                    final registered = _orderService.registerAssignedOrder(
+                      order,
+                    );
+                    await Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => JobDetailsPage(order: registered),
+                      ),
+                    );
+                    if (mounted) await _refreshAll();
+                  },
+                ),
+              )
+            else if (order.status == OrderStatus.completed)
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.primaryGreen,
+                    side: const BorderSide(color: Color(0xFFC5E5D6)),
+                    padding: const EdgeInsets.symmetric(vertical: 11),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  icon: const Icon(Icons.receipt_long_outlined, size: 17),
+                  label: const Text(
+                    'View Completed Job Details',
+                    style: TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  onPressed: () async {
+                    final registered = _orderService.registerAssignedOrder(
+                      order,
+                    );
+                    await Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => JobDetailsPage(order: registered),
+                      ),
+                    );
+                    if (mounted) await _refreshAll();
+                  },
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildApprovedJobs() {
     final query = _searchQuery.toLowerCase().trim();
     final jobs = _postService.approvedJobs.where((job) {
@@ -960,7 +1809,7 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
                   .contains(query));
     }).toList();
     return RefreshIndicator(
-      onRefresh: _postService.refresh,
+      onRefresh: _refreshAll,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 100),

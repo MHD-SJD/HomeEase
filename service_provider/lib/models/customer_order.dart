@@ -63,6 +63,12 @@ class CustomerOrder {
   String? rescheduleReason;
   DateTime? workEndedAt;
   final bool isImmediate;
+  final bool isDirectBooking;
+  final String requestType;
+  final String? orderNumber;
+  final String? bookingType; // 'quick' or 'personal'
+  final String? scheduledDateText;
+  final String? caregiverName;
 
   // Live service execution workflow fields
   bool isEnRoute;
@@ -87,6 +93,12 @@ class CustomerOrder {
     required this.amount,
     this.status = OrderStatus.pending,
     this.isImmediate = false,
+    this.isDirectBooking = false,
+    this.requestType = 'customer_post',
+    this.orderNumber,
+    this.bookingType,
+    this.scheduledDateText,
+    this.caregiverName,
     DateTime? createdAt,
     this.completedAt,
     this.rejectionReason,
@@ -105,6 +117,17 @@ class CustomerOrder {
     this.paymentStatus,
     this.paymentMethod,
   }) : createdAt = createdAt ?? DateTime.now();
+
+  /// Whether this direct booking originated as a Quick / Urgent Booking.
+  bool get isQuickBooking {
+    if (bookingType == 'quick' || isImmediate) return true;
+    final combined = '${jobTitle ?? ''} $description $time'.toLowerCase();
+    return combined.contains('quick') ||
+        combined.contains('urgent') ||
+        combined.contains('instant') ||
+        combined.contains('asap') ||
+        combined.contains('emergency');
+  }
 
   /// Human-readable live execution sub-stage for provider & customer tracking
   String get executionStageLabel {
@@ -323,6 +346,25 @@ class CustomerOrder {
         (json['time'] ?? json['scheduledTime'] ?? json['date'] ?? 'Flexible')
             .toString();
 
+    final orderNumber = json['orderNumber']?.toString();
+    final requestType = (json['requestType'] ?? 'customer_post').toString();
+    final isDirect =
+        json['isDirectBooking'] == true ||
+        requestType == 'personal_request' ||
+        (orderNumber != null && orderNumber.toUpperCase().startsWith('BK-'));
+    final isQuick =
+        json['isQuickBooking'] == true ||
+        json['isImmediate'] == true ||
+        json['is_immediate'] == true ||
+        json['bookingType']?.toString().toLowerCase() == 'quick' ||
+        (json['description'] ?? '').toString().toLowerCase().contains(
+          'urgent',
+        ) ||
+        (json['description'] ?? '').toString().toLowerCase().contains(
+          'quick',
+        ) ||
+        (json['time'] ?? '').toString().toLowerCase().contains('urgent');
+
     return CustomerOrder(
       id: (json['id'] ?? json['_id'] ?? '').toString(),
       clientName: clientName.isNotEmpty ? clientName : 'Customer',
@@ -363,13 +405,15 @@ class CustomerOrder {
       enRouteAt: DateTime.tryParse('${json['enRouteAt'] ?? ''}'),
       hasArrived: json['hasArrived'] == true,
       arrivedAt: DateTime.tryParse('${json['arrivedAt'] ?? ''}'),
-      isImmediate:
-          json['isImmediate'] == true ||
-          json['is_immediate'] == true ||
-          (json['description'] ?? '').toString().toLowerCase().contains(
-            'urgent',
-          ) ||
-          (json['time'] ?? '').toString().toLowerCase().contains('urgent'),
+      isImmediate: isQuick,
+      isDirectBooking: isDirect,
+      requestType: requestType,
+      orderNumber: orderNumber,
+      bookingType:
+          json['bookingType']?.toString() ??
+          (isDirect ? (isQuick ? 'quick' : 'personal') : null),
+      scheduledDateText: json['date']?.toString(),
+      caregiverName: json['caregiverName']?.toString(),
     );
   }
 
@@ -388,6 +432,12 @@ class CustomerOrder {
       'time': time,
       'amount': numericAmount,
       'formattedAmount': amount,
+      'isDirectBooking': isDirectBooking,
+      'requestType': requestType,
+      if (orderNumber != null) 'orderNumber': orderNumber,
+      if (bookingType != null) 'bookingType': bookingType,
+      if (scheduledDateText != null) 'date': scheduledDateText,
+      if (caregiverName != null) 'caregiverName': caregiverName,
       'status': status.toApiValue(),
       'isImmediate': isImmediate,
       'isEnRoute': isEnRoute,

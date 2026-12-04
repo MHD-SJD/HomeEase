@@ -4,7 +4,7 @@ import '../services/wallet_service.dart';
 import '../theme/app_colors.dart';
 
 class TopUpWalletModal extends StatefulWidget {
-  final String? initialMethod; // 'ezCash', 'reload', 'card', 'bank'
+  final String? initialMethod; // 'ezCash', 'card'
   final VoidCallback? onTopUpSuccess;
 
   const TopUpWalletModal({
@@ -35,15 +35,11 @@ class TopUpWalletModal extends StatefulWidget {
 
 class _TopUpWalletModalState extends State<TopUpWalletModal> {
   final _amountCtrl = TextEditingController(text: '5000');
-  late String _selectedMethod; // 'ezCash', 'reload', 'card', 'bank'
+  late String _selectedMethod; // 'ezCash', 'card'
 
   // eZ Cash Controllers
   final _ezCashMobileCtrl = TextEditingController(text: '077 458 9120');
   final _ezCashPinCtrl = TextEditingController(text: '1234');
-
-  // Mobile Reload Controllers
-  String _selectedCarrier = 'Dialog';
-  final _reloadMobileCtrl = TextEditingController(text: '071 884 1029');
 
   // Bank Card Controllers
   final _cardNumberCtrl = TextEditingController(text: '4532 8901 2345 7890');
@@ -51,35 +47,14 @@ class _TopUpWalletModalState extends State<TopUpWalletModal> {
   final _cardExpiryCtrl = TextEditingController(text: '08/28');
   final _cardCvvCtrl = TextEditingController(text: '882');
 
-  // Bank Transfer Controllers
-  String _selectedBank = 'Commercial Bank of Ceylon';
-  final _bankRefCtrl = TextEditingController();
-
   bool _isProcessing = false;
 
   final List<double> _presets = [1000, 2500, 5000, 10000, 20000];
 
-  final List<String> _carriers = [
-    'Dialog',
-    'SLTMobitel',
-    'Airtel',
-    'Hutch',
-  ];
-
-  final List<String> _banks = [
-    'Commercial Bank of Ceylon',
-    'Sampath Bank (Vishwa)',
-    'Bank of Ceylon (BOC SmartPay)',
-    'Hatton National Bank (HNB)',
-    'Nations Trust Bank (FriMi)',
-  ];
-
   @override
   void initState() {
     super.initState();
-    _selectedMethod = widget.initialMethod ?? 'ezCash';
-    _bankRefCtrl.text =
-        'TXN-COMB-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}';
+    _selectedMethod = widget.initialMethod == 'card' ? 'card' : 'ezCash';
   }
 
   @override
@@ -87,12 +62,10 @@ class _TopUpWalletModalState extends State<TopUpWalletModal> {
     _amountCtrl.dispose();
     _ezCashMobileCtrl.dispose();
     _ezCashPinCtrl.dispose();
-    _reloadMobileCtrl.dispose();
     _cardNumberCtrl.dispose();
     _cardHolderCtrl.dispose();
     _cardExpiryCtrl.dispose();
     _cardCvvCtrl.dispose();
-    _bankRefCtrl.dispose();
     super.dispose();
   }
 
@@ -125,14 +98,7 @@ class _TopUpWalletModalState extends State<TopUpWalletModal> {
           mobileNumber: _ezCashMobileCtrl.text.trim(),
           pin: _ezCashPinCtrl.text.trim(),
         );
-      } else if (_selectedMethod == 'reload') {
-        methodLabel = '$_selectedCarrier Mobile Reload';
-        res = await wallet.topUpViaReload(
-          amount: amt,
-          carrier: _selectedCarrier,
-          mobileNumber: _reloadMobileCtrl.text.trim(),
-        );
-      } else if (_selectedMethod == 'card') {
+      } else {
         methodLabel = 'Visa / Mastercard';
         res = await wallet.topUpViaBankCard(
           amount: amt,
@@ -140,13 +106,6 @@ class _TopUpWalletModalState extends State<TopUpWalletModal> {
           cardHolder: _cardHolderCtrl.text.trim(),
           expiry: _cardExpiryCtrl.text.trim(),
           cvv: _cardCvvCtrl.text.trim(),
-        );
-      } else {
-        methodLabel = _selectedBank;
-        res = await wallet.topUpViaBankTransfer(
-          amount: amt,
-          bankName: _selectedBank,
-          refNumber: _bankRefCtrl.text.trim(),
         );
       }
       topUpStatus = (res['status'] ?? 'Approved').toString();
@@ -465,31 +424,13 @@ class _TopUpWalletModalState extends State<TopUpWalletModal> {
                           accentColor: const Color(0xFFF59E0B),
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: _buildMethodTab(
-                          id: 'reload',
-                          title: 'Reload',
-                          icon: Icons.phone_android_rounded,
-                          accentColor: const Color(0xFF0284C7),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: 10),
                       Expanded(
                         child: _buildMethodTab(
                           id: 'card',
                           title: 'Bank Card',
                           icon: Icons.credit_card_rounded,
                           accentColor: const Color(0xFF10B981),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: _buildMethodTab(
-                          id: 'bank',
-                          title: 'Bank Slip',
-                          icon: Icons.account_balance_rounded,
-                          accentColor: const Color(0xFF6366F1),
                         ),
                       ),
                     ],
@@ -625,13 +566,9 @@ class _TopUpWalletModalState extends State<TopUpWalletModal> {
     switch (_selectedMethod) {
       case 'ezCash':
         return _buildEzCashForm();
-      case 'reload':
-        return _buildReloadForm();
       case 'card':
-        return _buildCardForm();
-      case 'bank':
       default:
-        return _buildBankSlipForm();
+        return _buildCardForm();
     }
   }
 
@@ -735,96 +672,7 @@ class _TopUpWalletModalState extends State<TopUpWalletModal> {
     );
   }
 
-  // 2. Mobile Carrier Reload Form
-  Widget _buildReloadForm() {
-    return Container(
-      key: const ValueKey('reloadForm'),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF0F9FF),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFBAE6FD)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(6),
-                decoration: const BoxDecoration(
-                  color: Color(0xFF0284C7),
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(Icons.phone_android_rounded, color: Colors.white, size: 16),
-              ),
-              const SizedBox(width: 8),
-              const Text(
-                'Mobile Carrier Direct Reload',
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF0369A1),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          const Text(
-            'Select Network Operator',
-            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.darkForest),
-          ),
-          const SizedBox(height: 6),
-          Wrap(
-            spacing: 8,
-            children: _carriers.map((carrier) {
-              final isSelected = _selectedCarrier == carrier;
-              return ChoiceChip(
-                label: Text(
-                  carrier,
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.bold,
-                    color: isSelected ? Colors.white : AppColors.darkForest,
-                  ),
-                ),
-                selected: isSelected,
-                selectedColor: const Color(0xFF0284C7),
-                backgroundColor: Colors.white,
-                side: BorderSide(
-                  color: isSelected ? const Color(0xFF0284C7) : Colors.grey.shade300,
-                ),
-                onSelected: (_) => setState(() => _selectedCarrier = carrier),
-              );
-            }).toList(),
-          ),
-          const SizedBox(height: 12),
-          const Text(
-            'Mobile Phone Number for Reload Top-Up',
-            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.darkForest),
-          ),
-          const SizedBox(height: 6),
-          TextField(
-            controller: _reloadMobileCtrl,
-            keyboardType: TextInputType.phone,
-            decoration: InputDecoration(
-              hintText: 'e.g. 071 884 1029',
-              filled: true,
-              fillColor: Colors.white,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              prefixIcon: const Icon(Icons.sim_card_outlined, size: 18),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(color: Colors.grey.shade300),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // 3. Bank Card (Visa / Mastercard) Form
+  // 2. Bank Card (Visa / Mastercard) Form
   Widget _buildCardForm() {
     return Container(
       key: const ValueKey('cardForm'),
@@ -973,92 +821,6 @@ class _TopUpWalletModalState extends State<TopUpWalletModal> {
                 ),
               ),
             ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  // 4. Bank Transfer / Deposit Slip Form
-  Widget _buildBankSlipForm() {
-    return Container(
-      key: const ValueKey('bankForm'),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF5F3FF),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFDDD6FE)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(6),
-                decoration: const BoxDecoration(
-                  color: Color(0xFF6366F1),
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(Icons.account_balance_rounded, color: Colors.white, size: 16),
-              ),
-              const SizedBox(width: 8),
-              const Text(
-                'Bank Transfer / Counter Deposit',
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF4338CA),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          const Text(
-            'Deposited Bank Account',
-            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.darkForest),
-          ),
-          const SizedBox(height: 6),
-          DropdownButtonFormField<String>(
-            initialValue: _selectedBank,
-            items: _banks
-                .map((b) => DropdownMenuItem(
-                      value: b,
-                      child: Text(b, style: const TextStyle(fontSize: 12)),
-                    ))
-                .toList(),
-            onChanged: (val) {
-              if (val != null) setState(() => _selectedBank = val);
-            },
-            decoration: InputDecoration(
-              filled: true,
-              fillColor: Colors.white,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(color: Colors.grey.shade300),
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          const Text(
-            'Transfer / Slip Reference Number',
-            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.darkForest),
-          ),
-          const SizedBox(height: 6),
-          TextField(
-            controller: _bankRefCtrl,
-            decoration: InputDecoration(
-              hintText: 'e.g. TXN-COMB-991204',
-              filled: true,
-              fillColor: Colors.white,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              prefixIcon: const Icon(Icons.receipt_long_rounded, size: 18),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(color: Colors.grey.shade300),
-              ),
-            ),
           ),
         ],
       ),

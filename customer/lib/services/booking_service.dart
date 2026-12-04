@@ -100,8 +100,9 @@ class BookingService extends ChangeNotifier {
     }
   }
 
-  /// Add new booking when user books a caregiver
-  Future<void> addBooking({
+  /// Add new booking when user books a caregiver.
+  /// Returns `null` on success, or an error message if the backend rejected it.
+  Future<String?> addBooking({
     required String caregiverName,
     required String serviceTitle,
     required String category,
@@ -110,7 +111,9 @@ class BookingService extends ChangeNotifier {
     DateTime? bookingDate,
     String? selectedTime,
     String? providerProfileId,
+    String? notes,
   }) async {
+    await ApiClient.instance.ensureInitialized();
     final now = DateTime.now();
     final chosenDate = bookingDate ?? DateTime(now.year, now.month, now.day);
     final displayDate = (bookingDate == null)
@@ -119,38 +122,48 @@ class BookingService extends ChangeNotifier {
 
     String newId = 'BK-${1000 + _bookings.length + 1}';
 
-    // 1. Post to Backend API if user is authenticated
-    if (ApiClient.instance.isAuthenticated) {
-      try {
-        final dateIso = '${chosenDate.year}-${chosenDate.month.toString().padLeft(2, '0')}-${chosenDate.day.toString().padLeft(2, '0')}';
-        final res = await ApiClient.instance.post(
-          '/bookings',
-          body: {
-            if (providerProfileId != null && providerProfileId.isNotEmpty)
-              'provider_profile_id': providerProfileId,
-            'caregiver_name': caregiverName,
-            'service_title': serviceTitle,
-            'category_name': category,
-            'scheduled_date': dateIso,
-            'scheduled_time': selectedTime,
-            'address_line': 'Colombo, Sri Lanka',
-            'city': 'Colombo',
-            'notes': 'Booked via Home Ease Mobile App',
-          },
-        );
-
-        if (res.isSuccess && res.data is Map) {
-          final serverId = res.data['id']?.toString();
-          if (serverId != null && serverId.isNotEmpty) {
-            newId = serverId;
-          }
-        }
-      } catch (e) {
-        debugPrint('[BookingService] Backend addBooking error: $e');
-      }
+    // 1. Post to PostgreSQL Backend API
+    if (!ApiClient.instance.isAuthenticated) {
+      return 'Please sign in to send a booking request.';
     }
 
-    // 2. Update local state
+    try {
+      final dateIso =
+          '${chosenDate.year}-${chosenDate.month.toString().padLeft(2, '0')}-${chosenDate.day.toString().padLeft(2, '0')}';
+      final res = await ApiClient.instance.post(
+        '/bookings',
+        body: {
+          if (providerProfileId != null && providerProfileId.isNotEmpty)
+            'provider_profile_id': providerProfileId,
+          'caregiver_name': caregiverName,
+          'service_title': serviceTitle,
+          'category_name': category,
+          'scheduled_date': dateIso,
+          'scheduled_time': selectedTime,
+          'address_line': 'Colombo, Sri Lanka',
+          'city': 'Colombo',
+          'notes': (notes != null && notes.trim().isNotEmpty)
+              ? notes.trim()
+              : 'Booked via Home Ease Mobile App',
+        },
+      );
+
+      if (!res.isSuccess) {
+        return res.errorMessage ?? 'Could not save booking. Please try again.';
+      }
+
+      if (res.data is Map) {
+        final serverId = res.data['id']?.toString();
+        if (serverId != null && serverId.isNotEmpty) {
+          newId = serverId;
+        }
+      }
+    } catch (e) {
+      debugPrint('[BookingService] Backend addBooking error: $e');
+      return 'Network error while creating booking.';
+    }
+
+    // 2. Update local state after PostgreSQL persistence succeeds
     final existingIndex = _bookings.indexWhere(
       (b) => b.caregiverName == caregiverName && b.status != 'Cancelled',
     );
@@ -177,6 +190,7 @@ class BookingService extends ChangeNotifier {
       _bookings.insert(0, newBooking);
       notifyListeners();
     }
+    return null;
   }
 
   static String _monthShort(int m) => [

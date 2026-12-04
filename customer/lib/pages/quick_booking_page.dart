@@ -973,6 +973,7 @@ class _QuickBookingPageState extends State<QuickBookingPage> {
                                 initialNote: _customService.isNotEmpty
                                     ? 'Service Needed: $_customService'
                                     : null,
+                                isQuickBooking: true,
                               ),
                             ),
                           );
@@ -1204,6 +1205,7 @@ class _QuickBookingPageState extends State<QuickBookingPage> {
                                             initialNote: _customService.isNotEmpty
                                                 ? 'Service Needed: $_customService'
                                                 : null,
+                                            isQuickBooking: true,
                                           ),
                                         ),
                                       );
