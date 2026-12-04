@@ -845,120 +845,183 @@ class ServiceCategoryDetailPage extends StatelessWidget {
     String mappedCategory,
   ) {
     const kDarkGreen = Color(0xFF1E5E3A);
+    final isOther = sub.title.toLowerCase() == 'other';
+    final customServiceCtrl = TextEditingController();
 
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
-      builder: (ctx) => Container(
-        padding: const EdgeInsets.fromLTRB(22, 16, 22, 32),
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: Container(
-                width: 44,
-                height: 5,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFE2E8F0),
-                  borderRadius: BorderRadius.circular(3),
+      isScrollControlled: true,
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(22, 16, 22, 32),
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 44,
+                  height: 5,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFE2E8F0),
+                    borderRadius: BorderRadius.circular(3),
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: 18),
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: service.bg,
-                    borderRadius: BorderRadius.circular(14),
+              const SizedBox(height: 18),
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: service.bg,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Icon(sub.icon, color: service.fg, size: 26),
                   ),
-                  child: Icon(sub.icon, color: service.fg, size: 26),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        sub.title,
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w800,
-                          color: Color(0xFF1A3C5E),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          sub.title,
+                          style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFF1A3C5E),
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        sub.description,
-                        style: const TextStyle(fontSize: 12, color: Color(0xFF8FA3B1)),
-                      ),
-                    ],
+                        const SizedBox(height: 2),
+                        Text(
+                          sub.description,
+                          style: const TextStyle(fontSize: 12, color: Color(0xFF8FA3B1)),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              if (isOther) ...[
+                const SizedBox(height: 18),
+                const Text(
+                  'What service do you need?',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF1A3C5E),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: customServiceCtrl,
+                  autofocus: true,
+                  textInputAction: TextInputAction.done,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    color: Color(0xFF1A3C5E),
+                    fontWeight: FontWeight.w600,
+                  ),
+                  decoration: InputDecoration(
+                    hintText: 'Enter the ${service.label.toLowerCase()} service you need...',
+                    hintStyle: const TextStyle(
+                      fontSize: 13,
+                      color: Color(0xFF8FA3B1),
+                    ),
+                    prefixIcon: const Icon(
+                      Icons.edit_note_rounded,
+                      color: kDarkGreen,
+                      size: 22,
+                    ),
+                    filled: true,
+                    fillColor: const Color(0xFFF4F7FB),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: const BorderSide(color: kDarkGreen, width: 1.5),
+                    ),
                   ),
                 ),
               ],
-            ),
-            const SizedBox(height: 22),
-            SizedBox(
-              width: double.infinity,
-              height: 50,
-              child: ElevatedButton.icon(
-                onPressed: () {
-                  Navigator.pop(ctx);
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => QuickBookingPage(initialCategory: mappedCategory),
-                    ),
-                  );
-                },
-                icon: const Icon(Icons.flash_on_rounded, color: Colors.white, size: 20),
-                label: Text(
-                  sub.title.toLowerCase() == 'other'
-                      ? 'Book Live ${service.label} Provider'
-                      : 'Book Live ${sub.title} Provider',
-                ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: kDarkGreen,
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                ),
-              ),
-            ),
-            const SizedBox(height: 10),
-            SizedBox(
-              width: double.infinity,
-              height: 50,
-              child: OutlinedButton.icon(
-                onPressed: () {
-                  Navigator.pop(ctx);
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => AddPostPage(
-                        initialCategory: mappedCategory,
-                        initialTitle: sub.title.toLowerCase() == 'other'
-                            ? 'Other ${service.label} Request'
-                            : '${sub.title} Requirement',
+              const SizedBox(height: 20),
+              SizedBox(
+                width: double.infinity,
+                height: 50,
+                child: ElevatedButton.icon(
+                  onPressed: () {
+                    final customText = customServiceCtrl.text.trim();
+                    Navigator.pop(ctx);
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => QuickBookingPage(
+                          initialCategory: mappedCategory,
+                          initialCustomService: customText.isNotEmpty ? customText : null,
+                        ),
                       ),
-                    ),
-                  );
-                },
-                icon: const Icon(Icons.edit_note_rounded, color: kDarkGreen, size: 22),
-                label: const Text('Post Service Request for This'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: kDarkGreen,
-                  side: const BorderSide(color: kDarkGreen, width: 1.4),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    );
+                  },
+                  icon: const Icon(Icons.flash_on_rounded, color: Colors.white, size: 20),
+                  label: Text(
+                    isOther
+                        ? 'Book Live ${service.label} Provider'
+                        : 'Book Live ${sub.title} Provider',
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: kDarkGreen,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  ),
                 ),
               ),
-            ),
-          ],
+              const SizedBox(height: 10),
+              SizedBox(
+                width: double.infinity,
+                height: 50,
+                child: OutlinedButton.icon(
+                  onPressed: () {
+                    final customText = customServiceCtrl.text.trim();
+                    Navigator.pop(ctx);
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => AddPostPage(
+                          initialCategory: mappedCategory,
+                          initialTitle: isOther
+                              ? (customText.isNotEmpty ? customText : 'Other ${service.label} Request')
+                              : '${sub.title} Requirement',
+                        ),
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.edit_note_rounded, color: kDarkGreen, size: 22),
+                  label: const Text('Post Service Request for This'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: kDarkGreen,
+                    side: const BorderSide(color: kDarkGreen, width: 1.4),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -20,12 +20,14 @@ class CaregiverDetailPage extends StatefulWidget {
   final CaregiverPerson caregiver;
   final bool isRequested;
   final DateTime? initialDate;
+  final String? initialNote;
 
   const CaregiverDetailPage({
     super.key,
     required this.caregiver,
     this.isRequested = false,
     this.initialDate,
+    this.initialNote,
   });
 
   @override
@@ -124,7 +126,7 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
     DateTime? selectedDate;
     String? selectedTime;
     String activePeriodFilter = 'All';
-    final msgController = TextEditingController();
+    final msgController = TextEditingController(text: widget.initialNote ?? '');
 
     Future<void> pickCustomTime(
       void Function(void Function()) setSheetState,

@@ -21,7 +21,12 @@ const _kGold        = Color(0xFFE09000);
 
 class QuickBookingPage extends StatefulWidget {
   final String? initialCategory;
-  const QuickBookingPage({super.key, this.initialCategory});
+  final String? initialCustomService;
+  const QuickBookingPage({
+    super.key,
+    this.initialCategory,
+    this.initialCustomService,
+  });
 
   @override
   State<QuickBookingPage> createState() => _QuickBookingPageState();
@@ -31,6 +36,8 @@ class _QuickBookingPageState extends State<QuickBookingPage> {
   String _selectedCategory = 'All';
   String _selectedLocation = 'All';
   String _searchQuery = '';
+  String _customService = '';
+  final TextEditingController _customServiceCtrl = TextEditingController();
   DateTime _selectedDate = DateTime.now();
   bool _onlyFree = true;
   bool _isLoading = false;
@@ -72,7 +79,17 @@ class _QuickBookingPageState extends State<QuickBookingPage> {
     if (widget.initialCategory != null && _categories.contains(widget.initialCategory)) {
       _selectedCategory = widget.initialCategory!;
     }
+    if (widget.initialCustomService != null && widget.initialCustomService!.trim().isNotEmpty) {
+      _customService = widget.initialCustomService!.trim();
+      _customServiceCtrl.text = _customService;
+    }
     _fetchProviders();
+  }
+
+  @override
+  void dispose() {
+    _customServiceCtrl.dispose();
+    super.dispose();
   }
 
   String get _formattedDateParam {
@@ -109,7 +126,9 @@ class _QuickBookingPageState extends State<QuickBookingPage> {
         'date': _formattedDateParam,
         'only_free': 'true',
       };
-      if (_selectedCategory != 'All') queryParams['category'] = _selectedCategory;
+      if (_selectedCategory != 'All' && _selectedCategory != 'Other') {
+        queryParams['category'] = _selectedCategory;
+      }
       if (_selectedLocation != 'All') queryParams['city'] = _selectedLocation;
       if (_searchQuery.isNotEmpty) queryParams['search'] = _searchQuery;
 
@@ -205,8 +224,9 @@ class _QuickBookingPageState extends State<QuickBookingPage> {
   List<CaregiverPerson> get _filteredProviders {
     final source = _liveProviders;
 
-    return source.where((p) {
+    final baseMatches = source.where((p) {
       final matchesCategory = _selectedCategory == 'All' ||
+          _selectedCategory == 'Other' ||
           p.category.toLowerCase().contains(_selectedCategory.toLowerCase());
 
       final matchesLocation = _selectedLocation == 'All' ||
@@ -221,6 +241,21 @@ class _QuickBookingPageState extends State<QuickBookingPage> {
 
       return matchesCategory && matchesLocation && matchesSearch && isFree;
     }).toList();
+
+    if (_selectedCategory == 'Other' && _customService.isNotEmpty) {
+      final q = _customService.toLowerCase();
+      final customMatches = baseMatches.where((p) {
+        return p.category.toLowerCase().contains(q) ||
+            p.role.toLowerCase().contains(q) ||
+            p.name.toLowerCase().contains(q) ||
+            p.tags.any((t) => t.toLowerCase().contains(q));
+      }).toList();
+      if (customMatches.isNotEmpty) {
+        return customMatches;
+      }
+    }
+
+    return baseMatches;
   }
 
   Future<void> _pickDate() async {
@@ -255,6 +290,8 @@ class _QuickBookingPageState extends State<QuickBookingPage> {
       _selectedCategory = 'All';
       _selectedLocation = 'All';
       _searchQuery = '';
+      _customService = '';
+      _customServiceCtrl.clear();
       _selectedDate = DateTime.now();
       _onlyFree = true;
     });
@@ -633,7 +670,13 @@ class _QuickBookingPageState extends State<QuickBookingPage> {
                                     }).toList(),
                                     onChanged: (val) {
                                       if (val != null) {
-                                        setState(() => _selectedCategory = val);
+                                        setState(() {
+                                          _selectedCategory = val;
+                                          if (val != 'Other') {
+                                            _customService = '';
+                                            _customServiceCtrl.clear();
+                                          }
+                                        });
                                         _fetchProviders();
                                       }
                                     },
@@ -645,6 +688,70 @@ class _QuickBookingPageState extends State<QuickBookingPage> {
                         ),
                       ],
                     ),
+
+                    // Custom Service Input Box when "Other" is selected
+                    if (_selectedCategory == 'Other' || _customService.isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      const Text(
+                        'Required Service (Other)',
+                        style: TextStyle(
+                          color: _kHeaderGreen,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Container(
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF3FAF6),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: _kHeaderGreen.withValues(alpha: 0.45),
+                            width: 1.2,
+                          ),
+                        ),
+                        child: TextField(
+                          controller: _customServiceCtrl,
+                          onChanged: (val) {
+                            setState(() => _customService = val.trim());
+                          },
+                          style: const TextStyle(
+                            color: _kText,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                          decoration: InputDecoration(
+                            hintText: 'Enter the service you need (e.g. CCTV, Roof repair...)',
+                            hintStyle: const TextStyle(color: _kSubtext, fontSize: 12),
+                            prefixIcon: const Icon(
+                              Icons.edit_note_rounded,
+                              size: 20,
+                              color: _kHeaderGreen,
+                            ),
+                            suffixIcon: _customService.isNotEmpty
+                                ? GestureDetector(
+                                    onTap: () {
+                                      setState(() {
+                                        _customService = '';
+                                        _customServiceCtrl.clear();
+                                      });
+                                    },
+                                    child: const Icon(
+                                      Icons.close_rounded,
+                                      size: 16,
+                                      color: _kSubtext,
+                                    ),
+                                  )
+                                : null,
+                            border: InputBorder.none,
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 12,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
 
                     const SizedBox(height: 14),
 
@@ -848,6 +955,9 @@ class _QuickBookingPageState extends State<QuickBookingPage> {
                               builder: (_) => CaregiverDetailPage(
                                 caregiver: c,
                                 initialDate: _selectedDate,
+                                initialNote: _customService.isNotEmpty
+                                    ? 'Service Needed: $_customService'
+                                    : null,
                               ),
                             ),
                           );
