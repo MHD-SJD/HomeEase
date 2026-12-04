@@ -422,7 +422,13 @@ class _HomePageState extends State<HomePage>
                           Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              _HomeEaseLogo(size: 26, color: Colors.white),
+                              Image.asset(
+                                'lib/images/logo.png',
+                                width: 28,
+                                height: 28,
+                                fit: BoxFit.contain,
+                                errorBuilder: (_, __, ___) => const _HomeEaseLogo(size: 26, color: Colors.white),
+                              ),
                               const SizedBox(width: 8),
                               const Text(
                                 'HomeEase',
@@ -628,6 +634,7 @@ class _HomePageState extends State<HomePage>
         accentLine: 'for a Better Home',
         btnLabel: 'Book a Service',
         onTap: () => setState(() => _navIndex = 1),
+<<<<<<< HEAD
       ),
       (
         topLines: 'Instant Free\nVerified Experts\n',
@@ -755,6 +762,35 @@ class _HomePageState extends State<HomePage>
                             ],
                           ),
                         ),
+=======
+        child: Container(
+          height: 155,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.06),
+                blurRadius: 14,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              // Background image: customer/lib/images/homeease_promo_banner.png
+              Image.asset(
+                'lib/images/homeease_promo_banner.png',
+                fit: BoxFit.cover,
+                alignment: const Alignment(0.65, 0.0),
+                errorBuilder: (_, __, ___) => Container(
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [
+                        Color(0xFFD6F5EC),
+                        Color(0xFFE8F8F5),
+>>>>>>> origin/moon
                       ],
                     ),
                   ),
