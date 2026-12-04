@@ -106,7 +106,7 @@ async def register(payload: Dict[str, Any]):
                 user_id, first_name, last_name, phone, email, nic,
                 headline, category, city, district, wallet_balance, verification_status
             )
-            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 0.00, 'Pending Verification')
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 0.00, 'Not Started')
             """,
             user_record["id"],
             first_name,
@@ -169,8 +169,14 @@ async def register(payload: Dict[str, Any]):
             "success": True,
             "requires_approval": True,
             "approval_status": "pending",
-            "message": "Registration submitted successfully! Your account is pending Administrator approval. You will receive access once approved by an administrator.",
+            "access_token": access_token,
+            "refresh_token": refresh_token,
+            "token": access_token,
+            "accessToken": access_token,
+            "token_type": "bearer",
+            "message": "Registration submitted successfully! Please complete your KYC verification while your account is pending Administrator approval.",
             "user": user_out,
+            "provider": user_out if role == "service_provider" else None,
         }
 
     return {

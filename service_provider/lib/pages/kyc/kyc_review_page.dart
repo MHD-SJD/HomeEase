@@ -60,7 +60,7 @@ class _KycReviewPageState extends State<KycReviewPage> {
     });
 
     _kycService.setAgreedToTerms(true);
-    await _kycService.submitApplication();
+    final submitted = await _kycService.submitApplication();
 
     if (!mounted) return;
 
@@ -68,9 +68,22 @@ class _KycReviewPageState extends State<KycReviewPage> {
       _isSubmitting = false;
     });
 
+    if (!submitted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            _kycService.errorMessage ??
+                'Failed to submit KYC application. Please retry.',
+          ),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+      return;
+    }
+
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text('KYC Application submitted successfully! (Frontend Simulation)'),
+        content: Text('KYC Application submitted and saved for verification!'),
         backgroundColor: Colors.green,
         duration: Duration(seconds: 2),
       ),

@@ -2,7 +2,13 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from typing import Dict, Any, List
 from app.database import fetch_one, fetch_all, execute
 from app.auth import get_current_user
-from app.schemas.booking import BookingCreate, BookingResponse, BookingStatusUpdate, BookingUpdate
+from app.schemas.booking import (
+    BookingCreate,
+    BookingResponse,
+    BookingReviewCreate,
+    BookingStatusUpdate,
+    BookingUpdate,
+)
 from fastapi import Query
 from typing import Optional
 
@@ -86,6 +92,7 @@ async def create_booking(
 
     return BookingResponse(
         id=str(booking["id"]),
+        provider_profile_id=str(booking["provider_profile_id"]) if booking.get("provider_profile_id") else None,
         caregiver_name=booking["caregiver_name"],
         service_title=booking["service_title"],
         category=booking["category_name"],
@@ -97,6 +104,124 @@ async def create_booking(
         notes=booking.get("notes"),
         created_at=booking.get("created_at"),
     )
+
+
+@router.post("/{booking_id}/review")
+async def submit_or_skip_booking_review(
+    booking_id: str,
+    payload: BookingReviewCreate,
+    current_user: Dict[str, Any] = Depends(get_current_user),
+):
+    """
+    Allows a customer to optionally submit a rating (1-5) and feedback for a completed booking,
+    or skip the review. Updates `bookings`, `provider_reviews`, and recalculates `provider_profiles.rating`.
+    """
+    user_id = current_user["id"]
+    booking = await fetch_one(
+        """
+        SELECT id, customer_id, provider_profile_id, caregiver_name, status
+        FROM bookings
+        WHERE id::text = $1 AND (customer_id = $2 OR $3 = 'admin')
+        """,
+        booking_id,
+        user_id,
+        current_user.get("role", "customer"),
+    )
+    if not booking:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Booking not found.")
+
+    if payload.skip:
+        await execute(
+            """
+            UPDATE bookings
+            SET review_skipped = TRUE, updated_at = CURRENT_TIMESTAMP
+            WHERE id = $1
+            """,
+            booking["id"],
+        )
+        return {"success": True, "skipped": True, "booking_id": str(booking["id"])}
+
+    if payload.rating is None or payload.rating < 1.0 or payload.rating > 5.0:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Please select a rating between 1.0 and 5.0 stars.",
+        )
+
+    clean_comment = (payload.comment or "").strip()
+    rating_val = round(float(payload.rating), 1)
+
+    await execute(
+        """
+        UPDATE bookings
+        SET customer_rating = $1,
+            customer_feedback = $2,
+            review_skipped = FALSE,
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id = $3
+        """,
+        rating_val,
+        clean_comment,
+        booking["id"],
+    )
+
+    provider_profile_id = booking.get("provider_profile_id")
+    if not provider_profile_id and booking.get("caregiver_name"):
+        prov = await fetch_one(
+            """
+            SELECT id FROM provider_profiles
+            WHERE LOWER(TRIM(first_name || ' ' || last_name)) = LOWER($1)
+            LIMIT 1
+            """,
+            booking["caregiver_name"].strip(),
+        )
+        if prov:
+            provider_profile_id = prov["id"]
+
+    if provider_profile_id:
+        cust_name = f"{current_user.get('first_name', '')} {current_user.get('last_name', '')}".strip()
+        if not cust_name:
+            cust_name = current_user.get("email", "Customer").split("@")[0].capitalize()
+
+        await execute(
+            """
+            INSERT INTO provider_reviews (provider_profile_id, customer_id, customer_name, rating, comment, booking_id)
+            VALUES ($1, $2, $3, $4, $5, $6)
+            """,
+            provider_profile_id,
+            user_id,
+            cust_name,
+            rating_val,
+            clean_comment,
+            booking["id"],
+        )
+
+        stats = await fetch_one(
+            """
+            SELECT AVG(rating)::numeric(3,2) AS avg_rating, COUNT(*) AS cnt
+            FROM provider_reviews
+            WHERE provider_profile_id = $1
+            """,
+            provider_profile_id,
+        )
+        if stats:
+            await execute(
+                """
+                UPDATE provider_profiles
+                SET rating = $1, review_count = $2
+                WHERE id = $3
+                """,
+                float(stats["avg_rating"] or rating_val),
+                int(stats["cnt"] or 1),
+                provider_profile_id,
+            )
+
+    return {
+        "success": True,
+        "skipped": False,
+        "booking_id": str(booking["id"]),
+        "rating": rating_val,
+        "comment": clean_comment,
+    }
 
 
 @router.get("/me", response_model=List[BookingResponse])
@@ -127,8 +252,8 @@ async def list_my_bookings(
     where_clause = " AND ".join(conditions)
     rows = await fetch_all(
         f"""
-        SELECT id, caregiver_name, service_title, category_name, scheduled_date, scheduled_time,
-               address_line, city, notes, status, created_at
+        SELECT id, provider_profile_id, caregiver_name, service_title, category_name, scheduled_date, scheduled_time,
+               address_line, city, notes, status, customer_rating, customer_feedback, review_skipped, created_at
         FROM bookings
         WHERE {where_clause}
         ORDER BY scheduled_date DESC, created_at DESC
@@ -139,6 +264,7 @@ async def list_my_bookings(
     return [
         BookingResponse(
             id=str(r["id"]),
+            provider_profile_id=str(r["provider_profile_id"]) if r.get("provider_profile_id") else None,
             caregiver_name=r["caregiver_name"],
             service_title=r["service_title"],
             category=r["category_name"],
@@ -148,6 +274,9 @@ async def list_my_bookings(
             address_line=r.get("address_line"),
             city=r.get("city"),
             notes=r.get("notes"),
+            customer_rating=float(r["customer_rating"]) if r.get("customer_rating") is not None else None,
+            customer_feedback=r.get("customer_feedback"),
+            review_skipped=bool(r.get("review_skipped") or False),
             created_at=r.get("created_at"),
         )
         for r in rows
@@ -165,8 +294,8 @@ async def get_booking_detail(
     user_id = current_user["id"]
     r = await fetch_one(
         """
-        SELECT id, caregiver_name, service_title, category_name, scheduled_date, scheduled_time,
-               address_line, city, notes, status, created_at
+        SELECT id, provider_profile_id, caregiver_name, service_title, category_name, scheduled_date, scheduled_time,
+               address_line, city, notes, status, customer_rating, customer_feedback, review_skipped, created_at
         FROM bookings
         WHERE id = $1 AND customer_id = $2
         """,
@@ -178,6 +307,7 @@ async def get_booking_detail(
 
     return BookingResponse(
         id=str(r["id"]),
+        provider_profile_id=str(r["provider_profile_id"]) if r.get("provider_profile_id") else None,
         caregiver_name=r["caregiver_name"],
         service_title=r["service_title"],
         category=r["category_name"],
@@ -187,6 +317,9 @@ async def get_booking_detail(
         address_line=r.get("address_line"),
         city=r.get("city"),
         notes=r.get("notes"),
+        customer_rating=float(r["customer_rating"]) if r.get("customer_rating") is not None else None,
+        customer_feedback=r.get("customer_feedback"),
+        review_skipped=bool(r.get("review_skipped") or False),
         created_at=r.get("created_at"),
     )
 
@@ -295,6 +428,7 @@ async def confirm_booking(
 
     return BookingResponse(
         id=str(booking["id"]),
+        provider_profile_id=str(booking["provider_profile_id"]) if booking.get("provider_profile_id") else None,
         caregiver_name=booking["caregiver_name"],
         service_title=booking["service_title"],
         category=booking["category_name"],
@@ -306,6 +440,124 @@ async def confirm_booking(
         notes=booking.get("notes"),
         created_at=booking.get("created_at"),
     )
+
+
+@router.post("/{booking_id}/review")
+async def submit_or_skip_booking_review(
+    booking_id: str,
+    payload: BookingReviewCreate,
+    current_user: Dict[str, Any] = Depends(get_current_user),
+):
+    """
+    Allows a customer to optionally submit a rating (1-5) and feedback for a completed booking,
+    or skip the review. Updates `bookings`, `provider_reviews`, and recalculates `provider_profiles.rating`.
+    """
+    user_id = current_user["id"]
+    booking = await fetch_one(
+        """
+        SELECT id, customer_id, provider_profile_id, caregiver_name, status
+        FROM bookings
+        WHERE id::text = $1 AND (customer_id = $2 OR $3 = 'admin')
+        """,
+        booking_id,
+        user_id,
+        current_user.get("role", "customer"),
+    )
+    if not booking:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Booking not found.")
+
+    if payload.skip:
+        await execute(
+            """
+            UPDATE bookings
+            SET review_skipped = TRUE, updated_at = CURRENT_TIMESTAMP
+            WHERE id = $1
+            """,
+            booking["id"],
+        )
+        return {"success": True, "skipped": True, "booking_id": str(booking["id"])}
+
+    if payload.rating is None or payload.rating < 1.0 or payload.rating > 5.0:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Please select a rating between 1.0 and 5.0 stars.",
+        )
+
+    clean_comment = (payload.comment or "").strip()
+    rating_val = round(float(payload.rating), 1)
+
+    await execute(
+        """
+        UPDATE bookings
+        SET customer_rating = $1,
+            customer_feedback = $2,
+            review_skipped = FALSE,
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id = $3
+        """,
+        rating_val,
+        clean_comment,
+        booking["id"],
+    )
+
+    provider_profile_id = booking.get("provider_profile_id")
+    if not provider_profile_id and booking.get("caregiver_name"):
+        prov = await fetch_one(
+            """
+            SELECT id FROM provider_profiles
+            WHERE LOWER(TRIM(first_name || ' ' || last_name)) = LOWER($1)
+            LIMIT 1
+            """,
+            booking["caregiver_name"].strip(),
+        )
+        if prov:
+            provider_profile_id = prov["id"]
+
+    if provider_profile_id:
+        cust_name = f"{current_user.get('first_name', '')} {current_user.get('last_name', '')}".strip()
+        if not cust_name:
+            cust_name = current_user.get("email", "Customer").split("@")[0].capitalize()
+
+        await execute(
+            """
+            INSERT INTO provider_reviews (provider_profile_id, customer_id, customer_name, rating, comment, booking_id)
+            VALUES ($1, $2, $3, $4, $5, $6)
+            """,
+            provider_profile_id,
+            user_id,
+            cust_name,
+            rating_val,
+            clean_comment,
+            booking["id"],
+        )
+
+        stats = await fetch_one(
+            """
+            SELECT AVG(rating)::numeric(3,2) AS avg_rating, COUNT(*) AS cnt
+            FROM provider_reviews
+            WHERE provider_profile_id = $1
+            """,
+            provider_profile_id,
+        )
+        if stats:
+            await execute(
+                """
+                UPDATE provider_profiles
+                SET rating = $1, review_count = $2
+                WHERE id = $3
+                """,
+                float(stats["avg_rating"] or rating_val),
+                int(stats["cnt"] or 1),
+                provider_profile_id,
+            )
+
+    return {
+        "success": True,
+        "skipped": False,
+        "booking_id": str(booking["id"]),
+        "rating": rating_val,
+        "comment": clean_comment,
+    }
 
 
 @router.post("/{booking_id}/cancel", response_model=BookingResponse)
@@ -350,6 +602,7 @@ async def cancel_booking(
 
     return BookingResponse(
         id=str(booking["id"]),
+        provider_profile_id=str(booking["provider_profile_id"]) if booking.get("provider_profile_id") else None,
         caregiver_name=booking["caregiver_name"],
         service_title=booking["service_title"],
         category=booking["category_name"],
@@ -361,6 +614,124 @@ async def cancel_booking(
         notes=booking.get("notes"),
         created_at=booking.get("created_at"),
     )
+
+
+@router.post("/{booking_id}/review")
+async def submit_or_skip_booking_review(
+    booking_id: str,
+    payload: BookingReviewCreate,
+    current_user: Dict[str, Any] = Depends(get_current_user),
+):
+    """
+    Allows a customer to optionally submit a rating (1-5) and feedback for a completed booking,
+    or skip the review. Updates `bookings`, `provider_reviews`, and recalculates `provider_profiles.rating`.
+    """
+    user_id = current_user["id"]
+    booking = await fetch_one(
+        """
+        SELECT id, customer_id, provider_profile_id, caregiver_name, status
+        FROM bookings
+        WHERE id::text = $1 AND (customer_id = $2 OR $3 = 'admin')
+        """,
+        booking_id,
+        user_id,
+        current_user.get("role", "customer"),
+    )
+    if not booking:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Booking not found.")
+
+    if payload.skip:
+        await execute(
+            """
+            UPDATE bookings
+            SET review_skipped = TRUE, updated_at = CURRENT_TIMESTAMP
+            WHERE id = $1
+            """,
+            booking["id"],
+        )
+        return {"success": True, "skipped": True, "booking_id": str(booking["id"])}
+
+    if payload.rating is None or payload.rating < 1.0 or payload.rating > 5.0:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Please select a rating between 1.0 and 5.0 stars.",
+        )
+
+    clean_comment = (payload.comment or "").strip()
+    rating_val = round(float(payload.rating), 1)
+
+    await execute(
+        """
+        UPDATE bookings
+        SET customer_rating = $1,
+            customer_feedback = $2,
+            review_skipped = FALSE,
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id = $3
+        """,
+        rating_val,
+        clean_comment,
+        booking["id"],
+    )
+
+    provider_profile_id = booking.get("provider_profile_id")
+    if not provider_profile_id and booking.get("caregiver_name"):
+        prov = await fetch_one(
+            """
+            SELECT id FROM provider_profiles
+            WHERE LOWER(TRIM(first_name || ' ' || last_name)) = LOWER($1)
+            LIMIT 1
+            """,
+            booking["caregiver_name"].strip(),
+        )
+        if prov:
+            provider_profile_id = prov["id"]
+
+    if provider_profile_id:
+        cust_name = f"{current_user.get('first_name', '')} {current_user.get('last_name', '')}".strip()
+        if not cust_name:
+            cust_name = current_user.get("email", "Customer").split("@")[0].capitalize()
+
+        await execute(
+            """
+            INSERT INTO provider_reviews (provider_profile_id, customer_id, customer_name, rating, comment, booking_id)
+            VALUES ($1, $2, $3, $4, $5, $6)
+            """,
+            provider_profile_id,
+            user_id,
+            cust_name,
+            rating_val,
+            clean_comment,
+            booking["id"],
+        )
+
+        stats = await fetch_one(
+            """
+            SELECT AVG(rating)::numeric(3,2) AS avg_rating, COUNT(*) AS cnt
+            FROM provider_reviews
+            WHERE provider_profile_id = $1
+            """,
+            provider_profile_id,
+        )
+        if stats:
+            await execute(
+                """
+                UPDATE provider_profiles
+                SET rating = $1, review_count = $2
+                WHERE id = $3
+                """,
+                float(stats["avg_rating"] or rating_val),
+                int(stats["cnt"] or 1),
+                provider_profile_id,
+            )
+
+    return {
+        "success": True,
+        "skipped": False,
+        "booking_id": str(booking["id"]),
+        "rating": rating_val,
+        "comment": clean_comment,
+    }
 
 
 @router.post("/{booking_id}/complete", response_model=BookingResponse)
@@ -411,6 +782,7 @@ async def complete_booking(
 
     return BookingResponse(
         id=str(booking["id"]),
+        provider_profile_id=str(booking["provider_profile_id"]) if booking.get("provider_profile_id") else None,
         caregiver_name=booking["caregiver_name"],
         service_title=booking["service_title"],
         category=booking["category_name"],
@@ -422,3 +794,121 @@ async def complete_booking(
         notes=booking.get("notes"),
         created_at=booking.get("created_at"),
     )
+
+
+@router.post("/{booking_id}/review")
+async def submit_or_skip_booking_review(
+    booking_id: str,
+    payload: BookingReviewCreate,
+    current_user: Dict[str, Any] = Depends(get_current_user),
+):
+    """
+    Allows a customer to optionally submit a rating (1-5) and feedback for a completed booking,
+    or skip the review. Updates `bookings`, `provider_reviews`, and recalculates `provider_profiles.rating`.
+    """
+    user_id = current_user["id"]
+    booking = await fetch_one(
+        """
+        SELECT id, customer_id, provider_profile_id, caregiver_name, status
+        FROM bookings
+        WHERE id::text = $1 AND (customer_id = $2 OR $3 = 'admin')
+        """,
+        booking_id,
+        user_id,
+        current_user.get("role", "customer"),
+    )
+    if not booking:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Booking not found.")
+
+    if payload.skip:
+        await execute(
+            """
+            UPDATE bookings
+            SET review_skipped = TRUE, updated_at = CURRENT_TIMESTAMP
+            WHERE id = $1
+            """,
+            booking["id"],
+        )
+        return {"success": True, "skipped": True, "booking_id": str(booking["id"])}
+
+    if payload.rating is None or payload.rating < 1.0 or payload.rating > 5.0:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Please select a rating between 1.0 and 5.0 stars.",
+        )
+
+    clean_comment = (payload.comment or "").strip()
+    rating_val = round(float(payload.rating), 1)
+
+    await execute(
+        """
+        UPDATE bookings
+        SET customer_rating = $1,
+            customer_feedback = $2,
+            review_skipped = FALSE,
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id = $3
+        """,
+        rating_val,
+        clean_comment,
+        booking["id"],
+    )
+
+    provider_profile_id = booking.get("provider_profile_id")
+    if not provider_profile_id and booking.get("caregiver_name"):
+        prov = await fetch_one(
+            """
+            SELECT id FROM provider_profiles
+            WHERE LOWER(TRIM(first_name || ' ' || last_name)) = LOWER($1)
+            LIMIT 1
+            """,
+            booking["caregiver_name"].strip(),
+        )
+        if prov:
+            provider_profile_id = prov["id"]
+
+    if provider_profile_id:
+        cust_name = f"{current_user.get('first_name', '')} {current_user.get('last_name', '')}".strip()
+        if not cust_name:
+            cust_name = current_user.get("email", "Customer").split("@")[0].capitalize()
+
+        await execute(
+            """
+            INSERT INTO provider_reviews (provider_profile_id, customer_id, customer_name, rating, comment, booking_id)
+            VALUES ($1, $2, $3, $4, $5, $6)
+            """,
+            provider_profile_id,
+            user_id,
+            cust_name,
+            rating_val,
+            clean_comment,
+            booking["id"],
+        )
+
+        stats = await fetch_one(
+            """
+            SELECT AVG(rating)::numeric(3,2) AS avg_rating, COUNT(*) AS cnt
+            FROM provider_reviews
+            WHERE provider_profile_id = $1
+            """,
+            provider_profile_id,
+        )
+        if stats:
+            await execute(
+                """
+                UPDATE provider_profiles
+                SET rating = $1, review_count = $2
+                WHERE id = $3
+                """,
+                float(stats["avg_rating"] or rating_val),
+                int(stats["cnt"] or 1),
+                provider_profile_id,
+            )
+
+    return {
+        "success": True,
+        "skipped": False,
+        "booking_id": str(booking["id"]),
+        "rating": rating_val,
+        "comment": clean_comment,
+    }

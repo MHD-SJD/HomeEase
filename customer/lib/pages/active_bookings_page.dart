@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import '../services/booking_service.dart';
 import '../services/theme_service.dart';
 import '../components/sos_safety_sheet.dart';
+import '../components/rate_provider_sheet.dart';
 
 // ─────────────────────────────────────────────
 //  Dynamic Design tokens via ThemeService
@@ -31,7 +32,8 @@ class _ActiveBookingsPageState extends State<ActiveBookingsPage>
   late Animation<double> _fade;
   late Animation<Offset> _slide;
 
-  final List<String> _filters = ['All', 'Requested', 'Confirmed', 'In Progress', 'Cancelled'];
+  final List<String> _filters = ['All', 'Requested', 'Confirmed', 'In Progress', 'Completed', 'Cancelled'];
+  bool _hasPromptedReview = false;
 
   @override
   void initState() {
@@ -47,6 +49,22 @@ class _ActiveBookingsPageState extends State<ActiveBookingsPage>
     _fade = CurvedAnimation(parent: _ctrl, curve: Curves.easeOut);
     _slide = Tween<Offset>(begin: const Offset(0, 0.05), end: Offset.zero)
         .animate(CurvedAnimation(parent: _ctrl, curve: Curves.easeOutCubic));
+    BookingService.instance.fetchBookings().then((_) => _maybePromptCompletedReview());
+  }
+
+  void _maybePromptCompletedReview() {
+    if (!mounted || _hasPromptedReview) return;
+    final pendingReview = BookingService.instance.bookings.where(
+      (b) => b.status == 'Completed' && b.customerRating == null && !b.reviewSkipped,
+    );
+    if (pendingReview.isNotEmpty) {
+      _hasPromptedReview = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          RateProviderSheet.show(context, booking: pendingReview.first);
+        }
+      });
+    }
   }
 
   @override
@@ -197,17 +215,20 @@ class _ActiveBookingsPageState extends State<ActiveBookingsPage>
                       fontWeight: FontWeight.w800,
                     ),
                   ),
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: const Icon(
-                      Icons.refresh_rounded,
-                      color: Colors.white,
-                      size: 20,
+                  GestureDetector(
+                    onTap: () => BookingService.instance.fetchBookings(),
+                    child: Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Icon(
+                        Icons.refresh_rounded,
+                        color: Colors.white,
+                        size: 20,
+                      ),
                     ),
                   ),
                 ],
@@ -354,6 +375,10 @@ class _ActiveBookingsPageState extends State<ActiveBookingsPage>
       statusBg = const Color(0xFFE9F5EC);
       statusFg = _kGreenActive;
       statusIcon = Icons.event_available_rounded;
+    } else if (item.status == 'Completed') {
+      statusBg = const Color(0xFFE9F5EC);
+      statusFg = _kGreenActive;
+      statusIcon = Icons.task_alt_rounded;
     } else if (item.status == 'Cancelled') {
       statusBg = const Color(0xFFFFEBEE);
       statusFg = Colors.redAccent;
@@ -566,6 +591,64 @@ class _ActiveBookingsPageState extends State<ActiveBookingsPage>
                   icon: const Icon(Icons.shield_rounded, size: 14),
                   label: const Text('SOS', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900)),
                 ),
+              ] else if (item.status == 'Completed') ...[
+                if (item.customerRating != null)
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFF8E1),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: const Color(0xFFFDE68A)),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.star_rounded, color: Color(0xFFF59E0B), size: 16),
+                        const SizedBox(width: 4),
+                        Text(
+                          '${item.customerRating!.toStringAsFixed(1)} • Rated',
+                          style: const TextStyle(
+                            color: Color(0xFFB45309),
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                else ...[
+                  if (!item.reviewSkipped)
+                    TextButton(
+                      onPressed: () => BookingService.instance.submitBookingReview(
+                        bookingId: item.id,
+                        skip: true,
+                      ),
+                      child: Text(
+                        'Skip',
+                        style: TextStyle(
+                          color: _kSubtext,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  const SizedBox(width: 6),
+                  ElevatedButton.icon(
+                    onPressed: () => RateProviderSheet.show(context, booking: item),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFFF59E0B),
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      elevation: 0,
+                    ),
+                    icon: const Icon(Icons.star_rounded, size: 15),
+                    label: const Text(
+                      'Rate & Feedback',
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                ],
               ],
             ],
           ),

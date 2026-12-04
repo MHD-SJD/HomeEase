@@ -6,6 +6,7 @@ import 'api_client.dart';
 // ─────────────────────────────────────────────
 class Booking {
   final String id;
+  final String? providerProfileId;
   final String caregiverName;
   final String serviceTitle;
   final String category;
@@ -13,12 +14,16 @@ class Booking {
   DateTime bookingDate;      // Actual date for calendar highlighting
   String? selectedTime;      // User-selected time slot
   final String location;
-  String status; // 'Requested', 'Confirmed', 'In Progress', 'Cancelled'
+  String status; // 'Requested', 'Confirmed', 'In Progress', 'Completed', 'Cancelled'
   final IconData icon;
   final List<Color> avatarGradient;
+  double? customerRating;
+  String? customerFeedback;
+  bool reviewSkipped;
 
   Booking({
     required this.id,
+    this.providerProfileId,
     required this.caregiverName,
     required this.serviceTitle,
     required this.category,
@@ -29,6 +34,9 @@ class Booking {
     required this.status,
     required this.icon,
     required this.avatarGradient,
+    this.customerRating,
+    this.customerFeedback,
+    this.reviewSkipped = false,
   });
 }
 
@@ -76,6 +84,7 @@ class BookingService extends ChangeNotifier {
             _bookings.add(
               Booking(
                 id: id,
+                providerProfileId: item['provider_profile_id']?.toString(),
                 caregiverName: caregiver,
                 serviceTitle: title,
                 category: category,
@@ -86,6 +95,9 @@ class BookingService extends ChangeNotifier {
                 status: _normalizeStatus(statusRaw),
                 icon: _categoryIcon(category),
                 avatarGradient: _avatarGradient(caregiver),
+                customerRating: (item['customer_rating'] as num?)?.toDouble(),
+                customerFeedback: item['customer_feedback']?.toString(),
+                reviewSkipped: item['review_skipped'] == true,
               ),
             );
           }
@@ -232,6 +244,49 @@ class BookingService extends ChangeNotifier {
       } catch (e) {
         debugPrint('[BookingService] Backend cancelBooking error: $e');
       }
+    }
+  }
+
+  /// Submit an optional rating & feedback for a completed booking, or skip it.
+  /// Returns `null` on success, or an error message on failure.
+  Future<String?> submitBookingReview({
+    required String bookingId,
+    double? rating,
+    String? comment,
+    bool skip = false,
+  }) async {
+    await ApiClient.instance.ensureInitialized();
+    if (!ApiClient.instance.isAuthenticated) {
+      return 'Please sign in to submit feedback.';
+    }
+    try {
+      final res = await ApiClient.instance.post(
+        '/bookings/$bookingId/review',
+        body: {
+          'rating': ?rating,
+          'comment': ?comment,
+          'skip': skip,
+        },
+      );
+      if (!res.isSuccess) {
+        return res.errorMessage ?? 'Could not save review.';
+      }
+
+      final idx = _bookings.indexWhere((b) => b.id == bookingId);
+      if (idx != -1) {
+        if (skip) {
+          _bookings[idx].reviewSkipped = true;
+        } else {
+          _bookings[idx].customerRating = rating;
+          _bookings[idx].customerFeedback = comment;
+          _bookings[idx].reviewSkipped = false;
+        }
+        notifyListeners();
+      }
+      return null;
+    } catch (e) {
+      debugPrint('[BookingService] submitBookingReview error: $e');
+      return 'Network error while saving review.';
     }
   }
 

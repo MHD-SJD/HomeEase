@@ -371,7 +371,12 @@ async def init_schema():
     ALTER TABLE provider_profiles ADD COLUMN IF NOT EXISTS specializations TEXT DEFAULT '';
     ALTER TABLE provider_profiles ADD COLUMN IF NOT EXISTS qualifications TEXT DEFAULT '';
     ALTER TABLE provider_profiles ADD COLUMN IF NOT EXISTS avatar_url TEXT;
+    ALTER TABLE provider_profiles ADD COLUMN IF NOT EXISTS kyc_data JSONB;
     ALTER TABLE provider_profiles ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP;
+    ALTER TABLE bookings ADD COLUMN IF NOT EXISTS customer_rating NUMERIC(2, 1);
+    ALTER TABLE bookings ADD COLUMN IF NOT EXISTS customer_feedback TEXT;
+    ALTER TABLE bookings ADD COLUMN IF NOT EXISTS review_skipped BOOLEAN DEFAULT FALSE;
+    ALTER TABLE provider_reviews ADD COLUMN IF NOT EXISTS booking_id UUID REFERENCES bookings(id) ON DELETE SET NULL;
 
     ALTER TABLE service_categories ADD COLUMN IF NOT EXISTS color VARCHAR(50) DEFAULT '#2BAAAA';
     ALTER TABLE service_categories ADD COLUMN IF NOT EXISTS bg VARCHAR(50) DEFAULT '#E8F8F8';
