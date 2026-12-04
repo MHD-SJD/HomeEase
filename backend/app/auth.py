@@ -99,6 +99,42 @@ async def get_current_user(
     return user
 
 
+async def get_current_onboarding_user(
+    credentials: HTTPAuthorizationCredentials = Depends(security),
+) -> Dict[str, Any]:
+    """Allows active users as well as newly registered pending providers completing KYC."""
+    token = credentials.credentials
+    payload = decode_token(token)
+    user_id = payload.get("sub")
+    if not user_id:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid token payload.",
+        )
+
+    user = await fetch_one(
+        """
+        SELECT id, email, first_name, last_name, phone, role, is_active, approval_status, created_at
+        FROM users
+        WHERE id = $1
+        """,
+        user_id,
+    )
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="User account no longer exists.",
+        )
+    approval_status = (user.get("approval_status") or "approved").lower()
+    if not user.get("is_active", True) and approval_status != "pending":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="User account is deactivated.",
+        )
+
+    return user
+
+
 async def get_optional_user(
     credentials: Optional[HTTPAuthorizationCredentials] = Depends(optional_security),
 ) -> Optional[Dict[str, Any]]:

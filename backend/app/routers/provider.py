@@ -1,16 +1,17 @@
+import json
 import uuid
 from datetime import datetime, timezone
 from fastapi import APIRouter, HTTPException, status, Depends
 from typing import Dict, Any, Optional, List
 from app.database import fetch_one, fetch_all, execute
-from app.auth import get_current_user
+from app.auth import get_current_user, get_current_onboarding_user
 from app.schemas.wallet import TopUpCreate, PayoutRequestCreate
 
 router = APIRouter(tags=["Service Provider"])
 
 
 @router.get("/provider/profile")
-async def get_provider_profile(current_user: Dict[str, Any] = Depends(get_current_user)):
+async def get_provider_profile(current_user: Dict[str, Any] = Depends(get_current_onboarding_user)):
     """Fetches full provider profile, KYC status, and wallet information."""
     user_id = str(current_user["id"])
     email = current_user.get("email", "")
@@ -409,8 +410,30 @@ async def update_provider_online_status(
     return {"success": True, "isOnline": is_online}
 
 
+def _parse_years_exp(raw_years: Any) -> Optional[int]:
+    if raw_years is None:
+        return None
+    if isinstance(raw_years, (int, float)):
+        return int(raw_years)
+    s = str(raw_years).strip()
+    if not s:
+        return None
+    if s.startswith("0-1"):
+        return 1
+    if s.startswith("1-3"):
+        return 2
+    if s.startswith("3-5"):
+        return 4
+    if s.startswith("5-8"):
+        return 6
+    if s.startswith("8+"):
+        return 8
+    digits = "".join(ch for ch in s if ch.isdigit())
+    return int(digits) if digits else None
+
+
 @router.get("/kyc")
-async def get_kyc_status(current_user: Dict[str, Any] = Depends(get_current_user)):
+async def get_kyc_status(current_user: Dict[str, Any] = Depends(get_current_onboarding_user)):
     """Returns full provider KYC form data and verification status from PostgreSQL."""
     user_id = str(current_user["id"])
     email = current_user.get("email", "")
@@ -419,25 +442,60 @@ async def get_kyc_status(current_user: Dict[str, Any] = Depends(get_current_user
         user_id,
         email,
     )
-    if not prov:
-        prov = await fetch_one("SELECT * FROM provider_profiles LIMIT 1")
 
     if not prov:
+        full_name = f"{current_user.get('first_name') or ''} {current_user.get('last_name') or ''}".strip()
         return {
             "status": "notStarted",
             "currentStep": 1,
             "agreedToTerms": False,
+            "personal": {
+                "fullName": full_name,
+                "contactNumber": current_user.get("phone") or "",
+                "email": email,
+            },
         }
 
-    raw_status = (prov["verification_status"] or "Pending Verification").lower()
+    raw_status = (prov.get("verification_status") or "Not Started").lower()
     if "verified" in raw_status or "approved" in raw_status:
         mapped_status = "approved"
     elif "reject" in raw_status:
         mapped_status = "rejected"
+    elif "draft" in raw_status:
+        mapped_status = "draft"
+    elif "not started" in raw_status or "not_started" in raw_status:
+        mapped_status = "notStarted"
     else:
         mapped_status = "pending_review"
 
     full_name = f"{prov['first_name']} {prov['last_name']}".strip()
+    stored_kyc = prov.get("kyc_data")
+    if isinstance(stored_kyc, str):
+        try:
+            stored_kyc = json.loads(stored_kyc)
+        except Exception:
+            stored_kyc = None
+
+    if isinstance(stored_kyc, dict) and stored_kyc:
+        merged = dict(stored_kyc)
+        merged["applicationId"] = merged.get("applicationId") or f"KYC-{str(prov['id'])[:8].upper()}"
+        merged["status"] = mapped_status
+        return merged
+
+    if mapped_status == "notStarted":
+        return {
+            "applicationId": f"KYC-{str(prov['id'])[:8].upper()}",
+            "status": "notStarted",
+            "currentStep": 1,
+            "agreedToTerms": False,
+            "personal": {
+                "fullName": full_name,
+                "contactNumber": prov.get("phone") or current_user.get("phone") or "",
+                "email": prov.get("email") or email,
+                "nicNumber": prov.get("nic") or "",
+            },
+        }
+
     specs = [s.strip() for s in (prov.get("specializations") or "").split(",") if s.strip()]
     years = int(prov.get("years_of_experience") or 3)
     years_label = "8+ years" if years >= 8 else ("5-8 years" if years >= 5 else "3-5 years")
@@ -450,11 +508,12 @@ async def get_kyc_status(current_user: Dict[str, Any] = Depends(get_current_user
         "personal": {
             "fullName": full_name,
             "dateOfBirth": "1990-05-15T00:00:00.000",
-            "nicNumber": prov.get("nic") or "901362481V",
+            "nicNumber": prov.get("nic") or "",
             "contactNumber": prov.get("phone") or current_user.get("phone") or "",
             "email": prov.get("email") or email,
         },
         "address": {
+            "permanentAddressLine1": f"{prov.get('city') or 'Colombo'}, {prov.get('district') or 'Colombo'}",
             "currentAddressLine1": f"{prov.get('city') or 'Colombo'}, {prov.get('district') or 'Colombo'}",
             "district": prov.get("district") or "Colombo",
             "city": prov.get("city") or "Colombo",
@@ -502,10 +561,49 @@ async def _save_kyc_payload(payload: Dict[str, Any], current_user: Dict[str, Any
     specs_raw = skills.get("specializations")
     specs = ", ".join(str(s) for s in specs_raw) if isinstance(specs_raw, list) else payload.get("specializations")
     bio = skills.get("bio") or payload.get("bio")
+    years_exp = _parse_years_exp(skills.get("yearsOfExperience") or payload.get("yearsOfExperience"))
     bank_name = bank.get("bankName") or payload.get("bankName")
     bank_acc = bank.get("accountNumber") or payload.get("accountNumber")
     bank_holder = bank.get("accountHolderName") or full_name or None
     bank_branch = bank.get("branchName") or payload.get("branchName")
+
+    # Ensure provider_profiles row exists for this user
+    prov = await fetch_one(
+        "SELECT id FROM provider_profiles WHERE user_id::text = $1 OR LOWER(email) = LOWER($2) LIMIT 1",
+        user_id,
+        email,
+    )
+    if not prov:
+        await execute(
+            """
+            INSERT INTO provider_profiles (
+                user_id, first_name, last_name, phone, email, nic,
+                headline, category, city, district, wallet_balance, verification_status
+            )
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 0.00, 'Not Started')
+            """,
+            current_user["id"],
+            first_name or current_user.get("first_name") or "Service",
+            last_name or current_user.get("last_name") or "Provider",
+            phone or current_user.get("phone"),
+            email,
+            nic,
+            f"Certified {category or 'Home Service'} Specialist",
+            category or "Plumber",
+            city or "Colombo",
+            district or "Colombo",
+        )
+
+    now_iso = datetime.now(timezone.utc).isoformat()
+    kyc_snapshot = dict(payload)
+    kyc_snapshot["status"] = "pending_review" if submit else "draft"
+    kyc_snapshot["lastUpdatedAt"] = now_iso
+    if submit:
+        kyc_snapshot["submittedAt"] = now_iso
+        kyc_snapshot["currentStep"] = 6
+        kyc_snapshot["reviewComments"] = (
+            "Your KYC documents have been received and queued for internal compliance check."
+        )
 
     await execute(
         """
@@ -520,13 +618,19 @@ async def _save_kyc_payload(payload: Dict[str, Any], current_user: Dict[str, Any
             category = COALESCE($7, category),
             specializations = COALESCE($8, specializations),
             bio = COALESCE($9, bio),
-            bank_name = COALESCE($10, bank_name),
-            bank_account_number = COALESCE($11, bank_account_number),
-            bank_account_name = COALESCE($12, bank_account_name),
-            bank_branch = COALESCE($13, bank_branch),
-            verification_status = CASE WHEN $14 THEN 'Pending Verification' ELSE verification_status END,
+            years_of_experience = COALESCE($10, years_of_experience),
+            bank_name = COALESCE($11, bank_name),
+            bank_account_number = COALESCE($12, bank_account_number),
+            bank_account_name = COALESCE($13, bank_account_name),
+            bank_branch = COALESCE($14, bank_branch),
+            kyc_data = $15::jsonb,
+            verification_status = CASE
+                WHEN $16 THEN 'Pending Verification'
+                WHEN verification_status IN ('Not Started', 'Draft') THEN 'Draft'
+                ELSE verification_status
+            END,
             updated_at = CURRENT_TIMESTAMP
-        WHERE user_id::text = $15 OR LOWER(email) = LOWER($16)
+        WHERE user_id::text = $17 OR LOWER(email) = LOWER($18)
         """,
         first_name,
         last_name,
@@ -537,21 +641,35 @@ async def _save_kyc_payload(payload: Dict[str, Any], current_user: Dict[str, Any
         category,
         specs,
         bio,
+        years_exp,
         bank_name,
         bank_acc,
         bank_holder,
         bank_branch,
+        json.dumps(kyc_snapshot),
         submit,
         user_id,
         email,
     )
+
+    if submit:
+        await execute(
+            """
+            INSERT INTO notifications (user_id, title, body, type)
+            VALUES ($1, $2, $3, 'system')
+            """,
+            current_user["id"],
+            "KYC Verification Submitted",
+            "Your identity, address, service skills, and bank details have been saved and submitted for Admin verification.",
+        )
+
     return await get_kyc_status(current_user)
 
 
 @router.post("/kyc/draft")
 async def save_kyc_draft(
     payload: Dict[str, Any],
-    current_user: Dict[str, Any] = Depends(get_current_user),
+    current_user: Dict[str, Any] = Depends(get_current_onboarding_user),
 ):
     return await _save_kyc_payload(payload, current_user, submit=False)
 
@@ -559,7 +677,7 @@ async def save_kyc_draft(
 @router.post("/kyc/submit")
 async def submit_kyc(
     payload: Dict[str, Any],
-    current_user: Dict[str, Any] = Depends(get_current_user),
+    current_user: Dict[str, Any] = Depends(get_current_onboarding_user),
 ):
     """Submits full KYC details for admin verification."""
     return await _save_kyc_payload(payload, current_user, submit=True)

@@ -359,7 +359,7 @@ async def submit_provider_review(
         current_user["id"],
         cust_name,
         payload.rating,
-        payload.comment,
+        (payload.comment or "").strip(),
     )
 
     # Recalculate average rating

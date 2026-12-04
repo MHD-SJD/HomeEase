@@ -121,6 +121,7 @@ class AuthService extends ChangeNotifier {
           'email': email.trim(),
           'phone': phone.trim(),
           'password': password,
+          'role': 'service_provider',
         },
       );
 

@@ -12,6 +12,7 @@ import '../services/user_service.dart';
 import '../services/inbox_service.dart';
 import '../services/language_service.dart';
 import '../services/theme_service.dart';
+import '../components/rate_provider_sheet.dart';
 import '../components/appearance_selection.dart';
 import '../components/language_selection_dialog.dart';
 import '../components/sos_safety_sheet.dart';
@@ -1289,6 +1290,52 @@ class _BookingTile extends StatelessWidget {
                   ),
                 ),
               ),
+              if (booking.status == 'Completed') ...[
+                const SizedBox(height: 5),
+                if (booking.customerRating != null)
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.star_rounded, size: 13, color: Color(0xFFF59E0B)),
+                      const SizedBox(width: 2),
+                      Text(
+                        booking.customerRating!.toStringAsFixed(1),
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFFB45309),
+                        ),
+                      ),
+                    ],
+                  )
+                else
+                  GestureDetector(
+                    onTap: () => RateProviderSheet.show(context, booking: booking),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFFF8E1),
+                        borderRadius: BorderRadius.circular(6),
+                        border: Border.all(color: const Color(0xFFFDE68A)),
+                      ),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.star_rounded, size: 11, color: Color(0xFFF59E0B)),
+                          SizedBox(width: 3),
+                          Text(
+                            'Rate',
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFFB45309),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
             ],
           ),
         ],
