@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import '../models/kyc_model.dart';
 import 'api_client.dart';
@@ -13,15 +14,30 @@ class KycService extends ChangeNotifier {
   final ApiClient _apiClient = ApiClient();
 
   late KycFormData _data;
+  String _avatarUrl = '';
   bool _isSubmitting = false;
   bool _isLoading = false;
   String? _errorMessage;
 
   KycFormData get data => _data;
+  String get avatarUrl => resolveAvatarUrl(_avatarUrl);
   bool get isSubmitting => _isSubmitting;
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
   KycStatus get status => _data.status;
+
+  String resolveAvatarUrl(String raw) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return '';
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+      return trimmed;
+    }
+    if (trimmed.startsWith('/')) {
+      final baseUri = Uri.parse(ApiConfig.baseUrl);
+      return '${baseUri.scheme}://${baseUri.authority}$trimmed';
+    }
+    return '';
+  }
 
   void _initDefault() {
     if (!ApiConfig.frontendDemoMode) {
@@ -110,7 +126,22 @@ class KycService extends ChangeNotifier {
             ? response['data'] as Map<String, dynamic>
             : response;
         _data = KycFormData.fromJson(payload);
+        final rawAvatar =
+            (payload['avatarUrl'] ?? payload['avatar_url'] ?? '').toString();
+        if (rawAvatar.isNotEmpty) {
+          _avatarUrl = rawAvatar;
+        }
       }
+      try {
+        final profRes = await _apiClient.get(ApiConfig.providerProfile);
+        if (profRes is Map<String, dynamic>) {
+          final rawAvatar =
+              (profRes['avatarUrl'] ?? profRes['avatar_url'] ?? '').toString();
+          if (rawAvatar.isNotEmpty) {
+            _avatarUrl = rawAvatar;
+          }
+        }
+      } catch (_) {}
       _isLoading = false;
       notifyListeners();
       return _data;
@@ -122,6 +153,40 @@ class KycService extends ChangeNotifier {
       _isLoading = false;
       notifyListeners();
       return _data;
+    }
+  }
+
+  /// Upload compressed profile photo bytes to PostgreSQL (`POST /api/profiles/me/avatar`)
+  /// Returns `null` on success, or an error message on failure.
+  Future<String?> uploadProfileAvatar(
+    Uint8List bytes, {
+    String mimeType = 'image/jpeg',
+  }) async {
+    if (bytes.isEmpty) return 'Selected image is empty.';
+    if (bytes.length > 5 * 1024 * 1024) {
+      return 'Profile picture is too large (max 5 MB). Please choose a smaller photo.';
+    }
+    try {
+      final res = await _apiClient.post(
+        '/profiles/me/avatar',
+        body: {
+          'image_base64': base64Encode(bytes),
+          'mime_type': mimeType,
+        },
+      );
+      if (res is Map<String, dynamic>) {
+        final rawUrl =
+            (res['avatarUrl'] ?? res['avatar_url'] ?? '').toString();
+        if (rawUrl.isNotEmpty) {
+          _avatarUrl = rawUrl;
+          notifyListeners();
+        }
+      }
+      return null;
+    } catch (e) {
+      return e is ApiException
+          ? e.message
+          : 'Failed to upload profile photo.';
     }
   }
 

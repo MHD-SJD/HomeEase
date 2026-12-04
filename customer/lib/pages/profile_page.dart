@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:flutter/services.dart';
@@ -39,30 +38,69 @@ class ProfilePage extends StatefulWidget {
 
 class _ProfilePageState extends State<ProfilePage>
     with SingleTickerProviderStateMixin {
+  bool _isUploadingAvatar = false;
+
   Future<void> _pickProfileImage() async {
+    if (_isUploadingAvatar) return;
     HapticFeedback.lightImpact();
     try {
       final picker = ImagePicker();
       final picked = await picker.pickImage(
         source: ImageSource.gallery,
-        imageQuality: 85,
-        maxWidth: 600,
+        imageQuality: 72,
+        maxWidth: 512,
+        maxHeight: 512,
       );
-      if (picked != null) {
-        await UserService.instance.updateAvatar(picked.path);
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: const Text('Profile photo updated successfully!'),
-              backgroundColor: const Color(0xFF2D6A4F),
-              behavior: SnackBarBehavior.floating,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-            ),
-          );
-        }
+      if (picked == null) return;
+
+      setState(() => _isUploadingAvatar = true);
+      final bytes = await picked.readAsBytes();
+      final lowerName = picked.name.toLowerCase();
+      final mime = lowerName.endsWith('.png')
+          ? 'image/png'
+          : lowerName.endsWith('.webp')
+          ? 'image/webp'
+          : 'image/jpeg';
+
+      final error = await UserService.instance.uploadAvatarBytes(
+        bytes,
+        mimeType: mime,
+      );
+
+      if (!mounted) return;
+      setState(() => _isUploadingAvatar = false);
+
+      if (error != null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(error),
+            backgroundColor: Colors.redAccent,
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          ),
+        );
+        return;
       }
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text('Profile photo saved to database!'),
+          backgroundColor: const Color(0xFF2D6A4F),
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        ),
+      );
     } catch (e) {
-      debugPrint('[ProfilePage] Error picking photo: $e');
+      if (mounted) {
+        setState(() => _isUploadingAvatar = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Could not select photo: $e'),
+            backgroundColor: Colors.redAccent,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
     }
   }
 
@@ -278,7 +316,9 @@ class _ProfilePageState extends State<ProfilePage>
                 animation: UserService.instance,
                 builder: (context, _) {
                   final user = UserService.instance.profile;
-                  final hasLocalImage = user.avatarPath.isNotEmpty && File(user.avatarPath).existsSync();
+                  final avatarUrl = UserService.instance.resolveAvatarUrl(
+                    user.avatarPath,
+                  );
 
                   return Stack(
                     alignment: Alignment.bottomRight,
@@ -296,27 +336,38 @@ class _ProfilePageState extends State<ProfilePage>
                               offset: const Offset(0, 6),
                             ),
                           ],
-                          image: hasLocalImage
-                              ? DecorationImage(
-                                  image: FileImage(File(user.avatarPath)),
-                                  fit: BoxFit.cover,
-                                )
-                              : null,
-                          gradient: !hasLocalImage
-                              ? const LinearGradient(
-                                  colors: [Color(0xFF3ECFCF), Color(0xFF6C63FF)],
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight,
-                                )
-                              : null,
+                          gradient: const LinearGradient(
+                            colors: [Color(0xFF3ECFCF), Color(0xFF6C63FF)],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
                         ),
-                        child: !hasLocalImage
-                            ? const Icon(
-                                Icons.person_rounded,
-                                color: Colors.white,
-                                size: 52,
-                              )
-                            : null,
+                        child: ClipOval(
+                          child: _isUploadingAvatar
+                              ? const Center(
+                                  child: CircularProgressIndicator(
+                                    color: Colors.white,
+                                    strokeWidth: 2.5,
+                                  ),
+                                )
+                              : avatarUrl.isNotEmpty
+                              ? Image.network(
+                                  avatarUrl,
+                                  width: 96,
+                                  height: 96,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, _, _) => const Icon(
+                                    Icons.person_rounded,
+                                    color: Colors.white,
+                                    size: 52,
+                                  ),
+                                )
+                              : const Icon(
+                                  Icons.person_rounded,
+                                  color: Colors.white,
+                                  size: 52,
+                                ),
+                        ),
                       ),
                       GestureDetector(
                         onTap: _pickProfileImage,

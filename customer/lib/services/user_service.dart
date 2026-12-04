@@ -1,3 +1,5 @@
+import 'dart:convert';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'api_client.dart';
 
@@ -106,7 +108,9 @@ class UserService extends ChangeNotifier {
           city: p['city']?.toString() ?? 'Colombo',
           hometown: p['hometown']?.toString() ?? '',
           fullAddress: p['full_address']?.toString() ?? '',
-          avatarPath: p['avatar_url']?.toString() ?? u['avatar_url']?.toString() ?? '',
+          avatarPath: resolveAvatarUrl(
+            p['avatar_url']?.toString() ?? u['avatar_url']?.toString() ?? '',
+          ),
         );
         notifyListeners();
       }
@@ -347,9 +351,65 @@ class UserService extends ChangeNotifier {
     return 'No account found for "$email". Please sign up first.';
   }
 
-  /// Update user profile both locally and on backend
+  /// Converts a relative `/api/v1/...` avatar path from the backend into a full HTTP URL.
+  String resolveAvatarUrl(String raw) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return '';
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+      return trimmed;
+    }
+    if (trimmed.startsWith('/')) {
+      final baseUri = Uri.parse(ApiClient.instance.baseUrl);
+      return '${baseUri.scheme}://${baseUri.authority}$trimmed';
+    }
+    return '';
+  }
+
+  /// Upload compressed profile photo bytes to PostgreSQL (`POST /profiles/me/avatar`)
+  /// Returns `null` on success, or an error message if upload fails.
+  Future<String?> uploadAvatarBytes(
+    Uint8List bytes, {
+    String mimeType = 'image/jpeg',
+  }) async {
+    await ApiClient.instance.ensureInitialized();
+    if (!ApiClient.instance.isAuthenticated) {
+      return 'Please sign in to upload your profile picture.';
+    }
+    if (bytes.isEmpty) {
+      return 'Selected image is empty.';
+    }
+    if (bytes.length > 5 * 1024 * 1024) {
+      return 'Profile picture is too large (max 5 MB). Please choose a smaller photo.';
+    }
+
+    try {
+      final res = await ApiClient.instance.post(
+        '/profiles/me/avatar',
+        body: {
+          'image_base64': base64Encode(bytes),
+          'mime_type': mimeType,
+        },
+      );
+      if (!res.isSuccess || res.data is! Map) {
+        return res.errorMessage ?? 'Could not upload profile photo.';
+      }
+      final rawUrl =
+          (res.data['avatar_url'] ?? res.data['avatarUrl'] ?? '').toString();
+      final resolved = resolveAvatarUrl(rawUrl);
+      if (resolved.isNotEmpty) {
+        _profile = _profile.copyWith(avatarPath: resolved);
+        notifyListeners();
+      }
+      return null;
+    } catch (e) {
+      debugPrint('[UserService] Error uploading avatar: $e');
+      return 'Network error while uploading profile photo.';
+    }
+  }
+
+  /// Update user profile avatar URL/path locally (prefer [uploadAvatarBytes] for persistence)
   Future<void> updateAvatar(String path) async {
-    _profile = _profile.copyWith(avatarPath: path);
+    _profile = _profile.copyWith(avatarPath: resolveAvatarUrl(path));
     notifyListeners();
   }
 
