@@ -1,15 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../services/booking_service.dart';
+import '../services/theme_service.dart';
 import '../components/sos_safety_sheet.dart';
 
 // ─────────────────────────────────────────────
-//  Design tokens
+//  Dynamic Design tokens via ThemeService
 // ─────────────────────────────────────────────
-const _kBg          = Color(0xFFF4F7FB);
-const _kCard        = Colors.white;
-const _kText        = Color(0xFF1A3C5E);
-const _kSubtext     = Color(0xFF8FA3B1);
+Color get _kBg          => ThemeService.instance.bg;
+Color get _kCard        => ThemeService.instance.card;
+Color get _kText        => ThemeService.instance.text;
+Color get _kSubtext     => ThemeService.instance.subtext;
+Color get _kBorder      => ThemeService.instance.border;
 const _kHeaderGreen = Color(0xFF2D6A4F);
 const _kGreenActive = Color(0xFF2E7D45);
 const _kAmber       = Color(0xFFE09000);
@@ -62,11 +64,12 @@ class _ActiveBookingsPageState extends State<ActiveBookingsPage>
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
+        backgroundColor: _kCard,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        title: const Row(
+        title: Row(
           children: [
-            Icon(Icons.warning_amber_rounded, color: Colors.redAccent, size: 28),
-            SizedBox(width: 10),
+            const Icon(Icons.warning_amber_rounded, color: Colors.redAccent, size: 28),
+            const SizedBox(width: 10),
             Text(
               'Cancel Request?',
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: _kText),
@@ -75,12 +78,12 @@ class _ActiveBookingsPageState extends State<ActiveBookingsPage>
         ),
         content: Text(
           'Are you sure you want to cancel the booking request for ${item.caregiverName} (${item.category})?',
-          style: const TextStyle(fontSize: 14, color: _kSubtext, height: 1.4),
+          style: TextStyle(fontSize: 14, color: _kSubtext, height: 1.4),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('No, Keep Request', style: TextStyle(color: _kSubtext)),
+            child: Text('No, Keep Request', style: TextStyle(color: _kSubtext)),
           ),
           ElevatedButton(
             onPressed: () {
@@ -110,19 +113,19 @@ class _ActiveBookingsPageState extends State<ActiveBookingsPage>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: _kBg,
-      body: FadeTransition(
-        opacity: _fade,
-        child: SlideTransition(
-          position: _slide,
-          child: AnimatedBuilder(
-            animation: BookingService.instance,
-            builder: (context, _) {
-              final allBookings = BookingService.instance.bookings;
-              final filteredList = _getFilteredList(allBookings);
+    return AnimatedBuilder(
+      animation: Listenable.merge([BookingService.instance, ThemeService.instance]),
+      builder: (context, _) {
+        final allBookings = BookingService.instance.bookings;
+        final filteredList = _getFilteredList(allBookings);
 
-              return Column(
+        return Scaffold(
+          backgroundColor: _kBg,
+          body: FadeTransition(
+            opacity: _fade,
+            child: SlideTransition(
+              position: _slide,
+              child: Column(
                 children: [
                   // Top Header Bar
                   _buildHeader(),
@@ -142,11 +145,11 @@ class _ActiveBookingsPageState extends State<ActiveBookingsPage>
                           ),
                   ),
                 ],
-              );
-            },
+              ),
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 
@@ -262,8 +265,11 @@ class _ActiveBookingsPageState extends State<ActiveBookingsPage>
                 duration: const Duration(milliseconds: 200),
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                 decoration: BoxDecoration(
-                  color: selected ? _kHeaderGreen : Colors.white,
+                  color: selected ? _kHeaderGreen : _kCard,
                   borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: selected ? _kHeaderGreen : _kBorder,
+                  ),
                   boxShadow: [
                     BoxShadow(
                       color: selected
@@ -290,7 +296,7 @@ class _ActiveBookingsPageState extends State<ActiveBookingsPage>
                       decoration: BoxDecoration(
                         color: selected
                             ? Colors.white.withValues(alpha: 0.25)
-                            : const Color(0xFFE8F8F8),
+                            : _kHeaderGreen.withValues(alpha: 0.14),
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Text(
@@ -318,14 +324,14 @@ class _ActiveBookingsPageState extends State<ActiveBookingsPage>
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Icon(Icons.event_busy_rounded, size: 56, color: _kSubtext),
+          Icon(Icons.event_busy_rounded, size: 56, color: _kSubtext),
           const SizedBox(height: 12),
           Text(
             'No $_selectedFilter Bookings Found',
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: _kText),
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: _kText),
           ),
           const SizedBox(height: 4),
-          const Text(
+          Text(
             'Check back later or book a new care service',
             style: TextStyle(fontSize: 13, color: _kSubtext),
           ),
@@ -398,7 +404,7 @@ class _ActiveBookingsPageState extends State<ActiveBookingsPage>
                   children: [
                     Text(
                       item.serviceTitle,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: _kText,
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
@@ -450,17 +456,17 @@ class _ActiveBookingsPageState extends State<ActiveBookingsPage>
           ),
 
           const SizedBox(height: 14),
-          const Divider(height: 1, color: Color(0xFFE8EEF3)),
+          Divider(height: 1, color: _kBorder),
           const SizedBox(height: 12),
 
           // Date Time & Location Row
           Row(
             children: [
-              const Icon(Icons.access_time_rounded, size: 14, color: _kSubtext),
+              Icon(Icons.access_time_rounded, size: 14, color: _kSubtext),
               const SizedBox(width: 6),
               Text(
                 item.dateTime,
-                style: const TextStyle(
+                style: TextStyle(
                   color: _kText,
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
@@ -471,12 +477,12 @@ class _ActiveBookingsPageState extends State<ActiveBookingsPage>
           const SizedBox(height: 6),
           Row(
             children: [
-              const Icon(Icons.location_on_outlined, size: 14, color: _kSubtext),
+              Icon(Icons.location_on_outlined, size: 14, color: _kSubtext),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
                   item.location,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: _kSubtext,
                     fontSize: 12,
                   ),

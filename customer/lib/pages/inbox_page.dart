@@ -1,14 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../services/inbox_service.dart';
+import '../services/theme_service.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
-//  Design Tokens
+//  Dynamic Design Tokens via ThemeService
 // ─────────────────────────────────────────────────────────────────────────────
-const _kBg          = Color(0xFFF4F7FB);
-const _kCard        = Colors.white;
-const _kText        = Color(0xFF1A3C5E);
-const _kSubtext     = Color(0xFF8FA3B1);
+Color get _kBg          => ThemeService.instance.bg;
+Color get _kCard        => ThemeService.instance.card;
+Color get _kText        => ThemeService.instance.text;
+Color get _kSubtext     => ThemeService.instance.subtext;
+Color get _kBorder      => ThemeService.instance.border;
 const _kHeaderGreen = Color(0xFF2D6A4F);
 const _kThemeGreen  = Color(0xFF1B4D3E);
 const _kMint        = Color(0xFF3ED8B4);
@@ -79,9 +81,9 @@ class _InboxPageState extends State<InboxPage>
             padding: EdgeInsets.only(
               bottom: MediaQuery.of(context).viewInsets.bottom,
             ),
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: _kCard,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
             ),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(22, 14, 22, 28),
@@ -121,7 +123,7 @@ class _InboxPageState extends State<InboxPage>
                           children: [
                             Text(
                               msg.senderName,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 color: _kText,
                                 fontSize: 16,
                                 fontWeight: FontWeight.w800,
@@ -130,7 +132,7 @@ class _InboxPageState extends State<InboxPage>
                             const SizedBox(height: 2),
                             Text(
                               msg.senderRole,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 color: _kSubtext,
                                 fontSize: 12,
                                 fontWeight: FontWeight.w500,
@@ -147,20 +149,20 @@ class _InboxPageState extends State<InboxPage>
                         ),
                         child: Text(
                           msg.time,
-                          style: const TextStyle(color: _kSubtext, fontSize: 11, fontWeight: FontWeight.w600),
+                          style: TextStyle(color: _kSubtext, fontSize: 11, fontWeight: FontWeight.w600),
                         ),
                       ),
                     ],
                   ),
 
                   const SizedBox(height: 18),
-                  const Divider(color: Color(0xFFF0F4F8), height: 1),
+                  Divider(color: _kBorder, height: 1),
                   const SizedBox(height: 18),
 
                   // Message Content
                   Text(
                     msg.message,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: _kText,
                       fontSize: 14.5,
                       height: 1.5,
@@ -171,7 +173,7 @@ class _InboxPageState extends State<InboxPage>
                   const SizedBox(height: 24),
 
                   // Quick Reply Chips
-                  const Text(
+                  Text(
                     'Quick Replies',
                     style: TextStyle(
                       color: _kSubtext,
@@ -198,11 +200,11 @@ class _InboxPageState extends State<InboxPage>
                           decoration: BoxDecoration(
                             color: _kBg,
                             borderRadius: BorderRadius.circular(20),
-                            border: Border.all(color: const Color(0xFFE2E8F0)),
+                            border: Border.all(color: _kBorder),
                           ),
                           child: Text(
                             text,
-                            style: const TextStyle(color: _kText, fontSize: 12, fontWeight: FontWeight.w600),
+                            style: TextStyle(color: _kText, fontSize: 12, fontWeight: FontWeight.w600),
                           ),
                         ),
                       );
@@ -220,18 +222,18 @@ class _InboxPageState extends State<InboxPage>
                           decoration: BoxDecoration(
                             color: _kBg,
                             borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: const Color(0xFFE2E8F0)),
+                            border: Border.all(color: _kBorder),
                           ),
                           child: TextField(
                             controller: replyCtrl,
-                            decoration: const InputDecoration(
+                            decoration: InputDecoration(
                               hintText: 'Type your reply message...',
                               hintStyle: TextStyle(color: _kSubtext, fontSize: 13),
                               border: InputBorder.none,
                               isDense: true,
-                              contentPadding: EdgeInsets.symmetric(vertical: 12),
+                              contentPadding: const EdgeInsets.symmetric(vertical: 12),
                             ),
-                            style: const TextStyle(color: _kText, fontSize: 13),
+                            style: TextStyle(color: _kText, fontSize: 13),
                           ),
                         ),
                       ),
@@ -280,41 +282,44 @@ class _InboxPageState extends State<InboxPage>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: _kBg,
-      body: FadeTransition(
-        opacity: _fade,
-        child: SlideTransition(
-          position: _slide,
-          child: Column(
-            children: [
-              _buildHeader(),
-              _buildFilterChips(),
-              Expanded(
-                child: AnimatedBuilder(
-                  animation: InboxService.instance,
-                  builder: (context, _) {
-                    final allMessages = InboxService.instance.messages;
-                    final filtered = _getFilteredMessages(allMessages);
+    return AnimatedBuilder(
+      animation: ThemeService.instance,
+      builder: (context, _) => Scaffold(
+        backgroundColor: _kBg,
+        body: FadeTransition(
+          opacity: _fade,
+          child: SlideTransition(
+            position: _slide,
+            child: Column(
+              children: [
+                _buildHeader(),
+                _buildFilterChips(),
+                Expanded(
+                  child: AnimatedBuilder(
+                    animation: InboxService.instance,
+                    builder: (context, _) {
+                      final allMessages = InboxService.instance.messages;
+                      final filtered = _getFilteredMessages(allMessages);
 
-                    if (filtered.isEmpty) {
-                      return _buildEmptyState();
-                    }
+                      if (filtered.isEmpty) {
+                        return _buildEmptyState();
+                      }
 
-                    return ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(20, 10, 20, 30),
-                      physics: const BouncingScrollPhysics(),
-                      itemCount: filtered.length,
-                      separatorBuilder: (_, s) => const SizedBox(height: 12),
-                      itemBuilder: (ctx, i) {
-                        final msg = filtered[i];
-                        return _buildMessageCard(msg);
-                      },
-                    );
-                  },
+                      return ListView.separated(
+                        padding: const EdgeInsets.fromLTRB(20, 10, 20, 30),
+                        physics: const BouncingScrollPhysics(),
+                        itemCount: filtered.length,
+                        separatorBuilder: (_, s) => const SizedBox(height: 12),
+                        itemBuilder: (ctx, i) {
+                          final msg = filtered[i];
+                          return _buildMessageCard(msg);
+                        },
+                      );
+                    },
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -488,7 +493,7 @@ class _InboxPageState extends State<InboxPage>
                   color: isSelected ? _kHeaderGreen : _kCard,
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(
-                    color: isSelected ? _kHeaderGreen : const Color(0xFFE2E8F0),
+                    color: isSelected ? _kHeaderGreen : _kBorder,
                     width: 1.2,
                   ),
                   boxShadow: [
@@ -549,7 +554,7 @@ class _InboxPageState extends State<InboxPage>
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
               color: msg.isRead
-                  ? const Color(0xFFEAEFF5)
+                  ? _kBorder
                   : _kHeaderGreen.withValues(alpha: 0.35),
               width: msg.isRead ? 1.2 : 1.6,
             ),
@@ -624,7 +629,7 @@ class _InboxPageState extends State<InboxPage>
                     const SizedBox(height: 3),
                     Text(
                       msg.senderRole,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: _kSubtext,
                         fontSize: 11.5,
                         fontWeight: FontWeight.w500,
@@ -672,12 +677,12 @@ class _InboxPageState extends State<InboxPage>
               child: const Icon(Icons.mark_email_read_outlined, size: 40, color: _kHeaderGreen),
             ),
             const SizedBox(height: 18),
-            const Text(
+            Text(
               'No Messages Found',
               style: TextStyle(color: _kText, fontSize: 17, fontWeight: FontWeight.w800),
             ),
             const SizedBox(height: 6),
-            const Text(
+            Text(
               'Your incoming messages, caregiver chat and care request responses will appear here.',
               textAlign: TextAlign.center,
               style: TextStyle(color: _kSubtext, fontSize: 12.5, height: 1.35),

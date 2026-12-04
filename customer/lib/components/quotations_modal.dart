@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import '../services/post_service.dart';
+import '../services/theme_service.dart';
 
 const Color _kHeaderGreen = Color(0xFF2D6A4F);
 const Color _kMint = Color(0xFF52B788);
-const Color _kText = Color(0xFF1B2D2A);
-const Color _kSubtext = Color(0xFF7A9E96);
-const Color _kBg = Color(0xFFF3F7F5);
+Color get _kCard => ThemeService.instance.card;
+Color get _kText => ThemeService.instance.text;
+Color get _kSubtext => ThemeService.instance.subtext;
+Color get _kBg => ThemeService.instance.bg;
+Color get _kBorder => ThemeService.instance.border;
 
 void showQuotationsModal(BuildContext context, CarePost post) {
   showModalBottomSheet(
@@ -56,11 +59,12 @@ class _QuotationsSheetState extends State<_QuotationsSheet> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dlgCtx) => AlertDialog(
+        backgroundColor: _kCard,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Row(
-          children: const [
-            Icon(Icons.handshake_rounded, color: _kHeaderGreen, size: 26),
-            SizedBox(width: 8),
+          children: [
+            const Icon(Icons.handshake_rounded, color: _kHeaderGreen, size: 26),
+            const SizedBox(width: 8),
             Text(
               'Accept Quotation',
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: _kText),
@@ -73,7 +77,7 @@ class _QuotationsSheetState extends State<_QuotationsSheet> {
           children: [
             Text(
               'Confirm booking with $providerName for this service request?',
-              style: const TextStyle(fontSize: 14, color: _kText),
+              style: TextStyle(fontSize: 14, color: _kText),
             ),
             const SizedBox(height: 14),
             Container(
@@ -88,10 +92,10 @@ class _QuotationsSheetState extends State<_QuotationsSheet> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text('Agreed Price:', style: TextStyle(color: _kSubtext, fontSize: 13)),
+                      Text('Agreed Price:', style: TextStyle(color: _kSubtext, fontSize: 13)),
                       Text(
                         'LKR ${price.toStringAsFixed(2)}',
-                        style: const TextStyle(fontWeight: FontWeight.bold, color: _kText, fontSize: 14),
+                        style: TextStyle(fontWeight: FontWeight.bold, color: _kText, fontSize: 14),
                       ),
                     ],
                   ),
@@ -99,10 +103,10 @@ class _QuotationsSheetState extends State<_QuotationsSheet> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text('Platform Fee (12%):', style: TextStyle(color: _kSubtext, fontSize: 12)),
+                      Text('Platform Fee (12%):', style: TextStyle(color: _kSubtext, fontSize: 12)),
                       Text(
                         'LKR ${fee12Pct.toStringAsFixed(2)} (Deducted from Provider)',
-                        style: const TextStyle(fontWeight: FontWeight.w600, color: _kHeaderGreen, fontSize: 12),
+                        style: const TextStyle(fontWeight: FontWeight.w600, color: _kMint, fontSize: 12),
                       ),
                     ],
                   ),
@@ -163,118 +167,125 @@ class _QuotationsSheetState extends State<_QuotationsSheet> {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.of(context).size.height * 0.85,
-      ),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // Drag handle
-          Center(
-            child: Container(
-              margin: const EdgeInsets.only(top: 12, bottom: 8),
-              width: 44,
-              height: 4,
-              decoration: BoxDecoration(
-                color: Colors.grey.shade300,
-                borderRadius: BorderRadius.circular(2),
+    return AnimatedBuilder(
+      animation: ThemeService.instance,
+      builder: (context, _) => Container(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.of(context).size.height * 0.85,
+        ),
+        decoration: BoxDecoration(
+          color: _kCard,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // Drag handle
+            Center(
+              child: Container(
+                margin: const EdgeInsets.only(top: 12, bottom: 8),
+                width: 44,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: _kBorder,
+                  borderRadius: BorderRadius.circular(2),
+                ),
               ),
             ),
-          ),
 
-          // Header
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            color: widget.post.categoryColor.withValues(alpha: 0.15),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Icon(widget.post.icon, color: widget.post.categoryColor, size: 20),
-                        ),
-                        const SizedBox(width: 10),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+            // Header
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Expanded(
+                        child: Row(
                           children: [
-                            Text(
-                              widget.post.whoNeed,
-                              style: TextStyle(
-                                color: widget.post.categoryColor,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 13,
+                            Container(
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                color: widget.post.categoryColor.withValues(alpha: 0.15),
+                                borderRadius: BorderRadius.circular(10),
                               ),
+                              child: Icon(widget.post.icon, color: widget.post.categoryColor, size: 20),
                             ),
-                            Text(
-                              widget.post.title,
-                              style: const TextStyle(
-                                color: _kText,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 16,
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    widget.post.whoNeed,
+                                    style: TextStyle(
+                                      color: widget.post.categoryColor,
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 13,
+                                    ),
+                                  ),
+                                  Text(
+                                    widget.post.title,
+                                    style: TextStyle(
+                                      color: _kText,
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 16,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ],
                               ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
                             ),
                           ],
                         ),
-                      ],
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.close_rounded, color: Colors.grey),
-                      onPressed: () => Navigator.pop(context),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    const Icon(Icons.calendar_today_rounded, size: 13, color: _kSubtext),
-                    const SizedBox(width: 4),
-                    Text(
-                      '${widget.post.formattedDate} • ${widget.post.time}',
-                      style: const TextStyle(color: _kSubtext, fontSize: 12),
-                    ),
-                    const SizedBox(width: 12),
-                    const Icon(Icons.location_on_outlined, size: 14, color: _kSubtext),
-                    const SizedBox(width: 4),
-                    Expanded(
-                      child: Text(
-                        widget.post.location,
-                        style: const TextStyle(color: _kSubtext, fontSize: 12),
-                        overflow: TextOverflow.ellipsis,
                       ),
-                    ),
-                  ],
-                ),
-              ],
+                      IconButton(
+                        icon: Icon(Icons.close_rounded, color: _kSubtext),
+                        onPressed: () => Navigator.pop(context),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Icon(Icons.calendar_today_rounded, size: 13, color: _kSubtext),
+                      const SizedBox(width: 4),
+                      Text(
+                        '${widget.post.formattedDate} • ${widget.post.time}',
+                        style: TextStyle(color: _kSubtext, fontSize: 12),
+                      ),
+                      const SizedBox(width: 12),
+                      Icon(Icons.location_on_outlined, size: 14, color: _kSubtext),
+                      const SizedBox(width: 4),
+                      Expanded(
+                        child: Text(
+                          widget.post.location,
+                          style: TextStyle(color: _kSubtext, fontSize: 12),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
-          ),
-          const Divider(height: 1),
+            Divider(height: 1, color: _kBorder),
 
-          // Body
-          Expanded(
-            child: _isLoading
-                ? const Center(
-                    child: CircularProgressIndicator(color: _kHeaderGreen),
-                  )
-                : _quotations.isEmpty
-                    ? _buildEmptyState()
-                    : _buildQuotationsList(),
-          ),
-        ],
+            // Body
+            Expanded(
+              child: _isLoading
+                  ? const Center(
+                      child: CircularProgressIndicator(color: _kHeaderGreen),
+                    )
+                  : _quotations.isEmpty
+                      ? _buildEmptyState()
+                      : _buildQuotationsList(),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -295,7 +306,7 @@ class _QuotationsSheetState extends State<_QuotationsSheet> {
               child: const Icon(Icons.pending_actions_rounded, size: 48, color: _kMint),
             ),
             const SizedBox(height: 16),
-            const Text(
+            Text(
               'No Quotations Received Yet',
               style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: _kText),
             ),
@@ -303,13 +314,13 @@ class _QuotationsSheetState extends State<_QuotationsSheet> {
             Text(
               "Service providers with '${widget.post.whoNeed}' skills have been notified and will submit quotations shortly.",
               textAlign: TextAlign.center,
-              style: const TextStyle(color: _kSubtext, fontSize: 13, height: 1.4),
+              style: TextStyle(color: _kSubtext, fontSize: 13, height: 1.4),
             ),
             const SizedBox(height: 20),
             OutlinedButton.icon(
               onPressed: _loadQuotations,
-              icon: const Icon(Icons.refresh_rounded, size: 16, color: _kHeaderGreen),
-              label: const Text('Check for Updates', style: TextStyle(color: _kHeaderGreen)),
+              icon: Icon(Icons.refresh_rounded, size: 16, color: ThemeService.instance.isDarkMode ? _kMint : _kHeaderGreen),
+              label: Text('Check for Updates', style: TextStyle(color: ThemeService.instance.isDarkMode ? _kMint : _kHeaderGreen)),
               style: OutlinedButton.styleFrom(
                 side: const BorderSide(color: _kMint),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -344,10 +355,12 @@ class _QuotationsSheetState extends State<_QuotationsSheet> {
           return Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: isAccepted ? const Color(0xFFE9F5EC) : Colors.white,
+              color: isAccepted
+                  ? (ThemeService.instance.isDarkMode ? _kHeaderGreen.withValues(alpha: 0.25) : const Color(0xFFE9F5EC))
+                  : _kCard,
               borderRadius: BorderRadius.circular(16),
               border: Border.all(
-                color: isAccepted ? _kMint : Colors.grey.shade200,
+                color: isAccepted ? _kMint : _kBorder,
                 width: isAccepted ? 1.8 : 1.0,
               ),
               boxShadow: [
@@ -381,11 +394,11 @@ class _QuotationsSheetState extends State<_QuotationsSheet> {
                           children: [
                             Text(
                               providerName,
-                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: _kText),
+                              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: _kText),
                             ),
                             Text(
                               providerCategory,
-                              style: const TextStyle(color: _kSubtext, fontSize: 12),
+                              style: TextStyle(color: _kSubtext, fontSize: 12),
                             ),
                           ],
                         ),
@@ -416,7 +429,7 @@ class _QuotationsSheetState extends State<_QuotationsSheet> {
                 // Note / Description
                 Text(
                   note,
-                  style: const TextStyle(color: Color(0xFF4A5568), fontSize: 13, height: 1.3),
+                  style: TextStyle(color: _kSubtext, fontSize: 13, height: 1.3),
                 ),
                 const SizedBox(height: 12),
 
@@ -433,13 +446,13 @@ class _QuotationsSheetState extends State<_QuotationsSheet> {
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text('Quoted Amount', style: TextStyle(color: _kSubtext, fontSize: 11)),
+                          Text('Quoted Amount', style: TextStyle(color: _kSubtext, fontSize: 11)),
                           Text(
                             'LKR ${price.toStringAsFixed(2)}',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontWeight: FontWeight.bold,
                               fontSize: 16,
-                              color: _kHeaderGreen,
+                              color: ThemeService.instance.isDarkMode ? _kMint : _kHeaderGreen,
                             ),
                           ),
                         ],

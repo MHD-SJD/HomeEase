@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../services/sos_service.dart';
+import '../services/theme_service.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  SosLiveEmergencyPage — Full-screen Active Emergency Protocol Console
@@ -53,94 +54,102 @@ class _SosLiveEmergencyPageState extends State<SosLiveEmergencyPage>
     HapticFeedback.mediumImpact();
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Row(
-          children: [
-            const Icon(Icons.phone_in_talk_rounded, color: Colors.redAccent, size: 28),
-            const SizedBox(width: 10),
-            Text('Call $label', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
-          ],
-        ),
-        content: Text(
-          'Connecting to $label ($number). Emergency location coordinates have been pre-broadcasted.',
-          style: const TextStyle(fontSize: 14, color: Colors.black87, height: 1.4),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel', style: TextStyle(color: Colors.grey)),
+      builder: (ctx) {
+        final t = ThemeService.instance;
+        return AlertDialog(
+          backgroundColor: t.card,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: Row(
+            children: [
+              const Icon(Icons.phone_in_talk_rounded, color: Colors.redAccent, size: 28),
+              const SizedBox(width: 10),
+              Text('Call $label', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18, color: t.text)),
+            ],
           ),
-          ElevatedButton(
-            onPressed: () {
-              Navigator.pop(ctx);
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text('Dialing $label ($number)...'),
-                  backgroundColor: Colors.redAccent,
-                  behavior: SnackBarBehavior.floating,
-                ),
-              );
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.redAccent,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          content: Text(
+            'Connecting to $label ($number). Emergency location coordinates have been pre-broadcasted.',
+            style: TextStyle(fontSize: 14, color: t.subtext, height: 1.4),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text('Cancel', style: TextStyle(color: t.subtext)),
             ),
-            child: const Text('Dial Now'),
-          ),
-        ],
-      ),
+            ElevatedButton(
+              onPressed: () {
+                Navigator.pop(ctx);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text('Dialing $label ($number)...'),
+                    backgroundColor: Colors.redAccent,
+                    behavior: SnackBarBehavior.floating,
+                  ),
+                );
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.redAccent,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+              child: const Text('Dial Now'),
+            ),
+          ],
+        );
+      },
     );
   }
 
   void _confirmDeactivate() {
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        title: const Row(
-          children: [
-            Icon(Icons.shield_outlined, color: Color(0xFF2E7D45), size: 28),
-            SizedBox(width: 10),
-            Text(
-              'I Am Safe',
-              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18, color: Color(0xFF1A3C5E)),
+      builder: (ctx) {
+        final t = ThemeService.instance;
+        return AlertDialog(
+          backgroundColor: t.card,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+          title: Row(
+            children: [
+              const Icon(Icons.shield_outlined, color: Color(0xFF2E7D45), size: 28),
+              const SizedBox(width: 10),
+              Text(
+                'I Am Safe',
+                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18, color: t.text),
+              ),
+            ],
+          ),
+          content: Text(
+            'Are you sure you want to resolve and cancel this SOS emergency alert? Your contacts and the HomeEase admin will be notified that you are safe.',
+            style: TextStyle(fontSize: 14, color: t.subtext, height: 1.4),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text('Keep Active', style: TextStyle(color: t.subtext)),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                Navigator.pop(ctx);
+                SosService.instance.deactivateSos();
+                Navigator.pop(context); // Exit emergency console
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: const Text('✓ SOS Alert Deactivated. Safe status broadcasted.'),
+                    backgroundColor: const Color(0xFF2D6A4F),
+                    behavior: SnackBarBehavior.floating,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  ),
+                );
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF2D6A4F),
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+              child: const Text('Confirm I Am Safe'),
             ),
           ],
-        ),
-        content: const Text(
-          'Are you sure you want to resolve and cancel this SOS emergency alert? Your contacts and the HomeEase admin will be notified that you are safe.',
-          style: TextStyle(fontSize: 14, color: Colors.black87, height: 1.4),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Keep Active', style: TextStyle(color: Colors.grey)),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              Navigator.pop(ctx);
-              SosService.instance.deactivateSos();
-              Navigator.pop(context); // Exit emergency console
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: const Text('✓ SOS Alert Deactivated. Safe status broadcasted.'),
-                  backgroundColor: const Color(0xFF2D6A4F),
-                  behavior: SnackBarBehavior.floating,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                ),
-              );
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF2D6A4F),
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            ),
-            child: const Text('Confirm I Am Safe'),
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 

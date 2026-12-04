@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../services/api_client.dart';
+import '../services/theme_service.dart';
 import 'caregiver_detail_page.dart';
 import 'peoples_page.dart';
 
@@ -8,20 +9,25 @@ import 'peoples_page.dart';
 //  QuickBookingPage — Filter & Book Service Providers with Live Date Availability
 // ─────────────────────────────────────────────────────────────────────────────
 
-const _kBg          = Color(0xFFF4F7FB);
-const _kCard        = Colors.white;
-const _kPrimary     = Color(0xFF1A3C5E);
+Color get _kBg          => ThemeService.instance.bg;
+Color get _kCard        => ThemeService.instance.card;
+Color get _kPrimary     => ThemeService.instance.text;
 const _kThemeGreen  = Color(0xFF1B4D3E);
 const _kHeaderGreen = Color(0xFF2D6A4F);
 const _kGreenActive = Color(0xFF2E7D45);
-const _kText        = Color(0xFF1A3C5E);
-const _kSubtext     = Color(0xFF8FA3B1);
-const _kBorder      = Color(0xFFE2E8F0);
+Color get _kText        => ThemeService.instance.text;
+Color get _kSubtext     => ThemeService.instance.subtext;
+Color get _kBorder      => ThemeService.instance.border;
 const _kGold        = Color(0xFFE09000);
 
 class QuickBookingPage extends StatefulWidget {
   final String? initialCategory;
-  const QuickBookingPage({super.key, this.initialCategory});
+  final String? initialCustomService;
+  const QuickBookingPage({
+    super.key,
+    this.initialCategory,
+    this.initialCustomService,
+  });
 
   @override
   State<QuickBookingPage> createState() => _QuickBookingPageState();
@@ -31,6 +37,8 @@ class _QuickBookingPageState extends State<QuickBookingPage> {
   String _selectedCategory = 'All';
   String _selectedLocation = 'All';
   String _searchQuery = '';
+  String _customService = '';
+  final TextEditingController _customServiceCtrl = TextEditingController();
   DateTime _selectedDate = DateTime.now();
   bool _onlyFree = true;
   bool _isLoading = false;
@@ -72,7 +80,17 @@ class _QuickBookingPageState extends State<QuickBookingPage> {
     if (widget.initialCategory != null && _categories.contains(widget.initialCategory)) {
       _selectedCategory = widget.initialCategory!;
     }
+    if (widget.initialCustomService != null && widget.initialCustomService!.trim().isNotEmpty) {
+      _customService = widget.initialCustomService!.trim();
+      _customServiceCtrl.text = _customService;
+    }
     _fetchProviders();
+  }
+
+  @override
+  void dispose() {
+    _customServiceCtrl.dispose();
+    super.dispose();
   }
 
   String get _formattedDateParam {
@@ -109,7 +127,9 @@ class _QuickBookingPageState extends State<QuickBookingPage> {
         'date': _formattedDateParam,
         'only_free': 'true',
       };
-      if (_selectedCategory != 'All') queryParams['category'] = _selectedCategory;
+      if (_selectedCategory != 'All' && _selectedCategory != 'Other') {
+        queryParams['category'] = _selectedCategory;
+      }
       if (_selectedLocation != 'All') queryParams['city'] = _selectedLocation;
       if (_searchQuery.isNotEmpty) queryParams['search'] = _searchQuery;
 
@@ -205,8 +225,9 @@ class _QuickBookingPageState extends State<QuickBookingPage> {
   List<CaregiverPerson> get _filteredProviders {
     final source = _liveProviders;
 
-    return source.where((p) {
+    final baseMatches = source.where((p) {
       final matchesCategory = _selectedCategory == 'All' ||
+          _selectedCategory == 'Other' ||
           p.category.toLowerCase().contains(_selectedCategory.toLowerCase());
 
       final matchesLocation = _selectedLocation == 'All' ||
@@ -221,6 +242,21 @@ class _QuickBookingPageState extends State<QuickBookingPage> {
 
       return matchesCategory && matchesLocation && matchesSearch && isFree;
     }).toList();
+
+    if (_selectedCategory == 'Other' && _customService.isNotEmpty) {
+      final q = _customService.toLowerCase();
+      final customMatches = baseMatches.where((p) {
+        return p.category.toLowerCase().contains(q) ||
+            p.role.toLowerCase().contains(q) ||
+            p.name.toLowerCase().contains(q) ||
+            p.tags.any((t) => t.toLowerCase().contains(q));
+      }).toList();
+      if (customMatches.isNotEmpty) {
+        return customMatches;
+      }
+    }
+
+    return baseMatches;
   }
 
   Future<void> _pickDate() async {
@@ -231,13 +267,21 @@ class _QuickBookingPageState extends State<QuickBookingPage> {
       firstDate: DateTime.now().subtract(const Duration(days: 1)),
       lastDate: DateTime.now().add(const Duration(days: 90)),
       builder: (context, child) {
+        final isDark = ThemeService.instance.isDarkMode;
         return Theme(
           data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.light(
-              primary: _kHeaderGreen,
-              onPrimary: Colors.white,
-              onSurface: _kText,
-            ),
+            colorScheme: isDark
+                ? ColorScheme.dark(
+                    primary: _kHeaderGreen,
+                    onPrimary: Colors.white,
+                    surface: _kCard,
+                    onSurface: _kText,
+                  )
+                : ColorScheme.light(
+                    primary: _kHeaderGreen,
+                    onPrimary: Colors.white,
+                    onSurface: _kText,
+                  ),
           ),
           child: child!,
         );
@@ -255,6 +299,8 @@ class _QuickBookingPageState extends State<QuickBookingPage> {
       _selectedCategory = 'All';
       _selectedLocation = 'All';
       _searchQuery = '';
+      _customService = '';
+      _customServiceCtrl.clear();
       _selectedDate = DateTime.now();
       _onlyFree = true;
     });
@@ -295,10 +341,10 @@ class _QuickBookingPageState extends State<QuickBookingPage> {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
                   decoration: BoxDecoration(
-                    color: isSelected ? _kHeaderGreen : const Color(0xFFF1F5F9),
+                    color: isSelected ? _kHeaderGreen : _kBg,
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(
-                      color: isSelected ? _kHeaderGreen : const Color(0xFFE2E8F0),
+                      color: isSelected ? _kHeaderGreen : _kBorder,
                     ),
                   ),
                   child: Text(
@@ -318,9 +364,9 @@ class _QuickBookingPageState extends State<QuickBookingPage> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
               decoration: BoxDecoration(
-                color: const Color(0xFFF1F5F9),
+                color: _kBg,
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(color: _kBorder),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -346,13 +392,17 @@ class _QuickBookingPageState extends State<QuickBookingPage> {
 
   @override
   Widget build(BuildContext context) {
-    final providers = _filteredProviders;
-    final bool hasActiveFilters = _selectedCategory != 'All' ||
-        _selectedLocation != 'All' ||
-        _searchQuery.isNotEmpty ||
-        _onlyFree;
+    return AnimatedBuilder(
+      animation: ThemeService.instance,
+      builder: (context, _) {
+        final isDark = ThemeService.instance.isDarkMode;
+        final providers = _filteredProviders;
+        final bool hasActiveFilters = _selectedCategory != 'All' ||
+            _selectedLocation != 'All' ||
+            _searchQuery.isNotEmpty ||
+            _onlyFree;
 
-    return Scaffold(
+        return Scaffold(
       backgroundColor: _kBg,
       body: CustomScrollView(
         slivers: [
@@ -446,9 +496,9 @@ class _QuickBookingPageState extends State<QuickBookingPage> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Row(
-                          children: const [
-                            Icon(Icons.tune_rounded, color: _kHeaderGreen, size: 20),
-                            SizedBox(width: 8),
+                          children: [
+                            const Icon(Icons.tune_rounded, color: _kHeaderGreen, size: 20),
+                            const SizedBox(width: 8),
                             Text(
                               'Availability & Filters',
                               style: TextStyle(
@@ -481,9 +531,9 @@ class _QuickBookingPageState extends State<QuickBookingPage> {
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFEAF5EF),
+                          color: isDark ? _kBg : const Color(0xFFEAF5EF),
                           borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: _kHeaderGreen.withValues(alpha: 0.3)),
+                          border: Border.all(color: _kHeaderGreen.withValues(alpha: 0.35)),
                         ),
                         child: Row(
                           children: [
@@ -493,10 +543,10 @@ class _QuickBookingPageState extends State<QuickBookingPage> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Text(
+                                  Text(
                                     'Selected Service Date',
                                     style: TextStyle(
-                                      color: _kHeaderGreen,
+                                      color: isDark ? const Color(0xFF52B788) : _kHeaderGreen,
                                       fontSize: 11,
                                       fontWeight: FontWeight.w600,
                                     ),
@@ -504,7 +554,7 @@ class _QuickBookingPageState extends State<QuickBookingPage> {
                                   const SizedBox(height: 2),
                                   Text(
                                     _displayDate,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       color: _kText,
                                       fontSize: 14,
                                       fontWeight: FontWeight.w700,
@@ -548,7 +598,7 @@ class _QuickBookingPageState extends State<QuickBookingPage> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
+                              Text(
                                 'Location',
                                 style: TextStyle(
                                   color: _kSubtext,
@@ -562,10 +612,11 @@ class _QuickBookingPageState extends State<QuickBookingPage> {
                                 child: DropdownButtonHideUnderline(
                                   child: DropdownButton<String>(
                                     value: _selectedLocation,
+                                    dropdownColor: _kCard,
                                     isExpanded: true,
                                     icon: const Icon(Icons.keyboard_arrow_down_rounded,
                                         size: 18, color: _kHeaderGreen),
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       color: _kText,
                                       fontSize: 13,
                                       fontWeight: FontWeight.w600,
@@ -599,7 +650,7 @@ class _QuickBookingPageState extends State<QuickBookingPage> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
+                              Text(
                                 'Category',
                                 style: TextStyle(
                                   color: _kSubtext,
@@ -613,10 +664,11 @@ class _QuickBookingPageState extends State<QuickBookingPage> {
                                 child: DropdownButtonHideUnderline(
                                   child: DropdownButton<String>(
                                     value: _selectedCategory,
+                                    dropdownColor: _kCard,
                                     isExpanded: true,
                                     icon: const Icon(Icons.keyboard_arrow_down_rounded,
                                         size: 18, color: _kHeaderGreen),
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       color: _kText,
                                       fontSize: 13,
                                       fontWeight: FontWeight.w600,
@@ -633,7 +685,13 @@ class _QuickBookingPageState extends State<QuickBookingPage> {
                                     }).toList(),
                                     onChanged: (val) {
                                       if (val != null) {
-                                        setState(() => _selectedCategory = val);
+                                        setState(() {
+                                          _selectedCategory = val;
+                                          if (val != 'Other') {
+                                            _customService = '';
+                                            _customServiceCtrl.clear();
+                                          }
+                                        });
                                         _fetchProviders();
                                       }
                                     },
@@ -645,6 +703,70 @@ class _QuickBookingPageState extends State<QuickBookingPage> {
                         ),
                       ],
                     ),
+
+                    // Custom Service Input Box when "Other" is selected
+                    if (_selectedCategory == 'Other' || _customService.isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      const Text(
+                        'Required Service (Other)',
+                        style: TextStyle(
+                          color: _kHeaderGreen,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Container(
+                        decoration: BoxDecoration(
+                          color: isDark ? _kBg : const Color(0xFFF3FAF6),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: _kHeaderGreen.withValues(alpha: 0.45),
+                            width: 1.2,
+                          ),
+                        ),
+                        child: TextField(
+                          controller: _customServiceCtrl,
+                          onChanged: (val) {
+                            setState(() => _customService = val.trim());
+                          },
+                          style: TextStyle(
+                            color: _kText,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                          decoration: InputDecoration(
+                            hintText: 'Enter the service you need (e.g. CCTV, Roof repair...)',
+                            hintStyle: TextStyle(color: _kSubtext, fontSize: 12),
+                            prefixIcon: const Icon(
+                              Icons.edit_note_rounded,
+                              size: 20,
+                              color: _kHeaderGreen,
+                            ),
+                            suffixIcon: _customService.isNotEmpty
+                                ? GestureDetector(
+                                    onTap: () {
+                                      setState(() {
+                                        _customService = '';
+                                        _customServiceCtrl.clear();
+                                      });
+                                    },
+                                    child: Icon(
+                                      Icons.close_rounded,
+                                      size: 16,
+                                      color: _kSubtext,
+                                    ),
+                                  )
+                                : null,
+                            border: InputBorder.none,
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 12,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
 
                     const SizedBox(height: 14),
 
@@ -660,11 +782,11 @@ class _QuickBookingPageState extends State<QuickBookingPage> {
                           setState(() => _searchQuery = val.trim());
                         },
                         onSubmitted: (_) => _fetchProviders(),
-                        style: const TextStyle(color: _kText, fontSize: 13),
+                        style: TextStyle(color: _kText, fontSize: 13),
                         decoration: InputDecoration(
                           hintText: 'Search provider by name, skill, or trade...',
-                          hintStyle: const TextStyle(color: _kSubtext, fontSize: 12),
-                          prefixIcon: const Icon(Icons.search_rounded,
+                          hintStyle: TextStyle(color: _kSubtext, fontSize: 12),
+                          prefixIcon: Icon(Icons.search_rounded,
                               size: 18, color: _kSubtext),
                           suffixIcon: _searchQuery.isNotEmpty
                               ? GestureDetector(
@@ -672,7 +794,7 @@ class _QuickBookingPageState extends State<QuickBookingPage> {
                                     setState(() => _searchQuery = '');
                                     _fetchProviders();
                                   },
-                                  child: const Icon(Icons.close_rounded,
+                                  child: Icon(Icons.close_rounded,
                                       size: 16, color: _kSubtext),
                                 )
                               : null,
@@ -689,19 +811,19 @@ class _QuickBookingPageState extends State<QuickBookingPage> {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFE8F5E9),
+                        color: isDark ? _kGreenActive.withValues(alpha: 0.16) : const Color(0xFFE8F5E9),
                         borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: const Color(0xFFC8E6C9)),
+                        border: Border.all(color: isDark ? _kGreenActive.withValues(alpha: 0.4) : const Color(0xFFC8E6C9)),
                       ),
                       child: Row(
                         children: [
-                          const Icon(Icons.check_circle_rounded, color: _kGreenActive, size: 15),
+                          Icon(Icons.check_circle_rounded, color: isDark ? const Color(0xFF52B788) : _kGreenActive, size: 15),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
                               'Showing only service providers free on $_displayDate',
-                              style: const TextStyle(
-                                color: _kGreenActive,
+                              style: TextStyle(
+                                color: isDark ? const Color(0xFF52B788) : _kGreenActive,
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.w700,
                               ),
@@ -725,7 +847,7 @@ class _QuickBookingPageState extends State<QuickBookingPage> {
                 children: [
                   Text(
                     'Providers on $_formattedDateParam (${providers.length})',
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: _kText,
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
@@ -783,18 +905,18 @@ class _QuickBookingPageState extends State<QuickBookingPage> {
                       Container(
                         width: 64,
                         height: 64,
-                        decoration: const BoxDecoration(
-                          color: Color(0xFFF0F4F8),
+                        decoration: BoxDecoration(
+                          color: _kBg,
                           shape: BoxShape.circle,
                         ),
-                        child: const Icon(
+                        child: Icon(
                           Icons.person_search_rounded,
                           color: _kSubtext,
                           size: 32,
                         ),
                       ),
                       const SizedBox(height: 16),
-                      const Text(
+                      Text(
                         'No Service Providers Found',
                         style: TextStyle(
                           color: _kText,
@@ -806,7 +928,7 @@ class _QuickBookingPageState extends State<QuickBookingPage> {
                       Text(
                         'No service providers matched your filters for $_displayDate. Try choosing another date or resetting filters.',
                         textAlign: TextAlign.center,
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: _kSubtext,
                           fontSize: 13,
                         ),
@@ -848,6 +970,9 @@ class _QuickBookingPageState extends State<QuickBookingPage> {
                               builder: (_) => CaregiverDetailPage(
                                 caregiver: c,
                                 initialDate: _selectedDate,
+                                initialNote: _customService.isNotEmpty
+                                    ? 'Service Needed: $_customService'
+                                    : null,
                               ),
                             ),
                           );
@@ -858,7 +983,7 @@ class _QuickBookingPageState extends State<QuickBookingPage> {
                             color: _kCard,
                             borderRadius: BorderRadius.circular(20),
                             border: Border.all(
-                              color: const Color(0xFFC8E6C9),
+                              color: isDark ? _kBorder : const Color(0xFFC8E6C9),
                               width: 1.2,
                             ),
                             boxShadow: [
@@ -916,7 +1041,7 @@ class _QuickBookingPageState extends State<QuickBookingPage> {
                                             Flexible(
                                               child: Text(
                                                 c.name,
-                                                style: const TextStyle(
+                                                style: TextStyle(
                                                   color: _kText,
                                                   fontSize: 15,
                                                   fontWeight: FontWeight.w700,
@@ -931,7 +1056,7 @@ class _QuickBookingPageState extends State<QuickBookingPage> {
                                         const SizedBox(height: 3),
                                         Text(
                                           c.role,
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             color: _kSubtext,
                                             fontSize: 12,
                                             fontWeight: FontWeight.w500,
@@ -944,7 +1069,7 @@ class _QuickBookingPageState extends State<QuickBookingPage> {
                                             const SizedBox(width: 3),
                                             Text(
                                               '${c.rating} (${c.reviewsCount})',
-                                              style: const TextStyle(
+                                              style: TextStyle(
                                                 color: _kText,
                                                 fontSize: 11,
                                                 fontWeight: FontWeight.w700,
@@ -953,7 +1078,7 @@ class _QuickBookingPageState extends State<QuickBookingPage> {
                                             const SizedBox(width: 8),
                                             Text(
                                               '• ${c.experience}',
-                                              style: const TextStyle(
+                                              style: TextStyle(
                                                   color: _kSubtext, fontSize: 11),
                                             ),
                                           ],
@@ -1022,7 +1147,7 @@ class _QuickBookingPageState extends State<QuickBookingPage> {
                               ),
 
                               const SizedBox(height: 14),
-                              const Divider(height: 1, color: Color(0xFFE8EEF3)),
+                              Divider(height: 1, color: _kBorder),
                               const SizedBox(height: 12),
 
                               // Bottom Action Row: Location + Free Tag + Book Button (No session rate)
@@ -1031,12 +1156,12 @@ class _QuickBookingPageState extends State<QuickBookingPage> {
                                 children: [
                                   Row(
                                     children: [
-                                      const Icon(Icons.location_on_outlined,
+                                      Icon(Icons.location_on_outlined,
                                           size: 14, color: _kSubtext),
                                       const SizedBox(width: 4),
                                       Text(
                                         c.location,
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           color: _kSubtext,
                                           fontSize: 12,
                                           fontWeight: FontWeight.w500,
@@ -1076,6 +1201,9 @@ class _QuickBookingPageState extends State<QuickBookingPage> {
                                           builder: (_) => CaregiverDetailPage(
                                             caregiver: c,
                                             initialDate: _selectedDate,
+                                            initialNote: _customService.isNotEmpty
+                                                ? 'Service Needed: $_customService'
+                                                : null,
                                           ),
                                         ),
                                       );
@@ -1112,6 +1240,8 @@ class _QuickBookingPageState extends State<QuickBookingPage> {
             ),
         ],
       ),
+    );
+      },
     );
   }
 

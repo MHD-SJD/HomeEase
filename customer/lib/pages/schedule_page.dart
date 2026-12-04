@@ -4,16 +4,18 @@ import '../routes/app_routes.dart';
 import '../components/bottom_nav_bar.dart';
 import '../services/booking_service.dart';
 import '../services/post_service.dart';
+import '../services/theme_service.dart';
 import '../components/quotations_modal.dart';
 
 // ─────────────────────────────────────────────
-//  Design tokens
+//  Dynamic Design tokens via ThemeService
 // ─────────────────────────────────────────────
-const _kBg          = Color(0xFFF4F7FB);
-const _kCard        = Colors.white;
-const _kPrimary     = Color(0xFF1A3C5E);
-const _kText        = Color(0xFF1A3C5E);
-const _kSubtext     = Color(0xFF8FA3B1);
+Color get _kBg          => ThemeService.instance.bg;
+Color get _kCard        => ThemeService.instance.card;
+Color get _kPrimary     => ThemeService.instance.text;
+Color get _kText        => ThemeService.instance.text;
+Color get _kSubtext     => ThemeService.instance.subtext;
+Color get _kBorder      => ThemeService.instance.border;
 const _kHeaderGreen = Color(0xFF2D6A4F);
 const _kAmber       = Color(0xFFE09000);
 const _kGreenActive = Color(0xFF2E7D45);
@@ -162,117 +164,120 @@ class _SchedulePageState extends State<SchedulePage>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: _kBg,
-      extendBody: true,
-      body: FadeTransition(
-        opacity: _fade,
-        child: SlideTransition(
-          position: _slide,
-          child: Column(
-            children: [
-              _buildHeader(),
-              Expanded(
-                child: AnimatedBuilder(
-                  animation: Listenable.merge([BookingService.instance, PostService.instance]),
-                  builder: (context, _) {
-                    final liveBookedDates = BookingService.instance.bookedDates;
-                    final posts = PostService.instance.posts;
-                    final markedDays = _markedDays(liveBookedDates, posts);
+    return AnimatedBuilder(
+      animation: ThemeService.instance,
+      builder: (context, _) => Scaffold(
+        backgroundColor: _kBg,
+        extendBody: true,
+        body: FadeTransition(
+          opacity: _fade,
+          child: SlideTransition(
+            position: _slide,
+            child: Column(
+              children: [
+                _buildHeader(),
+                Expanded(
+                  child: AnimatedBuilder(
+                    animation: Listenable.merge([BookingService.instance, PostService.instance]),
+                    builder: (context, _) {
+                      final liveBookedDates = BookingService.instance.bookedDates;
+                      final posts = PostService.instance.posts;
+                      final markedDays = _markedDays(liveBookedDates, posts);
 
-                    // Sessions for selected date
-                    final staticSessions = _getStaticSessionsForDate(_selectedDate);
-                    final liveBookings = BookingService.instance.getBookingsForDate(_selectedDate);
-                    final postsForDate = posts.where((p) => _isSameDay(p.date, _selectedDate)).toList();
-                    final totalCount = staticSessions.length + liveBookings.length + postsForDate.length;
+                      // Sessions for selected date
+                      final staticSessions = _getStaticSessionsForDate(_selectedDate);
+                      final liveBookings = BookingService.instance.getBookingsForDate(_selectedDate);
+                      final postsForDate = posts.where((p) => _isSameDay(p.date, _selectedDate)).toList();
+                      final totalCount = staticSessions.length + liveBookings.length + postsForDate.length;
 
-                    return CustomScrollView(
-                      physics: const BouncingScrollPhysics(),
-                      slivers: [
-                        // ── Monthly Calendar ──
-                        SliverToBoxAdapter(
-                          child: Padding(
-                            padding: const EdgeInsets.fromLTRB(20, 16, 20, 10),
-                            child: _buildMonthlyCalendar(markedDays),
-                          ),
-                        ),
-
-                        // ── Selected Date Header ──
-                        SliverToBoxAdapter(
-                          child: Padding(
-                            padding: const EdgeInsets.fromLTRB(20, 14, 20, 10),
-                            child: _buildDateHeader(totalCount),
-                          ),
-                        ),
-
-                        // ── Care Request Posts (from PostService) ──
-                        if (postsForDate.isNotEmpty)
-                          SliverPadding(
-                            padding: const EdgeInsets.symmetric(horizontal: 20),
-                            sliver: SliverList(
-                              delegate: SliverChildBuilderDelegate(
-                                (ctx, i) => Padding(
-                                  padding: const EdgeInsets.only(bottom: 12),
-                                  child: _PostCardTile(post: postsForDate[i]),
-                                ),
-                                childCount: postsForDate.length,
-                              ),
-                            ),
-                          ),
-
-                        // ── Live Booking Cards (from BookingService) ──
-                        if (liveBookings.isNotEmpty)
-                          SliverPadding(
-                            padding: EdgeInsets.fromLTRB(20, 0, 20, postsForDate.isEmpty ? 12 : 0),
-                            sliver: SliverList(
-                              delegate: SliverChildBuilderDelegate(
-                                (ctx, i) => Padding(
-                                  padding: const EdgeInsets.only(bottom: 12),
-                                  child: _LiveBookingCard(booking: liveBookings[i]),
-                                ),
-                                childCount: liveBookings.length,
-                              ),
-                            ),
-                          ),
-
-                        // ── Static Schedule Session Cards ──
-                        if (staticSessions.isNotEmpty)
-                          SliverPadding(
-                            padding: EdgeInsets.fromLTRB(20, 0, 20, (liveBookings.isEmpty && postsForDate.isEmpty) ? 120 : 12),
-                            sliver: SliverList(
-                              delegate: SliverChildBuilderDelegate(
-                                (ctx, i) => Padding(
-                                  padding: const EdgeInsets.only(bottom: 12),
-                                  child: _ScheduleCard(item: staticSessions[i]),
-                                ),
-                                childCount: staticSessions.length,
-                              ),
-                            ),
-                          ),
-
-                        // ── Empty State ──
-                        if (totalCount == 0)
+                      return CustomScrollView(
+                        physics: const BouncingScrollPhysics(),
+                        slivers: [
+                          // ── Monthly Calendar ──
                           SliverToBoxAdapter(
                             child: Padding(
-                              padding: const EdgeInsets.fromLTRB(20, 0, 20, 120),
-                              child: _buildEmptyCard(),
+                              padding: const EdgeInsets.fromLTRB(20, 16, 20, 10),
+                              child: _buildMonthlyCalendar(markedDays),
                             ),
                           ),
 
-                        if (totalCount > 0)
-                          const SliverToBoxAdapter(child: SizedBox(height: 120)),
-                      ],
-                    );
-                  },
+                          // ── Selected Date Header ──
+                          SliverToBoxAdapter(
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(20, 14, 20, 10),
+                              child: _buildDateHeader(totalCount),
+                            ),
+                          ),
+
+                          // ── Care Request Posts (from PostService) ──
+                          if (postsForDate.isNotEmpty)
+                            SliverPadding(
+                              padding: const EdgeInsets.symmetric(horizontal: 20),
+                              sliver: SliverList(
+                                delegate: SliverChildBuilderDelegate(
+                                  (ctx, i) => Padding(
+                                    padding: const EdgeInsets.only(bottom: 12),
+                                    child: _PostCardTile(post: postsForDate[i]),
+                                  ),
+                                  childCount: postsForDate.length,
+                                ),
+                              ),
+                            ),
+
+                          // ── Live Booking Cards (from BookingService) ──
+                          if (liveBookings.isNotEmpty)
+                            SliverPadding(
+                              padding: EdgeInsets.fromLTRB(20, 0, 20, postsForDate.isEmpty ? 12 : 0),
+                              sliver: SliverList(
+                                delegate: SliverChildBuilderDelegate(
+                                  (ctx, i) => Padding(
+                                    padding: const EdgeInsets.only(bottom: 12),
+                                    child: _LiveBookingCard(booking: liveBookings[i]),
+                                  ),
+                                  childCount: liveBookings.length,
+                                ),
+                              ),
+                            ),
+
+                          // ── Static Schedule Session Cards ──
+                          if (staticSessions.isNotEmpty)
+                            SliverPadding(
+                              padding: EdgeInsets.fromLTRB(20, 0, 20, (liveBookings.isEmpty && postsForDate.isEmpty) ? 120 : 12),
+                              sliver: SliverList(
+                                delegate: SliverChildBuilderDelegate(
+                                  (ctx, i) => Padding(
+                                    padding: const EdgeInsets.only(bottom: 12),
+                                    child: _ScheduleCard(item: staticSessions[i]),
+                                  ),
+                                  childCount: staticSessions.length,
+                                ),
+                              ),
+                            ),
+
+                          // ── Empty State ──
+                          if (totalCount == 0)
+                            SliverToBoxAdapter(
+                              child: Padding(
+                                padding: const EdgeInsets.fromLTRB(20, 0, 20, 120),
+                                child: _buildEmptyCard(),
+                              ),
+                            ),
+
+                          if (totalCount > 0)
+                            const SliverToBoxAdapter(child: SizedBox(height: 120)),
+                        ],
+                      );
+                    },
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
+        bottomNavigationBar: widget.showBottomNav
+            ? WaterDropNavBar(currentIndex: _navIndex, onTap: _onNavTap)
+            : null,
       ),
-      bottomNavigationBar: widget.showBottomNav
-          ? WaterDropNavBar(currentIndex: _navIndex, onTap: _onNavTap)
-          : null,
     );
   }
 
@@ -374,7 +379,7 @@ class _SchedulePageState extends State<SchedulePage>
             children: [
               Text(
                 '${_monthName(_focusedMonth.month)} ${_focusedMonth.year}',
-                style: const TextStyle(color: _kText, fontSize: 16, fontWeight: FontWeight.w800),
+                style: TextStyle(color: _kText, fontSize: 16, fontWeight: FontWeight.w800),
               ),
               Row(
                 children: [
@@ -396,13 +401,13 @@ class _SchedulePageState extends State<SchedulePage>
               child: Text(
                 w,
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: _kSubtext, fontSize: 11, fontWeight: FontWeight.w700),
+                style: TextStyle(color: _kSubtext, fontSize: 11, fontWeight: FontWeight.w700),
               ),
             )).toList(),
           ),
 
           const SizedBox(height: 8),
-          const Divider(height: 1, color: Color(0xFFE8EEF3)),
+          Divider(height: 1, color: _kBorder),
           const SizedBox(height: 10),
 
           // Calendar grid
@@ -510,15 +515,15 @@ class _SchedulePageState extends State<SchedulePage>
             children: [
               _dot(_kGreenActive),
               const SizedBox(width: 4),
-              const Text('Confirmed', style: TextStyle(color: _kSubtext, fontSize: 10)),
+              Text('Confirmed', style: TextStyle(color: _kSubtext, fontSize: 10)),
               const SizedBox(width: 12),
               _dot(_kAmber),
               const SizedBox(width: 4),
-              const Text('Requested', style: TextStyle(color: _kSubtext, fontSize: 10)),
+              Text('Requested', style: TextStyle(color: _kSubtext, fontSize: 10)),
               const SizedBox(width: 12),
               _dot(Colors.redAccent),
               const SizedBox(width: 4),
-              const Text('Cancelled', style: TextStyle(color: _kSubtext, fontSize: 10)),
+              Text('Cancelled', style: TextStyle(color: _kSubtext, fontSize: 10)),
             ],
           ),
         ],
@@ -554,7 +559,7 @@ class _SchedulePageState extends State<SchedulePage>
           children: [
             const Icon(Icons.event_note_rounded, color: _kHeaderGreen, size: 19),
             const SizedBox(width: 8),
-            Text(label, style: const TextStyle(color: _kText, fontSize: 15, fontWeight: FontWeight.w800)),
+            Text(label, style: TextStyle(color: _kText, fontSize: 15, fontWeight: FontWeight.w800)),
           ],
         ),
         Container(
@@ -583,7 +588,7 @@ class _SchedulePageState extends State<SchedulePage>
     decoration: BoxDecoration(
       color: _kCard,
       borderRadius: BorderRadius.circular(20),
-      border: Border.all(color: const Color(0xFFE8EEF3)),
+      border: Border.all(color: _kBorder),
     ),
     child: Column(
       children: [
@@ -591,10 +596,10 @@ class _SchedulePageState extends State<SchedulePage>
         const SizedBox(height: 10),
         Text(
           'No Sessions on ${_monthName(_selectedDate.month)} ${_selectedDate.day}',
-          style: const TextStyle(color: _kText, fontSize: 14, fontWeight: FontWeight.w700),
+          style: TextStyle(color: _kText, fontSize: 14, fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 4),
-        const Text(
+        Text(
           'Tap a highlighted date on the calendar to view care sessions or bookings.',
           textAlign: TextAlign.center,
           style: TextStyle(color: _kSubtext, fontSize: 12, height: 1.3),
@@ -711,7 +716,7 @@ class _LiveBookingCard extends StatelessWidget {
                 // Service Title
                 Text(
                   booking.serviceTitle,
-                  style: const TextStyle(color: _kText, fontSize: 14, fontWeight: FontWeight.w700),
+                  style: TextStyle(color: _kText, fontSize: 14, fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 6),
                 // Caregiver Name
@@ -729,18 +734,18 @@ class _LiveBookingCard extends StatelessWidget {
                 // Time
                 Row(
                   children: [
-                    const Icon(Icons.access_time_rounded, size: 13, color: _kSubtext),
+                    Icon(Icons.access_time_rounded, size: 13, color: _kSubtext),
                     const SizedBox(width: 4),
-                    Text(booking.dateTime, style: const TextStyle(color: _kSubtext, fontSize: 11)),
+                    Text(booking.dateTime, style: TextStyle(color: _kSubtext, fontSize: 11)),
                   ],
                 ),
                 const SizedBox(height: 3),
                 // Location
                 Row(
                   children: [
-                    const Icon(Icons.location_on_outlined, size: 13, color: _kSubtext),
+                    Icon(Icons.location_on_outlined, size: 13, color: _kSubtext),
                     const SizedBox(width: 4),
-                    Text(booking.location, style: const TextStyle(color: _kSubtext, fontSize: 11)),
+                    Text(booking.location, style: TextStyle(color: _kSubtext, fontSize: 11)),
                   ],
                 ),
               ],
@@ -806,21 +811,21 @@ class _ScheduleCard extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 8),
-                Text(item.title, style: const TextStyle(color: _kText, fontSize: 14, fontWeight: FontWeight.w700)),
+                Text(item.title, style: TextStyle(color: _kText, fontSize: 14, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 4),
                 Row(
                   children: [
-                    const Icon(Icons.access_time_rounded, size: 13, color: _kSubtext),
+                    Icon(Icons.access_time_rounded, size: 13, color: _kSubtext),
                     const SizedBox(width: 4),
-                    Text(item.time, style: const TextStyle(color: _kSubtext, fontSize: 11)),
+                    Text(item.time, style: TextStyle(color: _kSubtext, fontSize: 11)),
                   ],
                 ),
                 const SizedBox(height: 3),
                 Row(
                   children: [
-                    const Icon(Icons.person_outline_rounded, size: 13, color: _kSubtext),
+                    Icon(Icons.person_outline_rounded, size: 13, color: _kSubtext),
                     const SizedBox(width: 4),
-                    Text(item.person, style: const TextStyle(color: _kSubtext, fontSize: 11, fontWeight: FontWeight.w500)),
+                    Text(item.person, style: TextStyle(color: _kSubtext, fontSize: 11, fontWeight: FontWeight.w500)),
                   ],
                 ),
               ],
@@ -892,7 +897,7 @@ class _PostCardTile extends StatelessWidget {
                       const SizedBox(width: 6),
                       Text(
                         post.status == 'accepted' ? 'Confirmed' : 'Care Request',
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: _kSubtext,
                           fontSize: 10,
                           fontWeight: FontWeight.w600,
@@ -903,7 +908,7 @@ class _PostCardTile extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(
                     post.title,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: _kText,
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
@@ -914,7 +919,7 @@ class _PostCardTile extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     '${post.location} • ${post.time}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: _kSubtext,
                       fontSize: 12,
                     ),

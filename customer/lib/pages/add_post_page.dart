@@ -4,19 +4,20 @@ import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import '../services/post_service.dart';
 import '../services/api_client.dart';
+import '../services/theme_service.dart';
 import '../validation/validators.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  AddPostPage — Form to create a new care/trade service post
 // ─────────────────────────────────────────────────────────────────────────────
 
-const _kBg          = Color(0xFFF4F7FB);
-const _kCard        = Colors.white;
+Color get _kBg          => ThemeService.instance.bg;
+Color get _kCard        => ThemeService.instance.card;
 const _kThemeGreen  = Color(0xFF1B4D3E);
 const _kHeaderGreen = Color(0xFF2D6A4F);
-const _kText        = Color(0xFF1A3C5E);
-const _kSubtext     = Color(0xFF8FA3B1);
-const _kBorder      = Color(0xFFE2E8F0);
+Color get _kText        => ThemeService.instance.text;
+Color get _kSubtext     => ThemeService.instance.subtext;
+Color get _kBorder      => ThemeService.instance.border;
 
 class AddPostPage extends StatefulWidget {
   final String? initialCategory;
@@ -159,13 +160,21 @@ class _AddPostPageState extends State<AddPostPage> {
       firstDate: DateTime.now(),
       lastDate: DateTime.now().add(const Duration(days: 365)),
       builder: (context, child) {
+        final isDark = ThemeService.instance.isDarkMode;
         return Theme(
           data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.light(
-              primary: _kHeaderGreen,
-              onPrimary: Colors.white,
-              onSurface: _kText,
-            ),
+            colorScheme: isDark
+                ? ColorScheme.dark(
+                    primary: _kHeaderGreen,
+                    onPrimary: Colors.white,
+                    surface: _kCard,
+                    onSurface: _kText,
+                  )
+                : ColorScheme.light(
+                    primary: _kHeaderGreen,
+                    onPrimary: Colors.white,
+                    onSurface: _kText,
+                  ),
           ),
           child: child!,
         );
@@ -182,13 +191,21 @@ class _AddPostPageState extends State<AddPostPage> {
       context: context,
       initialTime: _selectedTime,
       builder: (context, child) {
+        final isDark = ThemeService.instance.isDarkMode;
         return Theme(
           data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.light(
-              primary: _kHeaderGreen,
-              onPrimary: Colors.white,
-              onSurface: _kText,
-            ),
+            colorScheme: isDark
+                ? ColorScheme.dark(
+                    primary: _kHeaderGreen,
+                    onPrimary: Colors.white,
+                    surface: _kCard,
+                    onSurface: _kText,
+                  )
+                : ColorScheme.light(
+                    primary: _kHeaderGreen,
+                    onPrimary: Colors.white,
+                    onSurface: _kText,
+                  ),
           ),
           child: child!,
         );
@@ -259,9 +276,11 @@ class _AddPostPageState extends State<AddPostPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: _kBg,
-      body: CustomScrollView(
+    return AnimatedBuilder(
+      animation: ThemeService.instance,
+      builder: (context, _) => Scaffold(
+        backgroundColor: _kBg,
+        body: CustomScrollView(
         slivers: [
           // ── App Header ──────────────────────────────────────────
           SliverToBoxAdapter(
@@ -355,7 +374,7 @@ class _AddPostPageState extends State<AddPostPage> {
                           builder: (context, value, child) {
                             return Text(
                               '${value.text.length} / 500',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 color: _kSubtext,
                                 fontSize: 12,
                                 fontWeight: FontWeight.w500,
@@ -565,6 +584,7 @@ class _AddPostPageState extends State<AddPostPage> {
           ),
         ],
       ),
+    ),
     );
   }
 
@@ -580,7 +600,7 @@ class _AddPostPageState extends State<AddPostPage> {
         ],
         Text(
           label,
-          style: const TextStyle(
+          style: TextStyle(
             color: _kText,
             fontSize: 14,
             fontWeight: FontWeight.w700,
@@ -592,7 +612,7 @@ class _AddPostPageState extends State<AddPostPage> {
             child: Text(
               '($subtitle)',
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: TextStyle(
                 color: _kSubtext,
                 fontSize: 12,
                 fontWeight: FontWeight.w500,
@@ -629,18 +649,18 @@ class _AddPostPageState extends State<AddPostPage> {
         keyboardType: keyboardType,
         inputFormatters: inputFormatters,
         validator: validator,
-        style: const TextStyle(color: _kText, fontSize: 14),
+        style: TextStyle(color: _kText, fontSize: 14),
         decoration: InputDecoration(
           hintText: hint,
-          hintStyle: const TextStyle(color: _kSubtext, fontSize: 13),
+          hintStyle: TextStyle(color: _kSubtext, fontSize: 13),
           prefixIcon: Icon(icon, color: _kHeaderGreen, size: 22),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(16),
-            borderSide: const BorderSide(color: _kBorder),
+            borderSide: BorderSide(color: _kBorder),
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(16),
-            borderSide: const BorderSide(color: _kBorder),
+            borderSide: BorderSide(color: _kBorder),
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(16),
@@ -672,21 +692,21 @@ class _AddPostPageState extends State<AddPostPage> {
         maxLines: 4,
         maxLength: 500,
         buildCounter: (context, {required currentLength, required isFocused, maxLength}) => null,
-        style: const TextStyle(color: _kText, fontSize: 14),
+        style: TextStyle(color: _kText, fontSize: 14),
         decoration: InputDecoration(
           hintText: 'e.g. The bathroom pipe is leaking and water is not stopping. Need a plumber to fix it as soon as possible.',
-          hintStyle: const TextStyle(color: _kSubtext, fontSize: 13),
+          hintStyle: TextStyle(color: _kSubtext, fontSize: 13),
           prefixIcon: const Padding(
             padding: EdgeInsets.only(bottom: 56),
             child: Icon(Icons.assignment_outlined, color: _kHeaderGreen, size: 22),
           ),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(16),
-            borderSide: const BorderSide(color: _kBorder),
+            borderSide: BorderSide(color: _kBorder),
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(16),
-            borderSide: const BorderSide(color: _kBorder),
+            borderSide: BorderSide(color: _kBorder),
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(16),
@@ -719,6 +739,7 @@ class _AddPostPageState extends State<AddPostPage> {
       child: DropdownButtonHideUnderline(
         child: DropdownButton<String>(
           value: _selectedWhoNeed,
+          dropdownColor: _kCard,
           isExpanded: true,
           icon: const Icon(Icons.keyboard_arrow_down_rounded, color: _kHeaderGreen),
           items: _caregiverOptions.map((opt) {
@@ -744,7 +765,7 @@ class _AddPostPageState extends State<AddPostPage> {
                     child: Text(
                       opt,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: _kText,
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
@@ -793,7 +814,7 @@ class _AddPostPageState extends State<AddPostPage> {
             Expanded(
               child: Text(
                 text,
-                style: const TextStyle(
+                style: TextStyle(
                   color: _kText,
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
@@ -828,14 +849,14 @@ class _AddPostPageState extends State<AddPostPage> {
                 height: 100,
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF1F8F5),
+                  color: ThemeService.instance.isDarkMode ? _kCard : const Color(0xFFF1F8F5),
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
-                  children: const [
-                    Icon(Icons.cloud_upload_outlined, color: _kHeaderGreen, size: 28),
-                    SizedBox(height: 6),
+                  children: [
+                    const Icon(Icons.cloud_upload_outlined, color: _kHeaderGreen, size: 28),
+                    const SizedBox(height: 6),
                     Text(
                       'Tap to add images',
                       style: TextStyle(
@@ -844,7 +865,7 @@ class _AddPostPageState extends State<AddPostPage> {
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                    SizedBox(height: 2),
+                    const SizedBox(height: 2),
                     Text(
                       'Add photos of the issue or area\n(Max 5 images, JPG/PNG, up to 5 MB each)',
                       textAlign: TextAlign.center,
