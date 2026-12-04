@@ -21,6 +21,7 @@ class CaregiverDetailPage extends StatefulWidget {
   final bool isRequested;
   final DateTime? initialDate;
   final String? initialNote;
+  final bool isQuickBooking;
 
   const CaregiverDetailPage({
     super.key,
@@ -28,6 +29,7 @@ class CaregiverDetailPage extends StatefulWidget {
     this.isRequested = false,
     this.initialDate,
     this.initialNote,
+    this.isQuickBooking = false,
   });
 
   @override
@@ -945,25 +947,51 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                             onPressed:
                                 (selectedDate == null || selectedTime == null)
                                 ? null
-                                : () {
-                                    Navigator.pop(ctx);
-                                    BookingService.instance.addBooking(
-                                      providerProfileId:
-                                          widget.caregiver.profileId,
-                                      caregiverName: widget.caregiver.name,
-                                      serviceTitle: widget.caregiver.role,
-                                      category: widget.caregiver.category,
-                                      icon: widget.caregiver.avatarIcon,
-                                      avatarGradient:
-                                          widget.caregiver.avatarGradient,
-                                      bookingDate: selectedDate!,
-                                      selectedTime: selectedTime,
+                                : () async {
+                                    final rawNote = msgController.text.trim();
+                                    final bookingNotes = widget.isQuickBooking
+                                        ? (rawNote.isNotEmpty
+                                              ? '[Quick Booking] $rawNote'
+                                              : '[Quick Booking] Instant service request via HomeEase')
+                                        : (rawNote.isNotEmpty
+                                              ? rawNote
+                                              : 'Personal booking request via HomeEase');
+                                    final messenger = ScaffoldMessenger.of(
+                                      context,
                                     );
+                                    final chosenDate = selectedDate!;
+                                    final chosenTime = selectedTime!;
+                                    Navigator.pop(ctx);
+                                    final error = await BookingService.instance
+                                        .addBooking(
+                                          providerProfileId:
+                                              widget.caregiver.profileId,
+                                          caregiverName: widget.caregiver.name,
+                                          serviceTitle: widget.caregiver.role,
+                                          category: widget.caregiver.category,
+                                          icon: widget.caregiver.avatarIcon,
+                                          avatarGradient:
+                                              widget.caregiver.avatarGradient,
+                                          bookingDate: chosenDate,
+                                          selectedTime: chosenTime,
+                                          notes: bookingNotes,
+                                        );
+                                    if (!mounted) return;
+                                    if (error != null) {
+                                      messenger.showSnackBar(
+                                        SnackBar(
+                                          content: Text(error),
+                                          backgroundColor: Colors.redAccent,
+                                          behavior: SnackBarBehavior.floating,
+                                        ),
+                                      );
+                                      return;
+                                    }
                                     setState(() => _isBooked = true);
-                                    ScaffoldMessenger.of(context).showSnackBar(
+                                    messenger.showSnackBar(
                                       SnackBar(
                                         content: Text(
-                                          '✅ Request sent to ${widget.caregiver.name} for ${monthNames[selectedDate!.month - 1]} ${selectedDate!.day} at $selectedTime',
+                                          '✅ Request sent to ${widget.caregiver.name} for ${monthNames[chosenDate.month - 1]} ${chosenDate.day} at $chosenTime',
                                         ),
                                         backgroundColor: _kHeaderGreen,
                                         behavior: SnackBarBehavior.floating,

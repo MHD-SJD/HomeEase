@@ -233,6 +233,9 @@ class _HomePageState extends State<HomePage> {
           setState(() {
             _currentIndex = index;
           });
+          if (index == 1) {
+            OrderService().fetchOrders();
+          }
         },
       ),
     );
@@ -2720,7 +2723,7 @@ class _HomePageState extends State<HomePage> {
 
           const SizedBox(height: 14),
 
-          // ── Quick Deposit Channels (eZ Cash, Bank Card, Bank Slip) ──
+          // ── Quick Deposit Channels (eZ Cash, Bank Card) ──
           Row(
             children: [
               Expanded(
@@ -2733,7 +2736,7 @@ class _HomePageState extends State<HomePage> {
                       TopUpWalletModal.show(context, initialMethod: 'ezCash'),
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 10),
               Expanded(
                 child: _buildQuickTopUpChannel(
                   title: 'Bank Card',
@@ -2742,17 +2745,6 @@ class _HomePageState extends State<HomePage> {
                   color: const Color(0xFF10B981),
                   onTap: () =>
                       TopUpWalletModal.show(context, initialMethod: 'card'),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _buildQuickTopUpChannel(
-                  title: 'Bank Slip',
-                  subtitle: 'CEFT / Slip',
-                  icon: Icons.account_balance_rounded,
-                  color: const Color(0xFF6366F1),
-                  onTap: () =>
-                      TopUpWalletModal.show(context, initialMethod: 'bank'),
                 ),
               ),
             ],
@@ -2850,32 +2842,6 @@ class _HomePageState extends State<HomePage> {
                           ),
                         ),
                       ],
-                    ),
-                    ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.lightMint,
-                        foregroundColor: AppColors.deepEvergreen,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 10,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        elevation: 0,
-                      ),
-                      icon: const Icon(Icons.account_balance_rounded, size: 16),
-                      label: const Text(
-                        'Request Payout',
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 12,
-                        ),
-                      ),
-                      onPressed: () => _showRequestPayoutModal(
-                        context,
-                        pendingPayout > 0 ? pendingPayout : 1278.0,
-                      ),
                     ),
                   ],
                 ),
@@ -3336,26 +3302,13 @@ class _HomePageState extends State<HomePage> {
                     ],
                   ),
                 ),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      order.amount,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 16,
-                        color: AppColors.primaryGreen,
-                      ),
-                    ),
-                    const Text(
-                      'Paid via Card',
-                      style: TextStyle(
-                        fontSize: 10,
-                        color: Color(0xFF10B981),
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ],
+                Text(
+                  order.amount,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 16,
+                    color: AppColors.primaryGreen,
+                  ),
                 ),
               ],
             ),
@@ -3377,180 +3330,6 @@ class _HomePageState extends State<HomePage> {
           _buildOrdersHistoryList(completedOrders),
         ],
       ],
-    );
-  }
-
-  void _showRequestPayoutModal(BuildContext context, double maxAmount) {
-    final payoutCtrl = TextEditingController(
-      text: maxAmount.toStringAsFixed(0),
-    );
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
-        child: Container(
-          padding: const EdgeInsets.all(22),
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: Colors.grey.shade300,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              const Text(
-                'Request Payout to Bank',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.darkForest,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'Available earnings: LKR ${maxAmount.toStringAsFixed(2)}',
-                style: const TextStyle(fontSize: 12, color: Colors.grey),
-              ),
-              const SizedBox(height: 18),
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: AppColors.lightMint.withValues(alpha: 0.5),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: AppColors.softSage.withValues(alpha: 0.4),
-                  ),
-                ),
-                child: const Row(
-                  children: [
-                    Icon(
-                      Icons.account_balance_rounded,
-                      color: AppColors.deepEvergreen,
-                      size: 24,
-                    ),
-                    SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Commercial Bank of Ceylon',
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.deepEvergreen,
-                            ),
-                          ),
-                          Text(
-                            'A/C: •••• 9102 • Kasun Bandara',
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: Colors.black54,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Icon(
-                      Icons.verified_rounded,
-                      color: Color(0xFF10B981),
-                      size: 18,
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
-              const Text(
-                'Payout Amount (LKR)',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.darkForest,
-                ),
-              ),
-              const SizedBox(height: 6),
-              TextField(
-                controller: payoutCtrl,
-                keyboardType: TextInputType.number,
-                decoration: InputDecoration(
-                  prefixText: 'LKR  ',
-                  filled: true,
-                  fillColor: Colors.grey.shade50,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 20),
-              SizedBox(
-                width: double.infinity,
-                height: 48,
-                child: ElevatedButton(
-                  onPressed: () async {
-                    final amt = double.tryParse(payoutCtrl.text.trim()) ?? 0;
-                    if (amt <= 0) return;
-                    final bank = KycService().data.bank;
-                    final ok = await _walletService.requestPayout(
-                      amount: amt,
-                      bankName: bank.bankName.isNotEmpty
-                          ? bank.bankName
-                          : 'Commercial Bank of Ceylon',
-                      accountNumber: bank.accountNumber.isNotEmpty
-                          ? bank.accountNumber
-                          : '•••• 0000',
-                      accountName: bank.accountHolderName.isNotEmpty
-                          ? bank.accountHolderName
-                          : _providerName,
-                      branch: bank.branchName.isNotEmpty
-                          ? bank.branchName
-                          : 'Main',
-                    );
-                    if (!context.mounted) return;
-                    Navigator.pop(ctx);
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          ok
-                              ? 'Payout request of LKR ${amt.toStringAsFixed(2)} saved to database!'
-                              : 'Payout failed: insufficient available payout balance.',
-                        ),
-                        backgroundColor: ok
-                            ? AppColors.primaryGreen
-                            : Colors.redAccent,
-                        behavior: SnackBarBehavior.floating,
-                      ),
-                    );
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primaryGreen,
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  child: const Text(
-                    'Confirm & Transfer Funds',
-                    style: TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 
