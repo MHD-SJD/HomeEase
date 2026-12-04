@@ -656,9 +656,9 @@ class _HomePageState extends State<HomePage>
       backgroundColor: Colors.transparent,
       builder: (ctx) => Container(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 30),
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        decoration: BoxDecoration(
+          color: _kCard,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -669,7 +669,7 @@ class _HomePageState extends State<HomePage>
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFE2E8F0),
+                  color: ThemeService.instance.border,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -677,8 +677,8 @@ class _HomePageState extends State<HomePage>
             const SizedBox(height: 16),
             Text(
               'Select Your Service Location'.tr,
-              style: const TextStyle(
-                color: Color(0xFF1A3C5E),
+              style: TextStyle(
+                color: _kText,
                 fontSize: 18,
                 fontWeight: FontWeight.w800,
               ),
@@ -688,8 +688,8 @@ class _HomePageState extends State<HomePage>
               return ListTile(
                 dense: true,
                 leading: const Icon(Icons.location_on_rounded, color: Color(0xFF2D6A4F)),
-                title: Text(loc, style: const TextStyle(fontWeight: FontWeight.w600)),
-                trailing: const Icon(Icons.chevron_right_rounded, size: 18),
+                title: Text(loc, style: TextStyle(fontWeight: FontWeight.w600, color: _kText)),
+                trailing: Icon(Icons.chevron_right_rounded, size: 18, color: _kSubtext),
                 onTap: () {
                   final cityPart = loc.split(',').first.trim();
                   UserService.instance.updateProfile(
@@ -840,9 +840,14 @@ class _HomePageState extends State<HomePage>
           margin: const EdgeInsets.fromLTRB(20, 0, 20, 20),
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: _kCard,
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: const Color(0xFFFFCDD2), width: 1.2),
+            border: Border.all(
+              color: ThemeService.instance.isDarkMode
+                  ? const Color(0xFFFFCDD2).withValues(alpha: 0.35)
+                  : const Color(0xFFFFCDD2),
+              width: 1.2,
+            ),
             boxShadow: [
               BoxShadow(
                 color: Colors.red.withValues(alpha: 0.05),

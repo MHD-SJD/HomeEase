@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/sos_service.dart';
+import '../services/theme_service.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  EmergencyContactsPage — Manage Trusted SOS Emergency Contacts
@@ -41,15 +42,18 @@ class _EmergencyContactsPageState extends State<EmergencyContactsPage> {
     showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
+        builder: (context, setDialogState) {
+          final t = ThemeService.instance;
+          return AlertDialog(
+          backgroundColor: t.card,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-          title: const Row(
+          title: Row(
             children: [
-              Icon(Icons.person_add_alt_1_rounded, color: Color(0xFF2D6A4F), size: 24),
-              SizedBox(width: 8),
+              const Icon(Icons.person_add_alt_1_rounded, color: Color(0xFF2D6A4F), size: 24),
+              const SizedBox(width: 8),
               Text(
                 'Add Emergency Contact',
-                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: Color(0xFF1A3C5E)),
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: t.text),
               ),
             ],
           ),
@@ -58,13 +62,14 @@ class _EmergencyContactsPageState extends State<EmergencyContactsPage> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'This person will automatically receive your live location and booking details whenever you trigger the In-App SOS alarm.',
-                  style: TextStyle(fontSize: 12, color: Color(0xFF8FA3B1)),
+                  style: TextStyle(fontSize: 12, color: t.subtext),
                 ),
                 const SizedBox(height: 16),
                 TextField(
                   controller: _nameCtrl,
+                  style: TextStyle(color: t.text),
                   decoration: InputDecoration(
                     labelText: 'Full Name',
                     hintText: 'e.g. Priyanthi Wickramasinghe',
@@ -77,6 +82,7 @@ class _EmergencyContactsPageState extends State<EmergencyContactsPage> {
                 TextField(
                   controller: _phoneCtrl,
                   keyboardType: TextInputType.phone,
+                  style: TextStyle(color: t.text),
                   decoration: InputDecoration(
                     labelText: 'Mobile Phone Number',
                     hintText: 'e.g. +94 77 123 4567',
@@ -88,6 +94,8 @@ class _EmergencyContactsPageState extends State<EmergencyContactsPage> {
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
                   initialValue: _relationship,
+                  dropdownColor: t.card,
+                  style: TextStyle(color: t.text, fontSize: 14),
                   items: _relations.map((r) => DropdownMenuItem(value: r, child: Text(r))).toList(),
                   onChanged: (val) {
                     if (val != null) setDialogState(() => _relationship = val);
@@ -105,7 +113,7 @@ class _EmergencyContactsPageState extends State<EmergencyContactsPage> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancel', style: TextStyle(color: Color(0xFF8FA3B1))),
+              child: Text('Cancel', style: TextStyle(color: t.subtext)),
             ),
             ElevatedButton(
               onPressed: () {
@@ -137,74 +145,77 @@ class _EmergencyContactsPageState extends State<EmergencyContactsPage> {
               child: const Text('Save Contact'),
             ),
           ],
-        ),
+        );
+        },
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF4F7FB),
-      appBar: AppBar(
-        title: const Text(
-          'Emergency Contacts',
-          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18, color: Color(0xFF1A3C5E)),
-        ),
-        backgroundColor: Colors.white,
-        elevation: 0,
-        centerTitle: true,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18, color: Color(0xFF1A3C5E)),
-          onPressed: () => Navigator.pop(context),
-        ),
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _showAddDialog,
-        backgroundColor: const Color(0xFF2D6A4F),
-        foregroundColor: Colors.white,
-        icon: const Icon(Icons.person_add_rounded),
-        label: const Text('Add Contact', style: TextStyle(fontWeight: FontWeight.bold)),
-      ),
-      body: AnimatedBuilder(
-        animation: SosService.instance,
-        builder: (context, _) {
-          final contacts = SosService.instance.contacts;
+    return AnimatedBuilder(
+      animation: Listenable.merge([SosService.instance, ThemeService.instance]),
+      builder: (context, _) {
+        final t = ThemeService.instance;
+        final isDark = t.isDarkMode;
+        final contacts = SosService.instance.contacts;
 
-          return ListView(
+        return Scaffold(
+          backgroundColor: t.bg,
+          appBar: AppBar(
+            title: Text(
+              'Emergency Contacts',
+              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18, color: t.text),
+            ),
+            backgroundColor: t.card,
+            elevation: 0,
+            centerTitle: true,
+            leading: IconButton(
+              icon: Icon(Icons.arrow_back_ios_new_rounded, size: 18, color: t.text),
+              onPressed: () => Navigator.pop(context),
+            ),
+          ),
+          floatingActionButton: FloatingActionButton.extended(
+            onPressed: _showAddDialog,
+            backgroundColor: const Color(0xFF2D6A4F),
+            foregroundColor: Colors.white,
+            icon: const Icon(Icons.person_add_rounded),
+            label: const Text('Add Contact', style: TextStyle(fontWeight: FontWeight.bold)),
+          ),
+          body: ListView(
             padding: const EdgeInsets.all(20),
             children: [
               // Info Banner
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFE8F5E9),
+                  color: isDark ? t.card : const Color(0xFFE8F5E9),
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: const Color(0xFFC8E6C9)),
+                  border: Border.all(color: isDark ? t.border : const Color(0xFFC8E6C9)),
                 ),
                 child: Row(
                   children: [
                     Container(
                       padding: const EdgeInsets.all(10),
-                      decoration: const BoxDecoration(
-                        color: Colors.white,
+                      decoration: BoxDecoration(
+                        color: isDark ? t.bg : Colors.white,
                         shape: BoxShape.circle,
                       ),
                       child: const Icon(Icons.shield_rounded, color: Color(0xFF2E7D45), size: 24),
                     ),
                     const SizedBox(width: 14),
-                    const Expanded(
+                    Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
                             'SOS Safety Shield Active',
-                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Color(0xFF1B5E20)),
+                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: isDark ? const Color(0xFF52B788) : const Color(0xFF1B5E20)),
                           ),
-                          SizedBox(height: 4),
+                          const SizedBox(height: 4),
                           Text(
                             'When SOS is pressed, your live address and on-site technician info will be dispatched to these contacts via emergency SMS.',
-                            style: TextStyle(fontSize: 11, color: Color(0xFF2E7D45), height: 1.3),
+                            style: TextStyle(fontSize: 11, color: isDark ? t.subtext : const Color(0xFF2E7D45), height: 1.3),
                           ),
                         ],
                       ),
@@ -215,9 +226,9 @@ class _EmergencyContactsPageState extends State<EmergencyContactsPage> {
 
               const SizedBox(height: 20),
 
-              const Text(
+              Text(
                 'Configured Safety Contacts',
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Color(0xFF1A3C5E)),
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: t.text),
               ),
               const SizedBox(height: 12),
 
@@ -225,14 +236,14 @@ class _EmergencyContactsPageState extends State<EmergencyContactsPage> {
                 Container(
                   padding: const EdgeInsets.all(32),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: t.card,
                     borderRadius: BorderRadius.circular(20),
                   ),
-                  child: const Center(
+                  child: Center(
                     child: Text(
                       'No emergency contacts configured yet.\nTap below to add your trusted people.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(color: Color(0xFF8FA3B1), fontSize: 13),
+                      style: TextStyle(color: t.subtext, fontSize: 13),
                     ),
                   ),
                 )
@@ -241,7 +252,7 @@ class _EmergencyContactsPageState extends State<EmergencyContactsPage> {
                       margin: const EdgeInsets.only(bottom: 12),
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: t.card,
                         borderRadius: BorderRadius.circular(20),
                         boxShadow: [
                           BoxShadow(
@@ -281,10 +292,10 @@ class _EmergencyContactsPageState extends State<EmergencyContactsPage> {
                                     Flexible(
                                       child: Text(
                                         c.name,
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontWeight: FontWeight.w700,
                                           fontSize: 14,
-                                          color: Color(0xFF1A3C5E),
+                                          color: t.text,
                                         ),
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
@@ -294,12 +305,12 @@ class _EmergencyContactsPageState extends State<EmergencyContactsPage> {
                                     Container(
                                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                       decoration: BoxDecoration(
-                                        color: const Color(0xFFF4F7FB),
+                                        color: t.bg,
                                         borderRadius: BorderRadius.circular(6),
                                       ),
                                       child: Text(
                                         c.relationship,
-                                        style: const TextStyle(fontSize: 10, color: Color(0xFF8FA3B1), fontWeight: FontWeight.w600),
+                                        style: TextStyle(fontSize: 10, color: t.subtext, fontWeight: FontWeight.w600),
                                       ),
                                     ),
                                   ],
@@ -307,7 +318,7 @@ class _EmergencyContactsPageState extends State<EmergencyContactsPage> {
                                 const SizedBox(height: 4),
                                 Text(
                                   c.phone,
-                                  style: const TextStyle(color: Color(0xFF8FA3B1), fontSize: 12),
+                                  style: TextStyle(color: t.subtext, fontSize: 12),
                                 ),
                               ],
                             ),
@@ -328,9 +339,9 @@ class _EmergencyContactsPageState extends State<EmergencyContactsPage> {
                       ),
                     )),
             ],
-          );
-        },
-      ),
+          ),
+        );
+      },
     );
   }
 }

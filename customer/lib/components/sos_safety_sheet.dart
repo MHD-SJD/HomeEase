@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../services/sos_service.dart';
 import '../services/booking_service.dart';
 import '../services/user_service.dart';
+import '../services/theme_service.dart';
 import '../pages/sos_live_emergency_page.dart';
 import '../routes/app_routes.dart';
 
@@ -85,32 +86,40 @@ class _SosSafetySheetState extends State<SosSafetySheet> {
 
   @override
   Widget build(BuildContext context) {
-    // Resolve the active booking specifically connected to this service
-    final activeBooking = widget.booking ?? SosService.instance.activeBookedProvider;
-    final contacts = SosService.instance.contacts;
-    final user = UserService.instance.profile;
+    return AnimatedBuilder(
+      animation: ThemeService.instance,
+      builder: (context, _) {
+        final t = ThemeService.instance;
+        // Resolve the active booking specifically connected to this service
+        final activeBooking = widget.booking ?? SosService.instance.activeBookedProvider;
+        final contacts = SosService.instance.contacts;
+        final user = UserService.instance.profile;
 
-    return Container(
-      padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black26,
-            blurRadius: 25,
-            offset: Offset(0, -5),
+        return Container(
+          padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
+          decoration: BoxDecoration(
+            color: t.card,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
+            boxShadow: const [
+              BoxShadow(
+                color: Colors.black26,
+                blurRadius: 25,
+                offset: Offset(0, -5),
+              ),
+            ],
           ),
-        ],
-      ),
-      child: activeBooking == null
-          ? _buildNoActiveBookingView()
-          : _buildActiveProviderSosView(activeBooking, contacts, user),
+          child: activeBooking == null
+              ? _buildNoActiveBookingView()
+              : _buildActiveProviderSosView(activeBooking, contacts, user),
+        );
+      },
     );
   }
 
   // ── 1. If NO Provider is currently booked ──────────────────────────
   Widget _buildNoActiveBookingView() {
+    final t = ThemeService.instance;
+    final accentGreen = t.isDarkMode ? const Color(0xFF52B788) : const Color(0xFF2D6A4F);
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -119,33 +128,33 @@ class _SosSafetySheetState extends State<SosSafetySheet> {
           width: 44,
           height: 4,
           decoration: BoxDecoration(
-            color: const Color(0xFFE2E8F0),
+            color: t.border,
             borderRadius: BorderRadius.circular(2),
           ),
         ),
         const SizedBox(height: 24),
         Container(
           padding: const EdgeInsets.all(14),
-          decoration: const BoxDecoration(
-            color: Color(0xFFFFF4E4),
+          decoration: BoxDecoration(
+            color: t.isDarkMode ? const Color(0xFFE09000).withValues(alpha: 0.2) : const Color(0xFFFFF4E4),
             shape: BoxShape.circle,
           ),
           child: const Icon(Icons.shield_outlined, color: Color(0xFFE09000), size: 36),
         ),
         const SizedBox(height: 14),
-        const Text(
+        Text(
           'No Active Provider on Visit',
           style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w800,
-            color: Color(0xFF1A3C5E),
+            color: t.text,
           ),
         ),
         const SizedBox(height: 8),
-        const Text(
+        Text(
           'HomeEase In-App SOS Protection is specifically connected to verified service providers and caregivers during active home bookings.\n\nYou do not have a booked provider currently checked-in or scheduled.',
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 13, color: Color(0xFF8FA3B1), height: 1.4),
+          style: TextStyle(fontSize: 13, color: t.subtext, height: 1.4),
         ),
         const SizedBox(height: 24),
         Row(
@@ -157,8 +166,8 @@ class _SosSafetySheetState extends State<SosSafetySheet> {
                   Navigator.pushNamed(context, AppRoutes.activeBookings);
                 },
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: const Color(0xFF2D6A4F),
-                  side: const BorderSide(color: Color(0xFF2D6A4F)),
+                  foregroundColor: accentGreen,
+                  side: BorderSide(color: accentGreen),
                   padding: const EdgeInsets.symmetric(vertical: 12),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                 ),
@@ -193,6 +202,9 @@ class _SosSafetySheetState extends State<SosSafetySheet> {
     List<EmergencyContact> contacts,
     UserProfile user,
   ) {
+    final t = ThemeService.instance;
+    final isDark = t.isDarkMode;
+    final accentGreen = isDark ? const Color(0xFF52B788) : const Color(0xFF2D6A4F);
     final locationText = booking.location.isNotEmpty
         ? booking.location
         : (user.fullAddress.isNotEmpty ? user.fullAddress : 'Current Location');
@@ -206,7 +218,7 @@ class _SosSafetySheetState extends State<SosSafetySheet> {
           width: 44,
           height: 4,
           decoration: BoxDecoration(
-            color: const Color(0xFFE2E8F0),
+            color: t.border,
             borderRadius: BorderRadius.circular(2),
           ),
         ),
@@ -219,18 +231,18 @@ class _SosSafetySheetState extends State<SosSafetySheet> {
             Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: const Color(0xFFFFEBEE),
+                color: const Color(0xFFD90429).withValues(alpha: isDark ? 0.2 : 0.12),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: const Icon(Icons.shield_rounded, color: Color(0xFFD90429), size: 22),
             ),
             const SizedBox(width: 10),
-            const Text(
+            Text(
               'In-Service SOS Protection',
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w800,
-                color: Color(0xFF1A3C5E),
+                color: t.text,
               ),
             ),
           ],
@@ -242,9 +254,9 @@ class _SosSafetySheetState extends State<SosSafetySheet> {
           width: double.infinity,
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: const Color(0xFFFFF0F3),
+            color: isDark ? const Color(0xFF2D1218) : const Color(0xFFFFF0F3),
             borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: const Color(0xFFFF85A1), width: 1.2),
+            border: Border.all(color: const Color(0xFFFF85A1).withValues(alpha: isDark ? 0.5 : 1.0), width: 1.2),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -272,7 +284,7 @@ class _SosSafetySheetState extends State<SosSafetySheet> {
                         const Text(
                           'LINKED SERVICE PROVIDER ON-SITE',
                           style: TextStyle(
-                            color: Color(0xFFD90429),
+                            color: Color(0xFFFF4D6D),
                             fontSize: 10,
                             fontWeight: FontWeight.w900,
                             letterSpacing: 0.6,
@@ -281,15 +293,15 @@ class _SosSafetySheetState extends State<SosSafetySheet> {
                         const SizedBox(height: 2),
                         Text(
                           booking.caregiverName,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w800,
-                            color: Color(0xFF1A3C5E),
+                            color: t.text,
                           ),
                         ),
                         Text(
                           '${booking.category} • Booking #${booking.id}',
-                          style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                          style: TextStyle(fontSize: 11, color: t.subtext),
                         ),
                       ],
                     ),
@@ -297,22 +309,22 @@ class _SosSafetySheetState extends State<SosSafetySheet> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF2E7D45).withValues(alpha: 0.15),
+                      color: const Color(0xFF2E7D45).withValues(alpha: 0.2),
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: const Text(
+                    child: Text(
                       'Verified Pro',
-                      style: TextStyle(color: Color(0xFF2E7D45), fontSize: 10, fontWeight: FontWeight.bold),
+                      style: TextStyle(color: accentGreen, fontSize: 10, fontWeight: FontWeight.bold),
                     ),
                   ),
                 ],
               ),
               const SizedBox(height: 8),
-              const Divider(height: 1, color: Color(0xFFFFCDD2)),
+              Divider(height: 1, color: const Color(0xFFFFCDD2).withValues(alpha: isDark ? 0.25 : 1.0)),
               const SizedBox(height: 8),
               Text(
                 'Safety Notice: Activating SOS will report technician ${booking.caregiverName} to Police 119 and transmit your live location coordinates to HomeEase Admin & emergency contacts.',
-                style: const TextStyle(fontSize: 11, color: Color(0xFF7A1C29), height: 1.3),
+                style: TextStyle(fontSize: 11, color: isDark ? const Color(0xFFFFB3C1) : const Color(0xFF7A1C29), height: 1.3),
               ),
             ],
           ),
@@ -325,7 +337,7 @@ class _SosSafetySheetState extends State<SosSafetySheet> {
           Container(
             padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 20),
             decoration: BoxDecoration(
-              color: const Color(0xFFFFF0F3),
+              color: isDark ? const Color(0xFF2D1218) : const Color(0xFFFFF0F3),
               borderRadius: BorderRadius.circular(24),
               border: Border.all(color: const Color(0xFFFF2B66), width: 2),
             ),
@@ -341,7 +353,7 @@ class _SosSafetySheetState extends State<SosSafetySheet> {
                 ),
                 Text(
                   'Reporting provider ${booking.caregiverName} in 3s...',
-                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: Color(0xFF1A3C5E)),
+                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: t.text),
                 ),
                 const SizedBox(height: 12),
                 SizedBox(
@@ -349,8 +361,8 @@ class _SosSafetySheetState extends State<SosSafetySheet> {
                   child: OutlinedButton(
                     onPressed: _cancelCountdown,
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: const Color(0xFF1A3C5E),
-                      side: const BorderSide(color: Color(0xFFCBD5E1)),
+                      foregroundColor: t.text,
+                      side: BorderSide(color: t.border),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     ),
                     child: const Text('Cancel Alarm'),
@@ -413,18 +425,18 @@ class _SosSafetySheetState extends State<SosSafetySheet> {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           decoration: BoxDecoration(
-            color: const Color(0xFFF4F7FB),
+            color: t.bg,
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
+            border: Border.all(color: t.border),
           ),
           child: Row(
             children: [
-              const Icon(Icons.location_on_outlined, color: Color(0xFF2D6A4F), size: 18),
+              Icon(Icons.location_on_outlined, color: accentGreen, size: 18),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   'Service Location: $locationText',
-                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF1A3C5E)),
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: t.text),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -441,16 +453,16 @@ class _SosSafetySheetState extends State<SosSafetySheet> {
           children: [
             Text(
               'Emergency Contacts (${contacts.length})',
-              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF1A3C5E)),
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: t.text),
             ),
             GestureDetector(
               onTap: () {
                 Navigator.pop(context);
                 Navigator.pushNamed(context, AppRoutes.emergencyContacts);
               },
-              child: const Text(
+              child: Text(
                 'Manage Contacts →',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF2D6A4F)),
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: accentGreen),
               ),
             ),
           ],

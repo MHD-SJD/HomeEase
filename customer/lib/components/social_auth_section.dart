@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../services/user_service.dart';
 import '../services/social_oauth_service.dart';
+import '../services/theme_service.dart';
 import '../routes/app_routes.dart';
 
 /// Clean real-world social authentication buttons (Google, Facebook, Apple)
@@ -105,25 +106,27 @@ class _SocialAuthSectionState extends State<SocialAuthSection> {
 
   @override
   Widget build(BuildContext context) {
+    final t = ThemeService.instance;
+    final isDark = t.isDarkMode;
     return Column(
       children: [
         // ── OR Divider ──
         Row(
           children: [
-            const Expanded(child: Divider(color: Color(0xFFE2E8F0), thickness: 1.2)),
+            Expanded(child: Divider(color: t.border, thickness: 1.2)),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 14),
               child: Text(
                 widget.isSignUp ? 'OR SIGN UP WITH' : 'OR CONTINUE WITH',
-                style: const TextStyle(
-                  color: Color(0xFF94A3B8),
+                style: TextStyle(
+                  color: t.subtext,
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
                   letterSpacing: 0.8,
                 ),
               ),
             ),
-            const Expanded(child: Divider(color: Color(0xFFE2E8F0), thickness: 1.2)),
+            Expanded(child: Divider(color: t.border, thickness: 1.2)),
           ],
         ),
 
@@ -138,9 +141,9 @@ class _SocialAuthSectionState extends State<SocialAuthSection> {
                 provider: 'google',
                 label: 'Google',
                 icon: _buildGoogleIcon(),
-                backgroundColor: Colors.white,
-                borderColor: const Color(0xFFE2E8F0),
-                textColor: const Color(0xFF1E293B),
+                backgroundColor: t.card,
+                borderColor: t.border,
+                textColor: t.text,
               ),
             ),
 
@@ -156,9 +159,9 @@ class _SocialAuthSectionState extends State<SocialAuthSection> {
                   color: Color(0xFF1877F2),
                   size: 22,
                 ),
-                backgroundColor: const Color(0xFFF0F5FF),
-                borderColor: const Color(0xFFD6E4FF),
-                textColor: const Color(0xFF1877F2),
+                backgroundColor: isDark ? const Color(0xFF1877F2).withValues(alpha: 0.16) : const Color(0xFFF0F5FF),
+                borderColor: isDark ? const Color(0xFF1877F2).withValues(alpha: 0.35) : const Color(0xFFD6E4FF),
+                textColor: isDark ? const Color(0xFF60A5FA) : const Color(0xFF1877F2),
               ),
             ),
 

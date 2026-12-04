@@ -2,17 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../routes/app_routes.dart';
 import '../services/user_service.dart';
+import '../services/theme_service.dart';
 import '../validation/validators.dart';
 import '../components/social_auth_section.dart';
 
 // ─────────────────────────────────────────────
-//  Design tokens
+//  Dynamic Design tokens via ThemeService
 // ─────────────────────────────────────────────
-const _kBg          = Color(0xFFF4F7FB);
-const _kCard        = Colors.white;
+Color get _kBg          => ThemeService.instance.bg;
+Color get _kCard        => ThemeService.instance.card;
 const _kHeaderGreen = Color(0xFF2D6A4F);
-const _kText        = Color(0xFF1A3C5E);
-const _kSubtext     = Color(0xFF8FA3B1);
+Color get _kText        => ThemeService.instance.text;
+Color get _kSubtext     => ThemeService.instance.subtext;
+Color get _kBorder      => ThemeService.instance.border;
 
 class SignupPage extends StatefulWidget {
   final bool isEmbedded;
@@ -128,6 +130,7 @@ class _SignupPageState extends State<SignupPage>
               context: context,
               barrierDismissible: false,
               builder: (ctx) => AlertDialog(
+                backgroundColor: _kCard,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
                 icon: const Icon(Icons.mark_email_read_rounded, size: 48, color: Color(0xFF2D6A4F)),
                 title: const Text('Registration Submitted', style: TextStyle(fontWeight: FontWeight.bold)),
@@ -177,9 +180,11 @@ class _SignupPageState extends State<SignupPage>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: _kBg,
-      body: FadeTransition(
+    return AnimatedBuilder(
+      animation: ThemeService.instance,
+      builder: (context, _) => Scaffold(
+        backgroundColor: _kBg,
+        body: FadeTransition(
         opacity: _fade,
         child: SlideTransition(
           position: _slide,
@@ -313,7 +318,7 @@ class _SignupPageState extends State<SignupPage>
                                 borderRadius: BorderRadius.circular(5),
                               ),
                             ),
-                            const Expanded(
+                            Expanded(
                               child: Text(
                                 'I agree to the Terms of Service and Privacy Policy',
                                 style: TextStyle(
@@ -372,7 +377,7 @@ class _SignupPageState extends State<SignupPage>
                         Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            const Text(
+                            Text(
                               'Already have an account? ',
                               style: TextStyle(color: _kSubtext, fontSize: 14),
                             ),
@@ -405,6 +410,7 @@ class _SignupPageState extends State<SignupPage>
             ),
           ),
         ),
+      ),
       ),
     );
   }
@@ -498,13 +504,14 @@ class _SignupPageState extends State<SignupPage>
 
   // ── Member Badge ──────────────────────────────────────────
   Widget _buildMemberBadge() {
+    final accent = ThemeService.instance.isDarkMode ? const Color(0xFF52B788) : _kHeaderGreen;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: _kCard,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: _kHeaderGreen.withValues(alpha: 0.25), width: 1.5),
+        border: Border.all(color: _kHeaderGreen.withValues(alpha: 0.35), width: 1.5),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.04),
@@ -513,15 +520,15 @@ class _SignupPageState extends State<SignupPage>
           ),
         ],
       ),
-      child: const Row(
+      child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.badge_outlined, color: _kHeaderGreen, size: 22),
-          SizedBox(width: 10),
+          Icon(Icons.badge_outlined, color: accent, size: 22),
+          const SizedBox(width: 10),
           Text(
             'Member Registration',
             style: TextStyle(
-              color: _kHeaderGreen,
+              color: accent,
               fontSize: 15,
               fontWeight: FontWeight.w800,
               letterSpacing: 0.3,
@@ -562,7 +569,7 @@ class _SignupPageState extends State<SignupPage>
       padding: const EdgeInsets.only(bottom: 6),
       child: Text(
         text,
-        style: const TextStyle(
+        style: TextStyle(
           color: _kText,
           fontSize: 13,
           fontWeight: FontWeight.w700,
@@ -600,14 +607,14 @@ class _SignupPageState extends State<SignupPage>
         obscureText: obscureText,
         maxLines: maxLines,
         inputFormatters: inputFormatters,
-        style: const TextStyle(
+        style: TextStyle(
           color: _kText,
           fontSize: 15,
           fontWeight: FontWeight.w500,
         ),
         decoration: InputDecoration(
           hintText: hint,
-          hintStyle: const TextStyle(color: _kSubtext, fontSize: 14),
+          hintStyle: TextStyle(color: _kSubtext, fontSize: 14),
           prefixIcon: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14),
             child: Row(
@@ -615,7 +622,7 @@ class _SignupPageState extends State<SignupPage>
               children: [
                 Icon(icon, color: _kHeaderGreen, size: 20),
                 const SizedBox(width: 10),
-                Container(width: 1, height: 20, color: const Color(0xFFE2E8F0)),
+                Container(width: 1, height: 20, color: _kBorder),
               ],
             ),
           ),
@@ -629,7 +636,7 @@ class _SignupPageState extends State<SignupPage>
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(16),
-            borderSide: const BorderSide(color: Color(0xFFEAEFF5), width: 1.2),
+            borderSide: BorderSide(color: _kBorder, width: 1.2),
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(16),

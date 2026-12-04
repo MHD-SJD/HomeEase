@@ -3,14 +3,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import '../services/user_service.dart';
+import '../services/theme_service.dart';
 
 // ─────────────────────────────────────────────
-//  Design tokens
+//  Dynamic Design tokens via ThemeService
 // ─────────────────────────────────────────────
-const _kBg          = Color(0xFFF4F7FB);
-const _kCard        = Colors.white;
-const _kText        = Color(0xFF1A3C5E);
-const _kSubtext     = Color(0xFF8FA3B1);
+Color get _kBg          => ThemeService.instance.bg;
+Color get _kCard        => ThemeService.instance.card;
+Color get _kText        => ThemeService.instance.text;
+Color get _kSubtext     => ThemeService.instance.subtext;
+Color get _kBorder      => ThemeService.instance.border;
 const _kHeaderGreen = Color(0xFF2D6A4F);
 const _kGreenLight  = Color(0xFFE9F5EC);
 
@@ -146,18 +148,19 @@ class _PersonalDetailsPageState extends State<PersonalDetailsPage>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: _kBg,
-      body: FadeTransition(
-        opacity: _fade,
-        child: SlideTransition(
-          position: _slide,
-          child: AnimatedBuilder(
-            animation: UserService.instance,
-            builder: (context, _) {
-              final p = UserService.instance.profile;
+    return AnimatedBuilder(
+      animation: Listenable.merge([UserService.instance, ThemeService.instance]),
+      builder: (context, _) {
+        final p = UserService.instance.profile;
+        final isDark = ThemeService.instance.isDarkMode;
 
-              return Form(
+        return Scaffold(
+          backgroundColor: _kBg,
+          body: FadeTransition(
+            opacity: _fade,
+            child: SlideTransition(
+              position: _slide,
+              child: Form(
                 key: _formKey,
                 child: CustomScrollView(
                   physics: const BouncingScrollPhysics(),
@@ -312,15 +315,15 @@ class _PersonalDetailsPageState extends State<PersonalDetailsPage>
                                 child: const Icon(Icons.verified_user_rounded, color: _kHeaderGreen, size: 20),
                               ),
                               const SizedBox(width: 12),
-                              const Expanded(
+                              Expanded(
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
                                       'HomeEase Verified Member',
-                                      style: TextStyle(color: _kHeaderGreen, fontSize: 13, fontWeight: FontWeight.w800),
+                                      style: TextStyle(color: isDark ? const Color(0xFF52B788) : _kHeaderGreen, fontSize: 13, fontWeight: FontWeight.w800),
                                     ),
-                                    SizedBox(height: 2),
+                                    const SizedBox(height: 2),
                                     Text(
                                       'Your details are securely encrypted and synced with the backend.',
                                       style: TextStyle(color: _kSubtext, fontSize: 11, height: 1.3),
@@ -335,11 +338,11 @@ class _PersonalDetailsPageState extends State<PersonalDetailsPage>
                     ),
                   ],
                 ),
-              );
-            },
+              ),
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 
@@ -572,7 +575,7 @@ class _PersonalDetailsPageState extends State<PersonalDetailsPage>
               Expanded(
                 child: Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: _kText,
                     fontSize: 15,
                     fontWeight: FontWeight.w800,
@@ -590,7 +593,7 @@ class _PersonalDetailsPageState extends State<PersonalDetailsPage>
                     color: _isEditing ? _kHeaderGreen : _kBg,
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(
-                      color: _isEditing ? _kHeaderGreen : const Color(0xFFE2E8F0),
+                      color: _isEditing ? _kHeaderGreen : _kBorder,
                     ),
                   ),
                   child: Row(
@@ -631,7 +634,7 @@ class _PersonalDetailsPageState extends State<PersonalDetailsPage>
         children: [
           Text(
             text,
-            style: const TextStyle(
+            style: TextStyle(
               color: _kSubtext,
               fontSize: 12,
               fontWeight: FontWeight.w600,
@@ -661,21 +664,21 @@ class _PersonalDetailsPageState extends State<PersonalDetailsPage>
       keyboardType: keyboardType,
       maxLines: maxLines,
       validator: validator,
-      style: const TextStyle(color: _kText, fontSize: 14, fontWeight: FontWeight.w600),
+      style: TextStyle(color: _kText, fontSize: 14, fontWeight: FontWeight.w600),
       decoration: InputDecoration(
         hintText: hint,
-        hintStyle: const TextStyle(color: Color(0xFFBAC7D5), fontSize: 13),
+        hintStyle: TextStyle(color: _kSubtext.withValues(alpha: 0.7), fontSize: 13),
         prefixIcon: Icon(icon, color: _kHeaderGreen, size: 18),
         filled: true,
-        fillColor: const Color(0xFFF8FAFC),
+        fillColor: ThemeService.instance.isDarkMode ? _kBg : const Color(0xFFF8FAFC),
         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+          borderSide: BorderSide(color: _kBorder),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+          borderSide: BorderSide(color: _kBorder),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
@@ -694,9 +697,9 @@ class _PersonalDetailsPageState extends State<PersonalDetailsPage>
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: const Color(0xFFF1F5F9),
+        color: ThemeService.instance.isDarkMode ? _kBg : const Color(0xFFF1F5F9),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: _kBorder),
       ),
       child: Row(
         children: [
@@ -705,8 +708,8 @@ class _PersonalDetailsPageState extends State<PersonalDetailsPage>
           Expanded(
             child: Text(
               value,
-              style: const TextStyle(
-                color: Color(0xFF64748B),
+              style: TextStyle(
+                color: _kSubtext,
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
               ),

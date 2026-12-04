@@ -2,18 +2,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../routes/app_routes.dart';
 import '../services/user_service.dart';
+import '../services/theme_service.dart';
 import '../validation/validators.dart';
 import '../components/social_auth_section.dart';
 
 // ─────────────────────────────────────────────
-//  Design tokens
+//  Dynamic Design tokens via ThemeService
 // ─────────────────────────────────────────────
 const _kThemeGreen  = Color(0xFF1B4D3E);
 const _kHeaderGreen = Color(0xFF2D6A4F);
 const _kLightGreen  = Color(0xFF40916C);
-const _kTextDark    = Color(0xFF1A3C5E);
-const _kSubtext     = Color(0xFF8FA3B1);
-const _kCardBg      = Colors.white;
+Color get _kTextDark => ThemeService.instance.text;
+Color get _kSubtext  => ThemeService.instance.subtext;
+Color get _kCardBg   => ThemeService.instance.bg;
+Color get _kBorder   => ThemeService.instance.border;
 
 class LoginPage extends StatefulWidget {
   final bool isEmbedded;
@@ -147,9 +149,11 @@ class _LoginPageState extends State<LoginPage>
   Widget build(BuildContext context) {
     final size = MediaQuery.of(context).size;
 
-    return Scaffold(
-      backgroundColor: _kCardBg,
-      body: Stack(
+    return AnimatedBuilder(
+      animation: ThemeService.instance,
+      builder: (context, _) => Scaffold(
+        backgroundColor: _kCardBg,
+        body: Stack(
         children: [
           // ── 1. Top Wave Header with Topo Effect ──
           Positioned(
@@ -224,7 +228,7 @@ class _LoginPageState extends State<LoginPage>
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
+                            Text(
                               'Sign in',
                               style: TextStyle(
                                 color: _kTextDark,
@@ -248,7 +252,7 @@ class _LoginPageState extends State<LoginPage>
                         const SizedBox(height: 32),
 
                         // ── Email Label & Input ──
-                        const Text(
+                        Text(
                           'Email',
                           style: TextStyle(
                             color: _kTextDark,
@@ -260,7 +264,7 @@ class _LoginPageState extends State<LoginPage>
                         TextFormField(
                           controller: _emailController,
                           keyboardType: TextInputType.emailAddress,
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: _kTextDark,
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
@@ -275,18 +279,18 @@ class _LoginPageState extends State<LoginPage>
                             prefixIcon: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Icon(Icons.mail_outline_rounded, color: _kSubtext, size: 20),
+                                Icon(Icons.mail_outline_rounded, color: _kSubtext, size: 20),
                                 const SizedBox(width: 8),
                                 Container(
                                   width: 1.2,
                                   height: 18,
-                                  color: const Color(0xFFD4E2D8),
+                                  color: _kBorder,
                                 ),
                                 const SizedBox(width: 10),
                               ],
                             ),
-                            enabledBorder: const UnderlineInputBorder(
-                              borderSide: BorderSide(color: Color(0xFFE0EAE3), width: 1.5),
+                            enabledBorder: UnderlineInputBorder(
+                              borderSide: BorderSide(color: _kBorder, width: 1.5),
                             ),
                             focusedBorder: const UnderlineInputBorder(
                               borderSide: BorderSide(color: _kHeaderGreen, width: 2),
@@ -299,7 +303,7 @@ class _LoginPageState extends State<LoginPage>
                         const SizedBox(height: 24),
 
                         // ── Password Label & Input ──
-                        const Text(
+                        Text(
                           'Password',
                           style: TextStyle(
                             color: _kTextDark,
@@ -311,7 +315,7 @@ class _LoginPageState extends State<LoginPage>
                         TextFormField(
                           controller: _passwordController,
                           obscureText: _obscurePassword,
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: _kTextDark,
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
@@ -326,12 +330,12 @@ class _LoginPageState extends State<LoginPage>
                             prefixIcon: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Icon(Icons.lock_outline_rounded, color: _kSubtext, size: 20),
+                                Icon(Icons.lock_outline_rounded, color: _kSubtext, size: 20),
                                 const SizedBox(width: 8),
                                 Container(
                                   width: 1.2,
                                   height: 18,
-                                  color: const Color(0xFFD4E2D8),
+                                  color: _kBorder,
                                 ),
                                 const SizedBox(width: 10),
                               ],
@@ -348,8 +352,8 @@ class _LoginPageState extends State<LoginPage>
                                 setState(() => _obscurePassword = !_obscurePassword);
                               },
                             ),
-                            enabledBorder: const UnderlineInputBorder(
-                              borderSide: BorderSide(color: Color(0xFFE0EAE3), width: 1.5),
+                            enabledBorder: UnderlineInputBorder(
+                              borderSide: BorderSide(color: _kBorder, width: 1.5),
                             ),
                             focusedBorder: const UnderlineInputBorder(
                               borderSide: BorderSide(color: _kHeaderGreen, width: 2),
@@ -381,7 +385,7 @@ class _LoginPageState extends State<LoginPage>
                                   ),
                                 ),
                                 const SizedBox(width: 8),
-                                const Text(
+                                Text(
                                   'Remember Me',
                                   style: TextStyle(
                                     color: _kTextDark,
@@ -465,7 +469,7 @@ class _LoginPageState extends State<LoginPage>
                         Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            const Text(
+                            Text(
                               "Don't have an Account ? ",
                               style: TextStyle(
                                 color: _kSubtext,
@@ -502,6 +506,7 @@ class _LoginPageState extends State<LoginPage>
             ),
           ),
         ],
+      ),
       ),
     );
   }

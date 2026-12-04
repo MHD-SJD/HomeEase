@@ -2,14 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../services/booking_service.dart';
 import '../services/post_service.dart';
+import '../services/theme_service.dart';
 
 // ─────────────────────────────────────────────
-//  Design Tokens
+//  Dynamic Design Tokens via ThemeService
 // ─────────────────────────────────────────────
-const _kBg          = Color(0xFFF4F7FB);
-const _kCard        = Colors.white;
-const _kText        = Color(0xFF1A3C5E);
-const _kSubtext     = Color(0xFF8FA3B1);
+Color get _kBg          => ThemeService.instance.bg;
+Color get _kCard        => ThemeService.instance.card;
+Color get _kText        => ThemeService.instance.text;
+Color get _kSubtext     => ThemeService.instance.subtext;
+Color get _kBorder      => ThemeService.instance.border;
 const _kHeaderGreen = Color(0xFF2D6A4F);
 const _kGreenActive = Color(0xFF2E7D45);
 const _kAmber       = Color(0xFFE09000);
@@ -103,23 +105,23 @@ class _MonthlyCalendarPageState extends State<MonthlyCalendarPage>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: _kBg,
-      body: FadeTransition(
-        opacity: _fade,
-        child: SlideTransition(
-          position: _slide,
-          child: AnimatedBuilder(
-            animation: Listenable.merge([BookingService.instance, PostService.instance]),
-            builder: (context, _) {
-              final allBookings = BookingService.instance.bookings;
-              final selectedDateBookings = _getBookingsForDate(_selectedDate, allBookings);
-              final selectedDatePosts = PostService.instance.posts
-                  .where((p) => _isSameDay(p.date, _selectedDate))
-                  .toList();
-              final hasItems = selectedDateBookings.isNotEmpty || selectedDatePosts.isNotEmpty;
+    return AnimatedBuilder(
+      animation: Listenable.merge([BookingService.instance, PostService.instance, ThemeService.instance]),
+      builder: (context, _) {
+        final allBookings = BookingService.instance.bookings;
+        final selectedDateBookings = _getBookingsForDate(_selectedDate, allBookings);
+        final selectedDatePosts = PostService.instance.posts
+            .where((p) => _isSameDay(p.date, _selectedDate))
+            .toList();
+        final hasItems = selectedDateBookings.isNotEmpty || selectedDatePosts.isNotEmpty;
 
-              return Column(
+        return Scaffold(
+          backgroundColor: _kBg,
+          body: FadeTransition(
+            opacity: _fade,
+            child: SlideTransition(
+              position: _slide,
+              child: Column(
                 children: [
                   // Top Header
                   _buildHeader(),
@@ -162,11 +164,11 @@ class _MonthlyCalendarPageState extends State<MonthlyCalendarPage>
                     ),
                   ),
                 ],
-              );
-            },
+              ),
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 
@@ -280,7 +282,7 @@ class _MonthlyCalendarPageState extends State<MonthlyCalendarPage>
             children: [
               Text(
                 '${_monthName(_focusedMonth.month)} ${_focusedMonth.year}',
-                style: const TextStyle(
+                style: TextStyle(
                   color: _kText,
                   fontSize: 17,
                   fontWeight: FontWeight.w800,
@@ -296,7 +298,7 @@ class _MonthlyCalendarPageState extends State<MonthlyCalendarPage>
                         color: _kBg,
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      child: const Icon(Icons.chevron_left_rounded, color: _kText, size: 20),
+                      child: Icon(Icons.chevron_left_rounded, color: _kText, size: 20),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -308,7 +310,7 @@ class _MonthlyCalendarPageState extends State<MonthlyCalendarPage>
                         color: _kBg,
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      child: const Icon(Icons.chevron_right_rounded, color: _kText, size: 20),
+                      child: Icon(Icons.chevron_right_rounded, color: _kText, size: 20),
                     ),
                   ),
                 ],
@@ -327,7 +329,7 @@ class _MonthlyCalendarPageState extends State<MonthlyCalendarPage>
                 child: Text(
                   w,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: _kSubtext,
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
@@ -338,7 +340,7 @@ class _MonthlyCalendarPageState extends State<MonthlyCalendarPage>
           ),
 
           const SizedBox(height: 10),
-          const Divider(height: 1, color: Color(0xFFE8EEF3)),
+          Divider(height: 1, color: _kBorder),
           const SizedBox(height: 10),
 
           // Month Days Grid
@@ -434,7 +436,7 @@ class _MonthlyCalendarPageState extends State<MonthlyCalendarPage>
             const SizedBox(width: 8),
             Text(
               isToday ? 'Today\'s Bookings ($formattedDate)' : formattedDate,
-              style: const TextStyle(
+              style: TextStyle(
                 color: _kText,
                 fontSize: 16,
                 fontWeight: FontWeight.w800,
@@ -521,7 +523,7 @@ class _MonthlyCalendarPageState extends State<MonthlyCalendarPage>
                   children: [
                     Text(
                       booking.serviceTitle,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: _kText,
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
@@ -573,7 +575,7 @@ class _MonthlyCalendarPageState extends State<MonthlyCalendarPage>
           ),
 
           const SizedBox(height: 12),
-          const Divider(height: 1, color: Color(0xFFE8EEF3)),
+          Divider(height: 1, color: _kBorder),
           const SizedBox(height: 10),
 
           Row(
@@ -581,11 +583,11 @@ class _MonthlyCalendarPageState extends State<MonthlyCalendarPage>
             children: [
               Row(
                 children: [
-                  const Icon(Icons.access_time_rounded, size: 14, color: _kSubtext),
+                  Icon(Icons.access_time_rounded, size: 14, color: _kSubtext),
                   const SizedBox(width: 5),
                   Text(
                     booking.dateTime,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: _kText,
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
@@ -595,11 +597,11 @@ class _MonthlyCalendarPageState extends State<MonthlyCalendarPage>
               ),
               Row(
                 children: [
-                  const Icon(Icons.location_on_outlined, size: 14, color: _kSubtext),
+                  Icon(Icons.location_on_outlined, size: 14, color: _kSubtext),
                   const SizedBox(width: 4),
                   Text(
                     booking.location.split(',').first,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: _kSubtext,
                       fontSize: 12,
                     ),
@@ -677,7 +679,7 @@ class _MonthlyCalendarPageState extends State<MonthlyCalendarPage>
           const SizedBox(height: 12),
           Text(
             post.title,
-            style: const TextStyle(
+            style: TextStyle(
               color: _kText,
               fontSize: 15,
               fontWeight: FontWeight.w700,
@@ -686,21 +688,21 @@ class _MonthlyCalendarPageState extends State<MonthlyCalendarPage>
           const SizedBox(height: 6),
           Row(
             children: [
-              const Icon(Icons.location_on_outlined, size: 14, color: _kSubtext),
+              Icon(Icons.location_on_outlined, size: 14, color: _kSubtext),
               const SizedBox(width: 4),
               Text(
                 post.location,
-                style: const TextStyle(
+                style: TextStyle(
                   color: _kSubtext,
                   fontSize: 12,
                 ),
               ),
               const SizedBox(width: 12),
-              const Icon(Icons.access_time_rounded, size: 14, color: _kSubtext),
+              Icon(Icons.access_time_rounded, size: 14, color: _kSubtext),
               const SizedBox(width: 4),
               Text(
                 post.time,
-                style: const TextStyle(
+                style: TextStyle(
                   color: _kSubtext,
                   fontSize: 12,
                 ),
@@ -720,13 +722,13 @@ class _MonthlyCalendarPageState extends State<MonthlyCalendarPage>
       decoration: BoxDecoration(
         color: _kCard,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFE8EEF3)),
+        border: Border.all(color: _kBorder),
       ),
       child: Column(
         children: [
           Icon(Icons.calendar_today_rounded, size: 36, color: _kSubtext.withValues(alpha: 0.6)),
           const SizedBox(height: 8),
-          const Text(
+          Text(
             'No Bookings Scheduled',
             style: TextStyle(
               color: _kText,

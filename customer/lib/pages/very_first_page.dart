@@ -1,16 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../routes/app_routes.dart';
+import '../services/theme_service.dart';
 
 // ─────────────────────────────────────────────
-//  Design tokens
+//  Dynamic Design tokens via ThemeService
 // ─────────────────────────────────────────────
 const _kThemeGreen  = Color(0xFF133829);
 const _kHeaderGreen = Color(0xFF2D6A4F);
 const _kLightGreen  = Color(0xFF40916C);
-const _kTextDark    = Color(0xFF1A3C5E);
-const _kSubtext     = Color(0xFF8FA3B1);
-const _kCardBg      = Colors.white;
+Color get _kTextDark => ThemeService.instance.text;
+Color get _kSubtext  => ThemeService.instance.subtext;
+Color get _kCardBg   => ThemeService.instance.bg;
 
 class VeryFirstPage extends StatefulWidget {
   final bool isEmbedded;
@@ -70,9 +71,11 @@ class _VeryFirstPageState extends State<VeryFirstPage>
     final size = MediaQuery.of(context).size;
     final heroHeight = size.height * 0.60;
 
-    return Scaffold(
-      backgroundColor: _kCardBg,
-      body: Stack(
+    return AnimatedBuilder(
+      animation: ThemeService.instance,
+      builder: (context, _) => Scaffold(
+        backgroundColor: _kCardBg,
+        body: Stack(
         children: [
           // ── 1. Top Hero Image with Curved Cave/Wave Bottom ──
           Positioned(
@@ -207,7 +210,7 @@ class _VeryFirstPageState extends State<VeryFirstPage>
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         // Title: Welcome
-                        const Text(
+                        Text(
                           'Welcome',
                           style: TextStyle(
                             color: _kTextDark,
@@ -219,7 +222,7 @@ class _VeryFirstPageState extends State<VeryFirstPage>
                         const SizedBox(height: 10),
 
                         // Subtitle
-                        const Text(
+                        Text(
                           'Find verified professional caregivers, nurses, and healthcare specialists for your loved ones.',
                           style: TextStyle(
                             color: _kSubtext,
@@ -284,6 +287,7 @@ class _VeryFirstPageState extends State<VeryFirstPage>
             ),
           ),
         ],
+      ),
       ),
     );
   }

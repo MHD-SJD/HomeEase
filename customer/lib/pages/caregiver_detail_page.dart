@@ -1450,7 +1450,9 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
   Widget build(BuildContext context) {
     final c = widget.caregiver;
 
-    return PopScope(
+    return AnimatedBuilder(
+      animation: ThemeService.instance,
+      builder: (context, _) => PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, result) {
         if (!didPop) {
@@ -1591,6 +1593,7 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
             ),
           ],
         ),
+      ),
       ),
     );
   }
