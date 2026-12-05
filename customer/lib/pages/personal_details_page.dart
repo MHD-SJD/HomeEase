@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
@@ -39,6 +38,7 @@ class _PersonalDetailsPageState extends State<PersonalDetailsPage>
 
   bool _isSaving = false;
   bool _isEditing = false;
+  bool _isUploadingAvatar = false;
 
   @override
   void initState() {
@@ -78,29 +78,66 @@ class _PersonalDetailsPageState extends State<PersonalDetailsPage>
   }
 
   Future<void> _pickProfilePhoto() async {
+    if (_isUploadingAvatar) return;
     HapticFeedback.lightImpact();
     try {
       final picker = ImagePicker();
       final picked = await picker.pickImage(
         source: ImageSource.gallery,
-        imageQuality: 85,
-        maxWidth: 600,
+        imageQuality: 72,
+        maxWidth: 512,
+        maxHeight: 512,
       );
-      if (picked != null) {
-        await UserService.instance.updateAvatar(picked.path);
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: const Text('Profile photo updated successfully!'),
-              backgroundColor: const Color(0xFF2D6A4F),
-              behavior: SnackBarBehavior.floating,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-            ),
-          );
-        }
+      if (picked == null) return;
+
+      setState(() => _isUploadingAvatar = true);
+      final bytes = await picked.readAsBytes();
+      final lower = picked.name.toLowerCase();
+      final mime = lower.endsWith('.png')
+          ? 'image/png'
+          : lower.endsWith('.webp')
+          ? 'image/webp'
+          : 'image/jpeg';
+
+      final error = await UserService.instance.uploadAvatarBytes(
+        bytes,
+        mimeType: mime,
+      );
+
+      if (!mounted) return;
+      setState(() => _isUploadingAvatar = false);
+
+      if (error != null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(error),
+            backgroundColor: Colors.redAccent,
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          ),
+        );
+        return;
       }
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text('Profile photo saved to database!'),
+          backgroundColor: const Color(0xFF2D6A4F),
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        ),
+      );
     } catch (e) {
-      debugPrint('[PersonalDetailsPage] Error picking photo: $e');
+      if (mounted) {
+        setState(() => _isUploadingAvatar = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Could not select photo: $e'),
+            backgroundColor: Colors.redAccent,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
     }
   }
 
@@ -348,7 +385,7 @@ class _PersonalDetailsPageState extends State<PersonalDetailsPage>
 
   // ── Top Header ──
   SliverToBoxAdapter _buildHeader(UserProfile p, BuildContext context) {
-    final hasLocalImage = p.avatarPath.isNotEmpty && File(p.avatarPath).existsSync();
+    final avatarUrl = UserService.instance.resolveAvatarUrl(p.avatarPath);
 
     return SliverToBoxAdapter(
       child: Container(
@@ -479,23 +516,38 @@ class _PersonalDetailsPageState extends State<PersonalDetailsPage>
                             offset: const Offset(0, 4),
                           ),
                         ],
-                        image: hasLocalImage
-                            ? DecorationImage(
-                                image: FileImage(File(p.avatarPath)),
-                                fit: BoxFit.cover,
-                              )
-                            : null,
-                        gradient: !hasLocalImage
-                            ? const LinearGradient(
-                                colors: [Color(0xFF3ECFCF), Color(0xFF6C63FF)],
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                              )
-                            : null,
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFF3ECFCF), Color(0xFF6C63FF)],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
                       ),
-                      child: !hasLocalImage
-                          ? const Icon(Icons.person_rounded, color: Colors.white, size: 44)
-                          : null,
+                      child: ClipOval(
+                        child: _isUploadingAvatar
+                            ? const Center(
+                                child: CircularProgressIndicator(
+                                  color: Colors.white,
+                                  strokeWidth: 2.5,
+                                ),
+                              )
+                            : avatarUrl.isNotEmpty
+                            ? Image.network(
+                                avatarUrl,
+                                width: 86,
+                                height: 86,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, _, _) => const Icon(
+                                  Icons.person_rounded,
+                                  color: Colors.white,
+                                  size: 44,
+                                ),
+                              )
+                            : const Icon(
+                                Icons.person_rounded,
+                                color: Colors.white,
+                                size: 44,
+                              ),
+                      ),
                     ),
                     GestureDetector(
                       onTap: _pickProfilePhoto,

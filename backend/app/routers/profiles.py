@@ -1,8 +1,10 @@
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+import base64
+import time
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from typing import Dict, Any, List, Optional
 from uuid import UUID
 from app.database import fetch_one, fetch_all, execute
-from app.auth import get_current_user
+from app.auth import get_current_user, get_current_onboarding_user
 from app.schemas.profile import ProfileUpdate, ProfileResponse
 from app.schemas.provider import ProviderResponse
 
@@ -36,6 +38,9 @@ async def get_my_profile(current_user: Dict[str, Any] = Depends(get_current_user
             user_id,
         )
 
+    user_row = await fetch_one("SELECT avatar_url FROM users WHERE id = $1", user_id)
+    avatar = profile.get("avatar_url") or (user_row.get("avatar_url") if user_row else None)
+
     return ProfileResponse(
         id=str(profile["id"]),
         user_id=str(profile["user_id"]),
@@ -45,9 +50,98 @@ async def get_my_profile(current_user: Dict[str, Any] = Depends(get_current_user
         city=profile.get("city") or "Colombo",
         hometown=profile.get("hometown"),
         full_address=profile.get("full_address"),
-        avatar_url=profile.get("avatar_url"),
+        avatar_url=avatar,
         created_at=profile.get("created_at"),
         updated_at=profile.get("updated_at"),
+    )
+
+
+@router.post("/me/avatar")
+async def upload_my_avatar(
+    payload: Dict[str, Any],
+    current_user: Dict[str, Any] = Depends(get_current_onboarding_user),
+):
+    """
+    Uploads and stores the authenticated user's profile picture in PostgreSQL `profile_avatars`,
+    and updates `avatar_url` on `users`, `user_profiles`, and `provider_profiles`.
+    """
+    raw_b64 = (payload.get("image_base64") or payload.get("imageBase64") or "").strip()
+    if not raw_b64:
+        raise HTTPException(status_code=400, detail="No image data provided.")
+
+    if "," in raw_b64 and raw_b64.startswith("data:"):
+        header, raw_b64 = raw_b64.split(",", 1)
+        mime_type = header.split(";")[0].replace("data:", "").strip() or "image/jpeg"
+    else:
+        mime_type = (payload.get("mime_type") or payload.get("mimeType") or "image/jpeg").strip()
+
+    if mime_type not in ("image/jpeg", "image/jpg", "image/png", "image/webp"):
+        mime_type = "image/jpeg"
+
+    try:
+        image_bytes = base64.b64decode(raw_b64, validate=True)
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid base64 image data.")
+
+    if len(image_bytes) == 0:
+        raise HTTPException(status_code=400, detail="Empty image file.")
+    if len(image_bytes) > 5 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="Profile image must be under 5 MB.")
+
+    user_id = current_user["id"]
+    await execute(
+        """
+        INSERT INTO profile_avatars (user_id, mime_type, image_data, updated_at)
+        VALUES ($1, $2, $3, CURRENT_TIMESTAMP)
+        ON CONFLICT (user_id) DO UPDATE SET
+            mime_type = EXCLUDED.mime_type,
+            image_data = EXCLUDED.image_data,
+            updated_at = CURRENT_TIMESTAMP
+        """,
+        user_id,
+        mime_type,
+        image_bytes,
+    )
+
+    avatar_url = f"/api/v1/profiles/avatar/{user_id}?v={int(time.time())}"
+    await execute("UPDATE users SET avatar_url = $1 WHERE id = $2", avatar_url, user_id)
+    await execute(
+        """
+        INSERT INTO user_profiles (user_id, city, avatar_url, updated_at)
+        VALUES ($1, 'Colombo', $2, CURRENT_TIMESTAMP)
+        ON CONFLICT (user_id) DO UPDATE SET
+            avatar_url = EXCLUDED.avatar_url,
+            updated_at = CURRENT_TIMESTAMP
+        """,
+        user_id,
+        avatar_url,
+    )
+    await execute(
+        "UPDATE provider_profiles SET avatar_url = $1, updated_at = CURRENT_TIMESTAMP WHERE user_id = $2",
+        avatar_url,
+        user_id,
+    )
+
+    return {
+        "success": True,
+        "avatar_url": avatar_url,
+        "avatarUrl": avatar_url,
+    }
+
+
+@router.get("/avatar/{user_id}")
+async def get_user_avatar(user_id: str):
+    """Streams the stored profile picture bytes directly from PostgreSQL."""
+    row = await fetch_one(
+        "SELECT mime_type, image_data FROM profile_avatars WHERE user_id::text = $1",
+        user_id,
+    )
+    if not row or not row.get("image_data"):
+        raise HTTPException(status_code=404, detail="Avatar not found.")
+    return Response(
+        content=bytes(row["image_data"]),
+        media_type=row["mime_type"] or "image/jpeg",
+        headers={"Cache-Control": "public, max-age=300"},
     )
 
 
@@ -89,6 +183,9 @@ async def update_my_profile(
         payload.avatar_url,
     )
 
+    user_row = await fetch_one("SELECT avatar_url FROM users WHERE id = $1", user_id)
+    avatar = profile.get("avatar_url") or (user_row.get("avatar_url") if user_row else None)
+
     return ProfileResponse(
         id=str(profile["id"]),
         user_id=str(profile["user_id"]),
@@ -98,9 +195,98 @@ async def update_my_profile(
         city=profile.get("city") or "Colombo",
         hometown=profile.get("hometown"),
         full_address=profile.get("full_address"),
-        avatar_url=profile.get("avatar_url"),
+        avatar_url=avatar,
         created_at=profile.get("created_at"),
         updated_at=profile.get("updated_at"),
+    )
+
+
+@router.post("/me/avatar")
+async def upload_my_avatar(
+    payload: Dict[str, Any],
+    current_user: Dict[str, Any] = Depends(get_current_onboarding_user),
+):
+    """
+    Uploads and stores the authenticated user's profile picture in PostgreSQL `profile_avatars`,
+    and updates `avatar_url` on `users`, `user_profiles`, and `provider_profiles`.
+    """
+    raw_b64 = (payload.get("image_base64") or payload.get("imageBase64") or "").strip()
+    if not raw_b64:
+        raise HTTPException(status_code=400, detail="No image data provided.")
+
+    if "," in raw_b64 and raw_b64.startswith("data:"):
+        header, raw_b64 = raw_b64.split(",", 1)
+        mime_type = header.split(";")[0].replace("data:", "").strip() or "image/jpeg"
+    else:
+        mime_type = (payload.get("mime_type") or payload.get("mimeType") or "image/jpeg").strip()
+
+    if mime_type not in ("image/jpeg", "image/jpg", "image/png", "image/webp"):
+        mime_type = "image/jpeg"
+
+    try:
+        image_bytes = base64.b64decode(raw_b64, validate=True)
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid base64 image data.")
+
+    if len(image_bytes) == 0:
+        raise HTTPException(status_code=400, detail="Empty image file.")
+    if len(image_bytes) > 5 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="Profile image must be under 5 MB.")
+
+    user_id = current_user["id"]
+    await execute(
+        """
+        INSERT INTO profile_avatars (user_id, mime_type, image_data, updated_at)
+        VALUES ($1, $2, $3, CURRENT_TIMESTAMP)
+        ON CONFLICT (user_id) DO UPDATE SET
+            mime_type = EXCLUDED.mime_type,
+            image_data = EXCLUDED.image_data,
+            updated_at = CURRENT_TIMESTAMP
+        """,
+        user_id,
+        mime_type,
+        image_bytes,
+    )
+
+    avatar_url = f"/api/v1/profiles/avatar/{user_id}?v={int(time.time())}"
+    await execute("UPDATE users SET avatar_url = $1 WHERE id = $2", avatar_url, user_id)
+    await execute(
+        """
+        INSERT INTO user_profiles (user_id, city, avatar_url, updated_at)
+        VALUES ($1, 'Colombo', $2, CURRENT_TIMESTAMP)
+        ON CONFLICT (user_id) DO UPDATE SET
+            avatar_url = EXCLUDED.avatar_url,
+            updated_at = CURRENT_TIMESTAMP
+        """,
+        user_id,
+        avatar_url,
+    )
+    await execute(
+        "UPDATE provider_profiles SET avatar_url = $1, updated_at = CURRENT_TIMESTAMP WHERE user_id = $2",
+        avatar_url,
+        user_id,
+    )
+
+    return {
+        "success": True,
+        "avatar_url": avatar_url,
+        "avatarUrl": avatar_url,
+    }
+
+
+@router.get("/avatar/{user_id}")
+async def get_user_avatar(user_id: str):
+    """Streams the stored profile picture bytes directly from PostgreSQL."""
+    row = await fetch_one(
+        "SELECT mime_type, image_data FROM profile_avatars WHERE user_id::text = $1",
+        user_id,
+    )
+    if not row or not row.get("image_data"):
+        raise HTTPException(status_code=404, detail="Avatar not found.")
+    return Response(
+        content=bytes(row["image_data"]),
+        media_type=row["mime_type"] or "image/jpeg",
+        headers={"Cache-Control": "public, max-age=300"},
     )
 
 

@@ -164,8 +164,12 @@ export default function CustomersView({
                     <td className="py-3.5 px-4">
                       <div className="flex items-center space-x-3">
                         <img
-                          src={cust.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${cust.name}`}
+                          src={cust.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(cust.name || 'C')}`}
                           alt={cust.name}
+                          onError={(e) => {
+                            e.currentTarget.onerror = null;
+                            e.currentTarget.src = `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(cust.name || 'C')}`;
+                          }}
                           className="w-10 h-10 rounded-full object-cover ring-1 ring-slate-200"
                         />
                         <div>

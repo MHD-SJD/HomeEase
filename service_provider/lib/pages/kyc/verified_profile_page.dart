@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../models/kyc_model.dart';
 import '../../services/kyc_service.dart';
@@ -19,12 +21,76 @@ class VerifiedProfilePage extends StatefulWidget {
 
 class _VerifiedProfilePageState extends State<VerifiedProfilePage> {
   final _kycService = KycService();
+  bool _isUploadingAvatar = false;
 
   @override
   void initState() {
     super.initState();
     _kycService.addListener(_onServiceChange);
     LanguageService.instance.addListener(_onServiceChange);
+    _kycService.fetchKycProfile();
+  }
+
+  Future<void> _pickAndUploadAvatar() async {
+    if (_isUploadingAvatar) return;
+    HapticFeedback.lightImpact();
+    try {
+      final picker = ImagePicker();
+      final picked = await picker.pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 72,
+        maxWidth: 512,
+        maxHeight: 512,
+      );
+      if (picked == null) return;
+
+      setState(() => _isUploadingAvatar = true);
+      final bytes = await picked.readAsBytes();
+      final lower = picked.name.toLowerCase();
+      final mime = lower.endsWith('.png')
+          ? 'image/png'
+          : lower.endsWith('.webp')
+          ? 'image/webp'
+          : 'image/jpeg';
+
+      final error = await _kycService.uploadProfileAvatar(
+        bytes,
+        mimeType: mime,
+      );
+
+      if (!mounted) return;
+      setState(() => _isUploadingAvatar = false);
+
+      if (error != null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(error),
+            backgroundColor: Colors.redAccent,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+        return;
+      }
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Profile photo saved to database!'),
+          backgroundColor: AppColors.primaryGreen,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isUploadingAvatar = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Could not pick photo: $e'),
+            backgroundColor: Colors.redAccent,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    }
   }
 
   @override
@@ -111,28 +177,99 @@ class _VerifiedProfilePageState extends State<VerifiedProfilePage> {
                       const SizedBox(height: 22),
                       Row(
                         children: [
-                          Container(
-                            padding: const EdgeInsets.all(4),
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: Colors.white.withValues(alpha: .3),
-                                width: 2,
-                              ),
-                            ),
-                            child: CircleAvatar(
-                              radius: 32,
-                              backgroundColor: const Color(0xFFDAF6E7),
-                              child: Text(
-                                personal.fullName.trim().isEmpty
-                                    ? 'P'
-                                    : personal.fullName.trim()[0].toUpperCase(),
-                                style: const TextStyle(
-                                  fontSize: 30,
-                                  fontWeight: FontWeight.w700,
-                                  color: Color(0xFF08624C),
+                          GestureDetector(
+                            onTap: _pickAndUploadAvatar,
+                            child: Stack(
+                              alignment: Alignment.bottomRight,
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(4),
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: Colors.white.withValues(alpha: .3),
+                                      width: 2,
+                                    ),
+                                  ),
+                                  child: ClipOval(
+                                    child: Container(
+                                      width: 64,
+                                      height: 64,
+                                      color: const Color(0xFFDAF6E7),
+                                      child: _isUploadingAvatar
+                                          ? const Center(
+                                              child: SizedBox(
+                                                width: 24,
+                                                height: 24,
+                                                child:
+                                                    CircularProgressIndicator(
+                                                      strokeWidth: 2.5,
+                                                      color: Color(0xFF08624C),
+                                                    ),
+                                              ),
+                                            )
+                                          : _kycService.avatarUrl.isNotEmpty
+                                          ? Image.network(
+                                              _kycService.avatarUrl,
+                                              width: 64,
+                                              height: 64,
+                                              fit: BoxFit.cover,
+                                              errorBuilder: (_, _, _) => Center(
+                                                child: Text(
+                                                  personal.fullName
+                                                          .trim()
+                                                          .isEmpty
+                                                      ? 'P'
+                                                      : personal.fullName
+                                                            .trim()[0]
+                                                            .toUpperCase(),
+                                                  style: const TextStyle(
+                                                    fontSize: 30,
+                                                    fontWeight: FontWeight.w700,
+                                                    color: Color(0xFF08624C),
+                                                  ),
+                                                ),
+                                              ),
+                                            )
+                                          : Center(
+                                              child: Text(
+                                                personal.fullName.trim().isEmpty
+                                                    ? 'P'
+                                                    : personal.fullName
+                                                          .trim()[0]
+                                                          .toUpperCase(),
+                                                style: const TextStyle(
+                                                  fontSize: 30,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: Color(0xFF08624C),
+                                                ),
+                                              ),
+                                            ),
+                                    ),
+                                  ),
                                 ),
-                              ),
+                                Container(
+                                  width: 24,
+                                  height: 24,
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    shape: BoxShape.circle,
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: Colors.black.withValues(
+                                          alpha: 0.2,
+                                        ),
+                                        blurRadius: 4,
+                                      ),
+                                    ],
+                                  ),
+                                  child: const Icon(
+                                    Icons.camera_alt_rounded,
+                                    size: 13,
+                                    color: Color(0xFF08624C),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                           const SizedBox(width: 16),

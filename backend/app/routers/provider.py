@@ -32,8 +32,15 @@ async def get_provider_profile(current_user: Dict[str, Any] = Depends(get_curren
     if not prov:
         raise HTTPException(status_code=404, detail="Service provider profile not found.")
 
+    avatar_url = prov.get("avatar_url") or current_user.get("avatar_url")
+    if not avatar_url:
+        u_row = await fetch_one("SELECT avatar_url FROM users WHERE id = $1", current_user["id"])
+        if u_row:
+            avatar_url = u_row.get("avatar_url")
+
     return {
         "id": str(prov["id"]),
+        "userId": str(prov.get("user_id") or current_user["id"]),
         "firstName": prov["first_name"],
         "lastName": prov["last_name"],
         "fullName": f"{prov['first_name']} {prov['last_name']}".strip(),
@@ -62,7 +69,8 @@ async def get_provider_profile(current_user: Dict[str, Any] = Depends(get_curren
         "tags": prov["tags"] or [],
         "specializations": prov["specializations"] or "",
         "qualifications": prov["qualifications"] or "",
-        "avatarUrl": prov["avatar_url"],
+        "avatarUrl": avatar_url,
+        "avatar_url": avatar_url,
     }
 
 

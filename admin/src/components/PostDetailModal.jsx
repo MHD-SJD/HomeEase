@@ -9,13 +9,11 @@ import {
   Tag,
   User,
   Star,
-  CheckCircle,
-  Trash2,
   Sparkles,
   ExternalLink
 } from 'lucide-react';
 
-export default function PostDetailModal({ post, onClose, onDeletePost, onAddCategory }) {
+export default function PostDetailModal({ post, onClose }) {
   if (!post) return null;
 
   return (
@@ -42,28 +40,16 @@ export default function PostDetailModal({ post, onClose, onDeletePost, onAddCate
 
         {/* Content Body */}
         <div className="p-6 overflow-y-auto space-y-6">
-          {/* Custom Category Notification & Quick Approve Banner */}
+          {/* Custom Category Info Banner */}
           {post.isCustomCategory && (
-            <div className="p-4 rounded-xl bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-300 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-fade-in">
-              <div className="space-y-1">
-                <div className="flex items-center space-x-2">
-                  <span className="px-2 py-0.5 rounded-full text-xs font-black bg-amber-200 text-amber-900">
-                    ✨ Customer Custom Request
-                  </span>
-                  <span className="text-xs font-bold text-slate-700">Requested Category:</span>
-                  <span className="text-sm font-black text-[#1B4D3E] underline">{post.category}</span>
-                </div>
-                <p className="text-xs text-slate-600">
-                  Customer selected 'Other' and requested this custom service professional. Click to officially add it to the platform categories.
-                </p>
+            <div className="p-4 rounded-xl bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-300 shadow-xs flex items-center justify-between gap-3 animate-fade-in">
+              <div className="flex items-center space-x-2">
+                <span className="px-2 py-0.5 rounded-full text-xs font-black bg-amber-200 text-amber-900">
+                  ✨ Customer Custom Request
+                </span>
+                <span className="text-xs font-bold text-slate-700">Category:</span>
+                <span className="text-sm font-black text-[#1B4D3E]">{post.category}</span>
               </div>
-              <button
-                onClick={() => onAddCategory?.(post.category, post)}
-                className="px-4 py-2 bg-gradient-to-r from-[#2D6A4F] to-[#1B4D3E] hover:from-[#1B4D3E] hover:to-[#0F291E] text-white rounded-xl text-xs font-bold shadow-md transition flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
-              >
-                <CheckCircle className="w-4 h-4 text-emerald-400" />
-                <span>+ Add to Platform Categories</span>
-              </button>
             </div>
           )}
 
@@ -185,25 +171,12 @@ export default function PostDetailModal({ post, onClose, onDeletePost, onAddCate
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between">
+        <div className="px-6 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-end">
           <button
             onClick={onClose}
             className="px-4 py-2 text-xs font-medium text-slate-600 hover:text-slate-800 hover:bg-slate-200 rounded-xl transition"
           >
             Close
-          </button>
-
-          <button
-            onClick={() => {
-              if (confirm('Are you sure you want to remove this post?')) {
-                onDeletePost(post.id);
-                onClose();
-              }
-            }}
-            className="px-4 py-2 bg-rose-50 hover:bg-rose-100 border border-rose-300 text-rose-700 rounded-xl text-xs font-bold flex items-center gap-1.5 transition"
-          >
-            <Trash2 className="w-4 h-4" />
-            <span>Remove Post (Spam Moderation)</span>
           </button>
         </div>
       </div>
