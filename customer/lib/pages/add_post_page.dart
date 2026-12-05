@@ -96,7 +96,7 @@ class _AddPostPageState extends State<AddPostPage> {
         if (fetched.isNotEmpty) {
           setState(() {
             for (var f in fetched) {
-              if (!_caregiverOptions.contains(f)) {
+              if (!_caregiverOptions.any((e) => e.toLowerCase() == f.toLowerCase())) {
                 _caregiverOptions.insert(_caregiverOptions.length - 1, f);
               }
             }

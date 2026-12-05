@@ -30,18 +30,18 @@ export default function BookingsEscrowView({
     if (filterStatus === 'Disputed' && b.escrowStatus !== 'Disputed') return false;
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
-      const matchCust = b.customerName.toLowerCase().includes(q);
-      const matchProv = b.providerName.toLowerCase().includes(q);
-      const matchId = b.id.toLowerCase().includes(q);
-      const matchServ = b.serviceTitle.toLowerCase().includes(q);
+      const matchCust = (b.customerName || '').toLowerCase().includes(q);
+      const matchProv = (b.providerName || '').toLowerCase().includes(q);
+      const matchId = (b.bookingId || b.id || '').toLowerCase().includes(q);
+      const matchServ = (b.serviceTitle || '').toLowerCase().includes(q);
       if (!matchCust && !matchProv && !matchId && !matchServ) return false;
     }
     return true;
   });
 
   const escrowHeldTotal = bookings
-    .filter((b) => b.escrowStatus === 'Held in Escrow')
-    .reduce((sum, b) => sum + b.totalAmount, 0);
+    .filter((b) => b.escrowStatus === 'Held in Escrow' || b.escrowStatus === 'held')
+    .reduce((sum, b) => sum + (Number(b.totalAmount ?? b.amount) || 0), 0);
 
   return (
     <div className="p-8 space-y-6 max-w-7xl mx-auto">
@@ -114,18 +114,30 @@ export default function BookingsEscrowView({
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {filteredBookings.map((b) => (
+              {filteredBookings.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="py-12 text-center text-slate-400">
+                    No bookings match the current filter.
+                  </td>
+                </tr>
+              ) : filteredBookings.map((b) => {
+                const amountVal = Number(b.totalAmount ?? b.amount) || 0;
+                const displayId = b.bookingId || b.id;
+                const displayType = b.type || b.category || 'General';
+                const displayDate = b.dateTime || `${b.scheduledDate || ''} • ${b.scheduledTime || ''}`;
+                const displayStatus = b.bookingStatus || b.status || 'Requested';
+                return (
                 <tr key={b.id} className="hover:bg-slate-50/70 transition">
                   <td className="py-3.5 px-4">
-                    <span className="font-bold text-slate-800 font-mono block">{b.id}</span>
+                    <span className="font-bold text-slate-800 font-mono block">{displayId}</span>
                     <span className="text-[10px] px-1.5 py-0.2 rounded bg-slate-100 text-slate-600 font-medium">
-                      {b.type}
+                      {displayType}
                     </span>
                   </td>
 
                   <td className="py-3.5 px-4">
                     <span className="font-bold text-slate-800 block">{b.serviceTitle}</span>
-                    <span className="text-[11px] text-slate-400">{b.location} • {b.dateTime}</span>
+                    <span className="text-[11px] text-slate-400">{b.location} • {displayDate}</span>
                   </td>
 
                   <td className="py-3.5 px-4">
@@ -136,7 +148,7 @@ export default function BookingsEscrowView({
                   <td className="py-3.5 px-4">
                     <span className="font-semibold text-slate-800 block">{b.providerName}</span>
                     <div className="flex items-center space-x-1.5 mt-0.5">
-                      <span className="text-[11px] text-slate-400">{b.providerPhone}</span>
+                      <span className="text-[11px] text-slate-400">{b.providerPhone || '—'}</span>
                       {b.providerCheckedIn && (
                         <span className="text-[9px] px-1 py-0.2 rounded bg-emerald-100 text-emerald-800 font-bold">
                           Checked-In
@@ -147,7 +159,7 @@ export default function BookingsEscrowView({
 
                   <td className="py-3.5 px-4">
                     <span className="font-black text-sm text-[#1B4D3E] block">
-                      LKR {b.totalAmount.toLocaleString()}
+                      LKR {amountVal.toLocaleString()}
                     </span>
                     <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold inline-block mt-0.5 ${
                       b.escrowStatus === 'Held in Escrow' ? 'bg-amber-100 text-amber-800 border border-amber-300' :
@@ -159,7 +171,7 @@ export default function BookingsEscrowView({
                   </td>
 
                   <td className="py-3.5 px-4">
-                    <span className="font-bold text-slate-700 block">{b.bookingStatus}</span>
+                    <span className="font-bold text-slate-700 block">{displayStatus}</span>
                     {b.warrantyEligible && (
                       <span className="text-[10px] text-emerald-700 bg-emerald-50 px-1 py-0.2 rounded font-medium">
                         ✓ {b.warrantyMonths}m Warranty
@@ -172,7 +184,7 @@ export default function BookingsEscrowView({
                       {b.escrowStatus === 'Held in Escrow' && (
                         <button
                           onClick={() => {
-                            if (confirm(`Release LKR ${b.totalAmount.toLocaleString()} from escrow to provider ${b.providerName}?`)) {
+                            if (confirm(`Release LKR ${amountVal.toLocaleString()} from escrow to provider ${b.providerName}?`)) {
                               onReleaseEscrow(b.id);
                             }
                           }}
@@ -199,7 +211,7 @@ export default function BookingsEscrowView({
                         </>
                       )}
 
-                      {b.bookingStatus === 'Confirmed' && (
+                      {displayStatus === 'Confirmed' && (
                         <button
                           onClick={() => onAutoReassign(b.id)}
                           title="Trigger Smart Auto-Reassignment if provider delayed"
@@ -211,7 +223,8 @@ export default function BookingsEscrowView({
                     </div>
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </div>

@@ -47,8 +47,10 @@ export default function DashboardView({
   setActiveTab,
 }) {
   const pendingTopups = topUpRequests.filter((r) => r.status === 'Pending');
+  const pendingTopupSum = pendingTopups.reduce((acc, r) => acc + (Number(r.amount) || 0), 0);
   const pendingProviders = providers.filter((p) => p.verificationStatus === 'Pending Verification');
   const activeSos = sosAlerts.filter((s) => s.status === 'Active Emergency');
+  const leadingCategories = categoryData.slice(0, 2).map((c) => c.name).filter(Boolean).join(' & ');
 
   const COLORS = ['#2BAAAA', '#00838F', '#E53935', '#38B27E', '#6C63FF', '#FF2B66', '#E09000'];
 
@@ -64,15 +66,17 @@ export default function DashboardView({
             <div>
               <div className="flex items-center space-x-2">
                 <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase bg-white text-red-700 tracking-wider">
-                  URGENT SAFETY ALERT
+                  URGENT SAFETY ALERT ({activeSos.length})
                 </span>
-                <span className="text-xs font-mono text-red-100">{activeSos[0].timestamp}</span>
+                <span className="text-xs font-mono text-red-100">
+                  {activeSos[0].triggeredAt || activeSos[0].timestamp || 'Just now'}
+                </span>
               </div>
               <h3 className="text-base font-bold mt-0.5">
-                SOS Activated: {activeSos[0].triggeredBy} in {activeSos[0].location}
+                SOS Activated: {activeSos[0].customerName || activeSos[0].triggeredBy || 'Customer'} in {activeSos[0].locationAddress || activeSos[0].location || 'Colombo'}
               </h3>
               <p className="text-xs text-red-100">
-                Service: {activeSos[0].serviceTitle} • Provider: {activeSos[0].providerName}
+                Service: {activeSos[0].serviceTitle || 'Active Service'} • Provider: {activeSos[0].providerName || 'Assigned Provider'}
               </p>
             </div>
           </div>
@@ -89,7 +93,10 @@ export default function DashboardView({
       {/* Top 4 Primary KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
         {/* Card 1: Total Escrow Protected Funds */}
-        <div className="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-xs hover:shadow-md transition">
+        <div
+          onClick={() => setActiveTab('bookings')}
+          className="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-xs hover:shadow-md transition cursor-pointer"
+        >
           <div className="flex items-center justify-between mb-3">
             <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Escrow Protected</span>
             <div className="p-2 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200">
@@ -97,14 +104,14 @@ export default function DashboardView({
             </div>
           </div>
           <div className="text-2xl font-black text-[#1B4D3E]">
-            LKR {stats.escrowBalance.toLocaleString()}
+            LKR {(stats.escrowBalance || 0).toLocaleString()}
           </div>
           <div className="flex items-center justify-between mt-2 text-xs">
             <span className="text-emerald-600 font-semibold flex items-center gap-0.5">
               <TrendingUp className="w-3.5 h-3.5" />
               100% Custody Safe
             </span>
-            <span className="text-slate-400">Held for satisfaction</span>
+            <span className="text-slate-400">View Escrow →</span>
           </div>
         </div>
 
@@ -119,18 +126,18 @@ export default function DashboardView({
           <div className="flex items-baseline space-x-2">
             <span className="text-2xl font-black text-amber-600">{pendingTopups.length}</span>
             <span className="text-xs font-semibold text-slate-500">
-              (LKR {stats.pendingTopupAmount.toLocaleString()})
+              (LKR {pendingTopupSum.toLocaleString()})
             </span>
           </div>
           <div className="flex items-center justify-between mt-2 text-xs">
             <button
               onClick={() => setActiveTab('topups')}
-              className="text-amber-700 hover:text-amber-800 font-bold flex items-center gap-1"
+              className="text-amber-700 hover:text-amber-800 font-bold flex items-center gap-1 cursor-pointer"
             >
               <span>Review Requests</span>
               <ArrowUpRight className="w-3.5 h-3.5" />
             </button>
-            <span className="text-slate-400">Needs slip audit</span>
+            <span className="text-slate-400">Admin approval</span>
           </div>
         </div>
 
@@ -143,13 +150,13 @@ export default function DashboardView({
             </div>
           </div>
           <div className="text-2xl font-black text-[#1A3C5E]">
-            {stats.activeServicePosts}
+            {stats.activeServicePosts || 0}
           </div>
           <div className="flex items-center justify-between mt-2 text-xs">
-            <span className="text-teal-700 font-medium">162 provider proposals</span>
+            <span className="text-teal-700 font-medium">{stats.totalBidsPlaced || 0} provider proposals</span>
             <button
               onClick={() => setActiveTab('posts')}
-              className="text-teal-700 hover:text-teal-800 font-bold flex items-center gap-1"
+              className="text-teal-700 hover:text-teal-800 font-bold flex items-center gap-1 cursor-pointer"
             >
               <span>Explore</span>
               <ArrowUpRight className="w-3.5 h-3.5" />
@@ -269,7 +276,7 @@ export default function DashboardView({
                 <p className="text-xs text-slate-400">Total jobs completed by trade & care</p>
               </div>
               <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                10 Active
+                {categoryData.length} Active
               </span>
             </div>
 
@@ -287,7 +294,7 @@ export default function DashboardView({
                     width={90}
                   />
                   <Tooltip
-                    formatter={(val) => [`${val} jobs completed`, 'Volume']}
+                    formatter={(val) => [`${val} jobs`, 'Volume']}
                     contentStyle={{
                       backgroundColor: '#ffffff',
                       borderRadius: '10px',
@@ -295,9 +302,9 @@ export default function DashboardView({
                       fontSize: '11px',
                     }}
                   />
-                  <Bar dataKey="count" fill="#2D6A4F" radius={[0, 6, 6, 0]}>
+                  <Bar dataKey="jobs" fill="#2D6A4F" radius={[0, 6, 6, 0]}>
                     {categoryData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                      <Cell key={`cell-${index}`} fill={entry.color || COLORS[index % COLORS.length]} />
                     ))}
                   </Bar>
                 </BarChart>
@@ -306,8 +313,8 @@ export default function DashboardView({
           </div>
 
           <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-            <span>Leading: Plumbing & Caregiving</span>
-            <button onClick={() => setActiveTab('analytics')} className="text-emerald-700 font-bold hover:underline">
+            <span>Leading: {leadingCategories || 'Loading...'}</span>
+            <button onClick={() => setActiveTab('analytics')} className="text-emerald-700 font-bold hover:underline cursor-pointer">
               Detailed Reports →
             </button>
           </div>
@@ -343,8 +350,12 @@ export default function DashboardView({
                 >
                   <div className="flex items-center space-x-3 min-w-0">
                     <img
-                      src={req.avatar}
+                      src={req.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(req.providerName || 'P')}`}
                       alt={req.providerName}
+                      onError={(e) => {
+                        e.currentTarget.onerror = null;
+                        e.currentTarget.src = `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(req.providerName || 'P')}`;
+                      }}
                       className="w-10 h-10 rounded-full object-cover ring-2 ring-amber-300/40 shrink-0"
                     />
                     <div className="truncate">
@@ -355,7 +366,7 @@ export default function DashboardView({
                         </span>
                       </div>
                       <p className="text-[11px] text-slate-500 truncate">
-                        {req.bankName} • <span className="font-mono">{req.referenceNumber}</span>
+                        {req.paymentMethod || req.bankName || 'Wallet Top-Up'} • <span className="font-mono">{req.referenceNumber}</span>
                       </p>
                     </div>
                   </div>
@@ -363,9 +374,9 @@ export default function DashboardView({
                   <div className="flex items-center space-x-3 shrink-0">
                     <div className="text-right">
                       <span className="text-xs font-black text-[#1B4D3E]">
-                        LKR {req.amount.toLocaleString()}
+                        LKR {(req.amount || 0).toLocaleString()}
                       </span>
-                      <span className="text-[10px] text-amber-700 font-medium block">Slip Attached</span>
+                      <span className="text-[10px] text-amber-700 font-medium block">Pending Approval</span>
                     </div>
 
                     <button
@@ -424,10 +435,10 @@ export default function DashboardView({
 
                 <div className="text-right shrink-0">
                   <span className="text-xs font-black text-[#1A3C5E]">
-                    LKR {post.customerBudget?.toLocaleString()}
+                    {post.customerBudget > 0 ? `LKR ${post.customerBudget.toLocaleString()}` : 'Open'}
                   </span>
                   <span className="text-[10px] font-bold text-teal-700 block">
-                    {post.bids?.length || 0} Proposals
+                    {post.bids?.length || post.quotationsCount || 0} Proposals
                   </span>
                 </div>
               </div>

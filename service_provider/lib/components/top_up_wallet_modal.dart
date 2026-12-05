@@ -132,7 +132,7 @@ class _TopUpWalletModalState extends State<TopUpWalletModal> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'Bank deposit slip of LKR ${amt.toStringAsFixed(2)} submitted to Admin for approval.',
+            '$methodLabel top-up of LKR ${amt.toStringAsFixed(2)} submitted for Admin approval.',
           ),
           backgroundColor: AppColors.primaryGreen,
           behavior: SnackBarBehavior.floating,

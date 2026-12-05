@@ -580,6 +580,61 @@ async def submit_provider_review(
     )
 
 
+@router.get("/reviews/activities")
+async def list_review_activities(
+    limit: int = Query(50, ge=1, le=200),
+    current_user: Dict[str, Any] = Depends(get_current_user),
+):
+    """
+    Returns completed service activities where the authenticated customer submitted
+    a rating and feedback, along with the job performed and essential provider details.
+    """
+    rows = await fetch_all(
+        """
+        SELECT
+            pr.id, pr.provider_profile_id, pr.customer_name, pr.rating, pr.comment,
+            pr.created_at, pr.booking_id,
+            pp.first_name AS prov_first, pp.last_name AS prov_last,
+            pp.category AS prov_category, pp.headline AS prov_headline,
+            pp.city AS prov_city, pp.rating AS prov_avg_rating,
+            pp.review_count AS prov_review_count,
+            pp.avatar_url AS pp_avatar_url, u.avatar_url AS u_avatar_url,
+            b.service_title, b.category_name, b.scheduled_date
+        FROM provider_reviews pr
+        JOIN provider_profiles pp ON pp.id = pr.provider_profile_id
+        LEFT JOIN users u ON u.id = pp.user_id
+        LEFT JOIN bookings b ON b.id = pr.booking_id
+        WHERE pr.customer_id = $1
+        ORDER BY pr.created_at DESC
+        LIMIT $2
+        """,
+        current_user["id"],
+        limit,
+    )
+    return [
+        {
+            "id": str(r["id"]),
+            "providerProfileId": str(r["provider_profile_id"]),
+            "providerName": f"{r['prov_first']} {r['prov_last']}".strip(),
+            "providerCategory": r["prov_category"] or "General Service",
+            "providerCity": r["prov_city"] or "Colombo",
+            "providerAvgRating": float(r["prov_avg_rating"] or 5.0),
+            "providerReviewCount": int(r["prov_review_count"] or 0),
+            "providerAvatar": r.get("pp_avatar_url") or r.get("u_avatar_url") or "",
+            "jobTitle": r.get("service_title") or r.get("prov_headline") or r.get("prov_category") or "Home Service",
+            "jobCategory": r.get("category_name") or r.get("prov_category") or "General",
+            "jobDate": r["scheduled_date"].strftime("%Y-%m-%d") if r.get("scheduled_date") else (
+                r["created_at"].strftime("%Y-%m-%d") if r.get("created_at") else ""
+            ),
+            "customerName": r["customer_name"] or "Customer",
+            "rating": float(r["rating"]),
+            "comment": r.get("comment") or "",
+            "reviewedAt": r["created_at"].strftime("%Y-%m-%d %I:%M %p") if r.get("created_at") else "",
+        }
+        for r in rows
+    ]
+
+
 @router.get("/providers/{provider_id}/reviews", response_model=List[ReviewResponse])
 async def list_provider_reviews(provider_id: str):
     """

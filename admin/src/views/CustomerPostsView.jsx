@@ -10,12 +10,14 @@ import {
   Clock,
   User,
   Image as ImageIcon,
+  CheckCircle,
   ArrowRight
 } from 'lucide-react';
 
 export default function CustomerPostsView({
   customerPosts,
   onInspectPost,
+  onAddCategory,
 }) {
   const [filterCategory, setFilterCategory] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
@@ -121,17 +123,28 @@ export default function CustomerPostsView({
             }`}
           >
             <div>
-              {/* Custom Category Notice (Read-Only) */}
+              {/* Custom Category Approval Banner */}
               {post.isCustomCategory && (
                 <div className="mb-3 p-2.5 rounded-xl bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-300 flex items-center justify-between gap-2 animate-fade-in">
                   <div className="flex items-center gap-2">
                     <span className="px-2 py-0.5 rounded-md bg-amber-200 text-amber-900 text-[10px] font-black uppercase">
-                      ✨ Custom Trade
+                      ✨ New Trade ("Other")
                     </span>
-                    <span className="text-xs font-black text-[#1A3C5E]">
+                    <span className="text-xs font-black text-[#1A3C5E] underline">
                       {post.category}
                     </span>
                   </div>
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onAddCategory?.(post.category, post);
+                    }}
+                    className="px-2.5 py-1 bg-[#2D6A4F] hover:bg-[#1B4D3E] text-white rounded-lg text-[11px] font-bold shadow-xs flex items-center gap-1 cursor-pointer transition whitespace-nowrap"
+                    title="Accept & add this custom trade to Customer 'Who Need' list"
+                  >
+                    <CheckCircle className="w-3 h-3 text-emerald-300" />
+                    <span>+ Accept & Add to List</span>
+                  </button>
                 </div>
               )}
 

@@ -9,11 +9,12 @@ import {
   Tag,
   User,
   Star,
+  CheckCircle,
   Sparkles,
   ExternalLink
 } from 'lucide-react';
 
-export default function PostDetailModal({ post, onClose }) {
+export default function PostDetailModal({ post, onClose, onAddCategory }) {
   if (!post) return null;
 
   return (
@@ -40,16 +41,27 @@ export default function PostDetailModal({ post, onClose }) {
 
         {/* Content Body */}
         <div className="p-6 overflow-y-auto space-y-6">
-          {/* Custom Category Info Banner */}
+          {/* Custom Category Approval Banner */}
           {post.isCustomCategory && (
-            <div className="p-4 rounded-xl bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-300 shadow-xs flex items-center justify-between gap-3 animate-fade-in">
-              <div className="flex items-center space-x-2">
-                <span className="px-2 py-0.5 rounded-full text-xs font-black bg-amber-200 text-amber-900">
-                  ✨ Customer Custom Request
-                </span>
-                <span className="text-xs font-bold text-slate-700">Category:</span>
-                <span className="text-sm font-black text-[#1B4D3E]">{post.category}</span>
+            <div className="p-4 rounded-xl bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-300 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-fade-in">
+              <div className="space-y-1">
+                <div className="flex items-center space-x-2">
+                  <span className="px-2 py-0.5 rounded-full text-xs font-black bg-amber-200 text-amber-900">
+                    ✨ Custom "Other" Category Request
+                  </span>
+                  <span className="text-sm font-black text-[#1B4D3E] underline">{post.category}</span>
+                </div>
+                <p className="text-xs text-slate-600">
+                  Accept to automatically add "{post.category}" to the Customer "Who Need" selection list.
+                </p>
               </div>
+              <button
+                onClick={() => onAddCategory?.(post.category, post)}
+                className="px-4 py-2 bg-gradient-to-r from-[#2D6A4F] to-[#1B4D3E] hover:from-[#1B4D3E] hover:to-[#0F291E] text-white rounded-xl text-xs font-bold shadow-md transition flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+              >
+                <CheckCircle className="w-4 h-4 text-emerald-400" />
+                <span>+ Accept & Add to List</span>
+              </button>
             </div>
           )}
 

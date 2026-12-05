@@ -238,9 +238,9 @@ async def top_up_wallet(
     current_user: Dict[str, Any] = Depends(get_current_user),
 ):
     """
-    Submits a deposit / top-up into the provider money wallet.
-    - Instant channels (Dialog eZ Cash, Mobile Reload, Bank Card) auto-credit the wallet immediately.
-    - Bank Transfer (Slip Upload) submits a Pending top-up request for Admin approval.
+    Submits a deposit / top-up request into the provider money wallet.
+    All top-up requests are saved as 'Pending' and require Admin approval
+    before the provider's wallet balance is credited.
     """
     user_id = str(current_user["id"])
     email = current_user.get("email", "")
@@ -262,12 +262,11 @@ async def top_up_wallet(
     topup_id = f"TOP-{uuid.uuid4().hex[:6].upper()}"
     method = payload.payment_method
 
-    # Determine status: Instant payment methods auto-approved, Bank Slips pending admin approval
-    is_instant = any(m in method.lower() for m in ["ez cash", "reload", "card", "instant"])
-    status_str = "Approved" if is_instant else "Pending"
-    new_bal = current_bal + payload.amount if is_instant else current_bal
+    # All wallet top-ups require Admin approval before crediting balance
+    status_str = "Pending"
+    new_bal = current_bal
 
-    # Insert topup record
+    # Insert pending topup request for Admin approval
     await execute(
         """
         INSERT INTO wallet_topups (
@@ -276,7 +275,7 @@ async def top_up_wallet(
             slip_url, slip_file_name, current_wallet_balance, status, notes,
             approved_at, approved_by
         )
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, NULL, NULL)
         """,
         topup_id,
         prov_id,
@@ -294,31 +293,7 @@ async def top_up_wallet(
         current_bal,
         status_str,
         payload.notes or "",
-        datetime.now(timezone.utc) if is_instant else None,
-        "System (Instant Auto-Credit)" if is_instant else None,
     )
-
-    if is_instant:
-        # Credit provider's wallet balance immediately
-        await execute(
-            "UPDATE provider_profiles SET wallet_balance = wallet_balance + $1 WHERE id::text = $2",
-            payload.amount, prov_id
-        )
-
-        # Record completed transaction
-        await execute(
-            """
-            INSERT INTO wallet_transactions (
-                provider_id, type, amount, description, reference_id, status, balance_after
-            )
-            VALUES ($1, 'TOPUP', $2, $3, $4, 'Completed', $5)
-            """,
-            prov_id,
-            payload.amount,
-            f"Instant Top-Up via {method}",
-            topup_id,
-            new_bal,
-        )
 
     return {
         "success": True,
@@ -327,9 +302,8 @@ async def top_up_wallet(
         "amount": payload.amount,
         "newBalance": new_bal,
         "message": (
-            f"Deposit of LKR {payload.amount:,.2f} via {method} credited instantly!"
-            if is_instant
-            else f"Deposit slip submitted. Reference: {topup_id}. Admin will verify and approve your top-up shortly."
+            f"Top-up request of LKR {payload.amount:,.2f} via {method} submitted "
+            f"(Ref: {topup_id}). Pending Admin approval before crediting your wallet."
         ),
     }
 
