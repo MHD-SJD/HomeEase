@@ -13,6 +13,7 @@ import '../services/inbox_service.dart';
 import '../services/language_service.dart';
 import '../services/theme_service.dart';
 import '../components/rate_provider_sheet.dart';
+import 'activities_page.dart';
 import '../components/appearance_selection.dart';
 import '../components/language_selection_dialog.dart';
 import '../components/sos_safety_sheet.dart';
@@ -222,6 +223,39 @@ class _HomePageState extends State<HomePage>
               onTap: () {
                 Navigator.pop(ctx);
                 Navigator.pushNamed(context, AppRoutes.quickBooking);
+              },
+            ),
+            ListTile(
+              leading: Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF59E0B).withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(
+                  Icons.star_rate_rounded,
+                  color: Color(0xFFD97706),
+                ),
+              ),
+              title: Text(
+                'Activities'.tr,
+                style: TextStyle(fontWeight: FontWeight.w600, color: _kText),
+              ),
+              subtitle: Text(
+                'View provider ratings, feedback & completed jobs'.tr,
+                style: TextStyle(fontSize: 12, color: _kSubtext),
+              ),
+              trailing: Icon(
+                Icons.chevron_right_rounded,
+                color: _kSubtext,
+              ),
+              onTap: () {
+                Navigator.pop(ctx);
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const ActivitiesPage()),
+                );
               },
             ),
             ListTile(

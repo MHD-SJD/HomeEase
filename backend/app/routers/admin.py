@@ -1380,10 +1380,12 @@ async def get_admin_analytics():
     for idx, c in enumerate(cat_rows):
         total_activity = int(c["bookings_count"] or 0) + int(c["requests_count"] or 0) + int(c["providers_count"] or 0)
         color_hex = c["color"] or palette[idx % len(palette)]
+        total_jobs = int(c["bookings_count"] or 0) + int(c["requests_count"] or 0)
         category_distribution.append({
             "name": c["name"],
             "value": total_activity if total_activity > 0 else 1,
-            "jobs": int(c["bookings_count"] or 0) + int(c["requests_count"] or 0),
+            "jobs": total_jobs,
+            "count": total_jobs,
             "providers": int(c["providers_count"] or 0),
             "color": color_hex,
         })
