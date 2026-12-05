@@ -105,7 +105,6 @@ class _ActivitiesPageState extends State<ActivitiesPage> {
       await ApiClient.instance.ensureInitialized();
       final res = await ApiClient.instance.get(
         '/profiles/reviews/activities',
-        authenticated: false,
       );
       if (res.isSuccess && res.data is List) {
         final parsed = (res.data as List)
@@ -231,7 +230,7 @@ class _ActivitiesPageState extends State<ActivitiesPage> {
                     ),
                     const SizedBox(height: 18),
                     const Text(
-                      'Provider Ratings & Feedback',
+                      'My Service Reviews',
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: 21,
@@ -240,7 +239,7 @@ class _ActivitiesPageState extends State<ActivitiesPage> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Completed jobs, verified provider details & customer reviews',
+                      'Ratings & feedback you gave after completed services',
                       style: TextStyle(
                         color: Colors.white.withValues(alpha: 0.82),
                         fontSize: 12.5,
@@ -365,7 +364,7 @@ class _ActivitiesPageState extends State<ActivitiesPage> {
                           const SizedBox(height: 12),
                           Text(
                             _activities.isEmpty
-                                ? 'No service reviews yet'
+                                ? 'No reviews submitted yet'
                                 : 'No matching activities found',
                             style: TextStyle(
                               color: text,
@@ -376,7 +375,7 @@ class _ActivitiesPageState extends State<ActivitiesPage> {
                           const SizedBox(height: 4),
                           Text(
                             _activities.isEmpty
-                                ? 'Customer ratings and feedback for completed jobs will appear here.'
+                                ? 'Ratings & feedback you submit after a service is completed will appear here.'
                                 : 'Try clearing your search or rating filter.',
                             textAlign: TextAlign.center,
                             style: TextStyle(color: subtext, fontSize: 12.5),
@@ -636,11 +635,11 @@ class _ActivitiesPageState extends State<ActivitiesPage> {
                 ],
               ),
               Text(
-                'By ${item.customerName}',
+                'Your Rating',
                 style: TextStyle(
-                  color: subtext,
+                  color: _kHeaderGreen,
                   fontSize: 11,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             ],

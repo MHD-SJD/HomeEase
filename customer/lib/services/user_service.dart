@@ -99,6 +99,8 @@ class UserService extends ChangeNotifier {
         final p = (profileRes.isSuccess && profileRes.data is Map)
             ? profileRes.data as Map
             : <String, dynamic>{};
+        final pAvatar = p['avatar_url']?.toString().trim() ?? '';
+        final uAvatar = u['avatar_url']?.toString().trim() ?? '';
         _profile = UserProfile(
           id: u['id']?.toString() ?? '',
           fullName: '$firstName $lastName'.trim(),
@@ -108,9 +110,7 @@ class UserService extends ChangeNotifier {
           city: p['city']?.toString() ?? 'Colombo',
           hometown: p['hometown']?.toString() ?? '',
           fullAddress: p['full_address']?.toString() ?? '',
-          avatarPath: resolveAvatarUrl(
-            p['avatar_url']?.toString() ?? u['avatar_url']?.toString() ?? '',
-          ),
+          avatarPath: resolveAvatarUrl(pAvatar.isNotEmpty ? pAvatar : uAvatar),
         );
         notifyListeners();
       }
@@ -292,6 +292,7 @@ class UserService extends ChangeNotifier {
         String phone = '';
         String userId = '';
 
+        String meAvatar = '';
         if (meRes.isSuccess && meRes.data is Map) {
           final userMap = meRes.data as Map;
           userId = userMap['id']?.toString() ?? '';
@@ -299,16 +300,23 @@ class UserService extends ChangeNotifier {
           final last = userMap['last_name']?.toString() ?? '';
           if (first.isNotEmpty) name = '$first $last'.trim();
           phone = userMap['phone']?.toString() ?? '';
+          meAvatar = userMap['avatar_url']?.toString().trim() ?? '';
         }
 
         // Fetch profile details
         String city = 'Colombo';
         String fullAddress = '';
+        String streetNo = '';
+        String hometown = '';
+        String profAvatar = '';
         final profileRes = await ApiClient.instance.get('/profiles/me');
         if (profileRes.isSuccess && profileRes.data is Map) {
           final pMap = profileRes.data as Map;
-          city = pMap['service_area']?.toString() ?? 'Colombo';
-          fullAddress = pMap['bio']?.toString() ?? '';
+          city = pMap['service_area']?.toString() ?? pMap['city']?.toString() ?? 'Colombo';
+          fullAddress = pMap['full_address']?.toString() ?? pMap['bio']?.toString() ?? '';
+          streetNo = pMap['street_no']?.toString() ?? '';
+          hometown = pMap['hometown']?.toString() ?? '';
+          profAvatar = pMap['avatar_url']?.toString().trim() ?? '';
         }
 
         _profile = UserProfile(
@@ -316,8 +324,11 @@ class UserService extends ChangeNotifier {
           fullName: name,
           email: cleanEmail,
           phone: phone,
+          streetNo: streetNo,
           city: city,
+          hometown: hometown,
           fullAddress: fullAddress,
+          avatarPath: resolveAvatarUrl(profAvatar.isNotEmpty ? profAvatar : meAvatar),
         );
 
         _accounts[cleanEmail] = RegisteredAccount(

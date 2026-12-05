@@ -578,19 +578,47 @@ class _HomePageState extends State<HomePage>
                           const SizedBox(width: 8),
                           GestureDetector(
                             onTap: () => setState(() => _navIndex = 3),
-                            child: Container(
-                              width: 38,
-                              height: 38,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: Colors.white.withValues(alpha: 0.16),
-                              ),
-                              alignment: Alignment.center,
-                              child: const Icon(
-                                Icons.person,
-                                color: Colors.white,
-                                size: 20,
-                              ),
+                            child: AnimatedBuilder(
+                              animation: UserService.instance,
+                              builder: (context, _) {
+                                final avatarUrl = UserService.instance.resolveAvatarUrl(
+                                  UserService.instance.profile.avatarPath,
+                                );
+                                return Container(
+                                  width: 38,
+                                  height: 38,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: Colors.white.withValues(alpha: 0.16),
+                                    border: avatarUrl.isNotEmpty
+                                        ? Border.all(
+                                            color: Colors.white.withValues(alpha: 0.7),
+                                            width: 1.5,
+                                          )
+                                        : null,
+                                  ),
+                                  alignment: Alignment.center,
+                                  child: avatarUrl.isNotEmpty
+                                      ? ClipOval(
+                                          child: Image.network(
+                                            avatarUrl,
+                                            width: 38,
+                                            height: 38,
+                                            fit: BoxFit.cover,
+                                            errorBuilder: (_, _, _) => const Icon(
+                                              Icons.person,
+                                              color: Colors.white,
+                                              size: 20,
+                                            ),
+                                          ),
+                                        )
+                                      : const Icon(
+                                          Icons.person,
+                                          color: Colors.white,
+                                          size: 20,
+                                        ),
+                                );
+                              },
                             ),
                           ),
                         ],

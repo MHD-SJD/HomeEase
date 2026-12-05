@@ -581,10 +581,13 @@ async def submit_provider_review(
 
 
 @router.get("/reviews/activities")
-async def list_review_activities(limit: int = Query(50, ge=1, le=200)):
+async def list_review_activities(
+    limit: int = Query(50, ge=1, le=200),
+    current_user: Dict[str, Any] = Depends(get_current_user),
+):
     """
-    Returns completed service activities with customer-submitted ratings, feedback,
-    the job performed, and essential service provider details from PostgreSQL.
+    Returns completed service activities where the authenticated customer submitted
+    a rating and feedback, along with the job performed and essential provider details.
     """
     rows = await fetch_all(
         """
@@ -601,9 +604,11 @@ async def list_review_activities(limit: int = Query(50, ge=1, le=200)):
         JOIN provider_profiles pp ON pp.id = pr.provider_profile_id
         LEFT JOIN users u ON u.id = pp.user_id
         LEFT JOIN bookings b ON b.id = pr.booking_id
+        WHERE pr.customer_id = $1
         ORDER BY pr.created_at DESC
-        LIMIT $1
+        LIMIT $2
         """,
+        current_user["id"],
         limit,
     )
     return [

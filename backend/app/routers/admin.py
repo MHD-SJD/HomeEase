@@ -962,66 +962,60 @@ async def delete_post(post_id: str):
 # ─────────────────────────────────────────────────────────────────────────────
 
 @router.get("/bookings")
-
 async def list_bookings():
-
     """Returns all bookings and escrow status records."""
-
     records = await fetch_all(
-
         """
-
         SELECT 
-
             b.id, b.customer_name, b.customer_phone, b.caregiver_name,
-
             b.service_title, b.category_name, b.scheduled_date, b.scheduled_time,
-
-            b.address_line, b.city, b.amount, b.escrow_status, b.status, b.created_at
-
+            b.address_line, b.city, b.amount, b.escrow_status, b.status, b.created_at,
+            pp.phone AS provider_phone
         FROM bookings b
-
+        LEFT JOIN provider_profiles pp ON pp.id = b.provider_profile_id
         ORDER BY b.created_at DESC
-
         """
-
     )
 
-    return [
+    escrow_map = {
+        "held": "Held in Escrow",
+        "held in escrow": "Held in Escrow",
+        "released": "Released to Provider",
+        "released to provider": "Released to Provider",
+        "refunded": "Refunded to Customer",
+        "disputed": "Disputed",
+    }
 
-        {
-
+    bookings_out = []
+    for r in records:
+        amt = float(r["amount"] or 0.0)
+        s_date = r["scheduled_date"].strftime("%Y-%m-%d") if r.get("scheduled_date") else "Flexible"
+        s_time = r["scheduled_time"] or "Flexible"
+        raw_escrow = (r["escrow_status"] or "held").lower()
+        escrow_label = escrow_map.get(raw_escrow, r["escrow_status"] or "Held in Escrow")
+        st = r["status"] or "Requested"
+        cat = r["category_name"] or "General"
+        bookings_out.append({
             "id": str(r["id"]),
-
             "bookingId": f"BK-{str(r['id'])[:6].upper()}",
-
+            "type": cat,
+            "category": cat,
             "customerName": r["customer_name"] or "Customer",
-
             "customerPhone": r["customer_phone"] or "Not provided",
-
             "providerName": r["caregiver_name"] or "Assigned Provider",
-
+            "providerPhone": r.get("provider_phone") or "Not provided",
             "serviceTitle": r["service_title"] or "Service Booking",
-
-            "category": r["category_name"] or "General",
-
-            "scheduledDate": r["scheduled_date"].strftime("%Y-%m-%d") if r.get("scheduled_date") else "Flexible",
-
-            "scheduledTime": r["scheduled_time"] or "Flexible",
-
-            "amount": float(r["amount"] or 0.0),
-
-            "escrowStatus": r["escrow_status"] or "pending",
-
-            "status": r["status"] or "Requested",
-
+            "scheduledDate": s_date,
+            "scheduledTime": s_time,
+            "dateTime": f"{s_date} • {s_time}",
+            "amount": amt,
+            "totalAmount": amt,
+            "escrowStatus": escrow_label,
+            "status": st,
+            "bookingStatus": st,
             "location": f"{r['address_line'] or ''}, {r['city'] or 'Colombo'}".strip(", "),
-
-        }
-
-        for r in records
-
-    ]
+        })
+    return bookings_out
 
 @router.post("/bookings/{booking_id}/release-escrow")
 async def release_escrow(booking_id: str):
