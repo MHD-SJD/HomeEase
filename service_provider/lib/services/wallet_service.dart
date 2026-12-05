@@ -194,7 +194,7 @@ class WalletService extends ChangeNotifier {
       },
     );
     await fetchWallet();
-    return res is Map<String, dynamic> ? res : {'status': 'Approved'};
+    return res is Map<String, dynamic> ? res : {'status': 'Pending'};
   }
 
   /// Top-up via Mobile Carrier Reload (persisted to PostgreSQL)
@@ -213,7 +213,7 @@ class WalletService extends ChangeNotifier {
       },
     );
     await fetchWallet();
-    return res is Map<String, dynamic> ? res : {'status': 'Approved'};
+    return res is Map<String, dynamic> ? res : {'status': 'Pending'};
   }
 
   /// Top-up via Visa / Mastercard Debit or Credit Card (persisted to PostgreSQL)
@@ -237,7 +237,7 @@ class WalletService extends ChangeNotifier {
       },
     );
     await fetchWallet();
-    return res is Map<String, dynamic> ? res : {'status': 'Approved'};
+    return res is Map<String, dynamic> ? res : {'status': 'Pending'};
   }
 
   /// Top-up via Direct Bank Transfer / Deposit Slip (saved to PostgreSQL for Admin Approval)
