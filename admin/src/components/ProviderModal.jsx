@@ -2,18 +2,18 @@ import React, { useState } from 'react';
 import {
   X,
   ShieldCheck,
-  ShieldAlert,
   FileCheck,
   Star,
   MapPin,
   Phone,
   Mail,
-  Award,
-  Wallet,
   CheckCircle,
+  XCircle,
   Ban,
-  Clock,
-  Briefcase
+  Briefcase,
+  Building2,
+  UserCheck,
+  Calendar
 } from 'lucide-react';
 
 export default function ProviderModal({ provider, onClose, onVerify, onSuspend, onReactivate, onReject }) {
@@ -21,6 +21,55 @@ export default function ProviderModal({ provider, onClose, onVerify, onSuspend, 
   const [showSuspendInput, setShowSuspendInput] = useState(false);
 
   if (!provider) return null;
+
+  const kyc = provider.kycData || {};
+  const personal = kyc.personal || {};
+  const documents = kyc.documents || {};
+  const address = kyc.address || {};
+  const skills = kyc.skills || {};
+  const bank = kyc.bank || {};
+
+  const nicNumber = personal.nicNumber || provider.nic || 'Not provided';
+  const dobRaw = personal.dateOfBirth ? String(personal.dateOfBirth).split('T')[0] : 'Not provided';
+  const fullName = personal.fullName || provider.name;
+  const contactPhone = personal.contactNumber || provider.phone || 'Not provided';
+  const contactEmail = personal.email || provider.email || 'Not provided';
+
+  const permAddress = [address.permanentAddressLine1, address.permanentAddressLine2].filter(Boolean).join(', ') || `${provider.city || 'Colombo'}, ${provider.district || 'Colombo'}`;
+  const currAddress = address.sameAsPermanent === false
+    ? ([address.currentAddressLine1, address.currentAddressLine2].filter(Boolean).join(', ') || permAddress)
+    : permAddress;
+  const province = address.province || 'Not provided';
+  const postalCode = address.postalCode || 'Not provided';
+  const coverageAreas = Array.isArray(address.coverageAreas) && address.coverageAreas.length > 0
+    ? address.coverageAreas
+    : [provider.city || 'Colombo'];
+
+  const categories = Array.isArray(skills.selectedCategories) && skills.selectedCategories.length > 0
+    ? skills.selectedCategories
+    : [provider.category || 'General'];
+  const yearsExp = skills.yearsOfExperience || (provider.yearsOfExperience ? `${provider.yearsOfExperience} years` : 'Not provided');
+  const businessName = skills.businessName || 'Independent Provider';
+  const workingHours = skills.workingHours || 'Not specified';
+  const availableDays = Array.isArray(skills.availableDays) && skills.availableDays.length > 0
+    ? skills.availableDays.join(', ')
+    : 'Not specified';
+  const specializations = Array.isArray(skills.specializations) && skills.specializations.length > 0
+    ? skills.specializations.join(', ')
+    : (provider.specializations || 'None listed');
+  const bio = skills.bio || provider.bio || 'No bio provided.';
+
+  const bankHolder = bank.accountHolderName || provider.bankAccountName || 'Not provided';
+  const bankName = bank.bankName || provider.bankName || 'Not provided';
+  const bankBranch = bank.branchName || provider.bankBranch || 'Not provided';
+  const bankAccount = bank.accountNumber || provider.bankAccountNumber || 'Not provided';
+
+  const docItems = [
+    { label: 'NIC Front Side', doc: documents.nicFront },
+    { label: 'NIC Back Side', doc: documents.nicBack },
+    { label: 'Live Selfie Verification', doc: documents.selfie },
+    ...(address.addressProofDoc ? [{ label: 'Address Proof Document', doc: address.addressProofDoc }] : []),
+  ];
 
   const handleVerify = () => {
     onVerify(provider.id);
@@ -41,6 +90,8 @@ export default function ProviderModal({ provider, onClose, onVerify, onSuspend, 
     onClose();
   };
 
+  const isPendingOrUnverified = ['Pending Verification', 'Not Started', 'Draft'].includes(provider.verificationStatus);
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in">
       <div className="bg-white w-full max-w-3xl rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[92vh]">
@@ -51,8 +102,8 @@ export default function ProviderModal({ provider, onClose, onVerify, onSuspend, 
               <ShieldCheck className="w-5 h-5 text-emerald-300" />
             </div>
             <div>
-              <h3 className="text-lg font-bold">Provider Verification & Profile Audit</h3>
-              <p className="text-xs text-emerald-200/80">ID: {provider.id} • {provider.type}</p>
+              <h3 className="text-lg font-bold">Provider KYC Verification & Profile Audit</h3>
+              <p className="text-xs text-emerald-200/80">ID: {provider.providerId || provider.id} • {provider.type}</p>
             </div>
           </div>
           <button
@@ -64,22 +115,22 @@ export default function ProviderModal({ provider, onClose, onVerify, onSuspend, 
         </div>
 
         {/* Content Body */}
-        <div className="p-6 overflow-y-auto space-y-6">
-          {/* Main Card */}
+        <div className="p-6 overflow-y-auto space-y-5">
+          {/* Main Profile Card */}
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 rounded-xl bg-slate-50 border border-slate-200 gap-4">
             <div className="flex items-center space-x-4">
               <img
-                src={provider.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(provider.name || 'P')}`}
-                alt={provider.name}
+                src={provider.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(fullName || 'P')}`}
+                alt={fullName}
                 onError={(e) => {
                   e.currentTarget.onerror = null;
-                  e.currentTarget.src = `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(provider.name || 'P')}`;
+                  e.currentTarget.src = `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(fullName || 'P')}`;
                 }}
                 className="w-16 h-16 rounded-full object-cover ring-4 ring-[#2D6A4F]/20"
               />
               <div>
                 <div className="flex items-center space-x-2">
-                  <h4 className="font-bold text-lg text-[#1A3C5E]">{provider.name}</h4>
+                  <h4 className="font-bold text-lg text-[#1A3C5E]">{fullName}</h4>
                   <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-[#E8F8F8] text-[#00838F] border border-teal-200">
                     {provider.category}
                   </span>
@@ -87,15 +138,15 @@ export default function ProviderModal({ provider, onClose, onVerify, onSuspend, 
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500 mt-1">
                   <span className="flex items-center gap-1">
                     <MapPin className="w-3.5 h-3.5 text-slate-400" />
-                    {provider.city}, Sri Lanka
+                    {provider.city}, {provider.district}
                   </span>
                   <span className="flex items-center gap-1">
                     <Phone className="w-3.5 h-3.5 text-slate-400" />
-                    {provider.phone}
+                    {contactPhone}
                   </span>
                   <span className="flex items-center gap-1">
                     <Mail className="w-3.5 h-3.5 text-slate-400" />
-                    {provider.email}
+                    {contactEmail}
                   </span>
                 </div>
               </div>
@@ -104,12 +155,14 @@ export default function ProviderModal({ provider, onClose, onVerify, onSuspend, 
             <div className="flex sm:flex-col items-center sm:items-end justify-between w-full sm:w-auto">
               <span className={`px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider ${
                 provider.verificationStatus === 'Verified' ? 'bg-emerald-100 text-emerald-800 border border-emerald-300' :
-                provider.verificationStatus === 'Suspended' ? 'bg-rose-100 text-rose-800 border border-rose-300' :
-                'bg-amber-100 text-amber-800 border border-amber-300 animate-pulse'
+                provider.verificationStatus === 'Suspended' || provider.verificationStatus === 'Rejected' ? 'bg-rose-100 text-rose-800 border border-rose-300' :
+                'bg-amber-100 text-amber-800 border border-amber-300'
               }`}>
                 {provider.verificationStatus}
               </span>
-              <span className="text-[11px] text-slate-400 mt-1">Joined: {provider.joinedDate}</span>
+              {provider.joinedDate && (
+                <span className="text-[11px] text-slate-400 mt-1">Joined: {provider.joinedDate}</span>
+              )}
             </div>
           </div>
 
@@ -121,21 +174,21 @@ export default function ProviderModal({ provider, onClose, onVerify, onSuspend, 
                 <Star className="w-4 h-4 fill-amber-400 stroke-amber-500" />
                 <span>{provider.rating > 0 ? provider.rating.toFixed(1) : 'New'}</span>
               </div>
-              <span className="text-[10px] text-slate-400">{provider.reviewsCount} reviews</span>
+              <span className="text-[10px] text-slate-400">{provider.reviewsCount || 0} reviews</span>
             </div>
 
             <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-center">
               <span className="text-[11px] text-slate-400 font-semibold block">Jobs Completed</span>
               <span className="text-lg font-extrabold text-[#1A3C5E] mt-1 block">
-                {provider.jobsCompleted}
+                {provider.jobsCompleted ?? provider.completedJobs ?? 0}
               </span>
-              <span className="text-[10px] text-emerald-600 font-medium">100% verified</span>
+              <span className="text-[10px] text-emerald-600 font-medium">Completed bookings</span>
             </div>
 
             <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-center">
               <span className="text-[11px] text-slate-400 font-semibold block">Active Bookings</span>
               <span className="text-lg font-extrabold text-teal-700 mt-1 block">
-                {provider.activeBookings}
+                {provider.activeBookings ?? 0}
               </span>
               <span className="text-[10px] text-slate-400">In real-time</span>
             </div>
@@ -143,54 +196,148 @@ export default function ProviderModal({ provider, onClose, onVerify, onSuspend, 
             <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-center">
               <span className="text-[11px] text-slate-400 font-semibold block">Wallet Balance</span>
               <span className="text-lg font-extrabold text-[#1B4D3E] mt-1 block">
-                LKR {provider.walletBalance.toLocaleString()}
+                LKR {(provider.walletBalance || 0).toLocaleString()}
               </span>
               <span className="text-[10px] text-slate-400">In-app balance</span>
             </div>
           </div>
 
-          {/* KYC & Verification Documents (Mandatory as per Proposal Chapter 3 & 7) */}
-          <div className="space-y-3">
+          {/* 1. KYC Personal & Identity Details */}
+          <div className="p-4 rounded-xl border border-slate-200 bg-white space-y-3">
+            <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
+              <UserCheck className="w-4 h-4 text-[#2D6A4F]" />
+              1. Personal & Identity Details
+            </h4>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-100">
+                <span className="text-slate-400 block text-[10px] uppercase font-bold">Legal Full Name</span>
+                <span className="font-semibold text-slate-800">{fullName}</span>
+              </div>
+              <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-100">
+                <span className="text-slate-400 block text-[10px] uppercase font-bold">Sri Lankan NIC Number</span>
+                <span className="font-mono font-bold text-slate-800">{nicNumber}</span>
+              </div>
+              <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-100">
+                <span className="text-slate-400 block text-[10px] uppercase font-bold">Date of Birth</span>
+                <span className="font-semibold text-slate-800">{dobRaw}</span>
+              </div>
+              <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-100">
+                <span className="text-slate-400 block text-[10px] uppercase font-bold">Phone & Email</span>
+                <span className="font-semibold text-slate-800">{contactPhone} • {contactEmail}</span>
+              </div>
+            </div>
+          </div>
+
+          {/* 2. Uploaded Identity Documents */}
+          <div className="p-4 rounded-xl border border-slate-200 bg-white space-y-3">
             <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
               <FileCheck className="w-4 h-4 text-[#2D6A4F]" />
-              KYC & Credential Verification Files
+              2. Uploaded KYC Verification Documents
             </h4>
-
-            {/* Document 1: NIC */}
-            <div className="p-3.5 rounded-xl border border-slate-200 bg-white flex items-center justify-between">
-              <div>
-                <span className="text-xs font-bold text-slate-800">National Identity Card (NIC)</span>
-                <p className="text-[11px] text-slate-500 font-mono">NIC #: {provider.nic || '199044901928'}</p>
-              </div>
-              <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
-                Verified
-              </span>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              {docItems.map((item) => {
+                const uploaded = Boolean(item.doc && (item.doc.fileName || item.doc.name || item.doc.path || item.doc.filePath));
+                const fileName = item.doc?.fileName || item.doc?.name || (uploaded ? 'Uploaded' : 'Not uploaded yet');
+                return (
+                  <div key={item.label} className="p-3 rounded-xl border border-slate-200 bg-slate-50/70 flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <span className="text-xs font-bold text-slate-800 block">{item.label}</span>
+                      <p className="text-[11px] text-slate-500 truncate">{fileName}</p>
+                    </div>
+                    <span className={`px-2 py-0.5 rounded text-[10px] font-bold whitespace-nowrap ${
+                      uploaded
+                        ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                        : 'bg-amber-100 text-amber-800 border border-amber-300'
+                    }`}>
+                      {uploaded ? 'Uploaded' : 'Missing'}
+                    </span>
+                  </div>
+                );
+              })}
             </div>
+          </div>
 
-            {/* Document 2: Police Clearance */}
-            <div className="p-3.5 rounded-xl border border-slate-200 bg-white flex items-center justify-between">
-              <div>
-                <span className="text-xs font-bold text-slate-800">Sri Lanka Police Clearance Certificate</span>
-                <p className="text-[11px] text-slate-500">{provider.policeClearance}</p>
+          {/* 3. Address & Coverage Areas */}
+          <div className="p-4 rounded-xl border border-slate-200 bg-white space-y-3">
+            <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
+              <MapPin className="w-4 h-4 text-[#2D6A4F]" />
+              3. Address & Service Coverage
+            </h4>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-100">
+                <span className="text-slate-400 block text-[10px] uppercase font-bold">Permanent Address</span>
+                <span className="font-semibold text-slate-800">{permAddress}</span>
               </div>
-              <span className={`px-2 py-0.5 rounded text-[11px] font-bold ${
-                provider.policeClearance?.includes('Verified')
-                  ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
-                  : 'bg-amber-100 text-amber-800 border border-amber-300'
-              }`}>
-                {provider.policeClearance?.includes('Verified') ? 'Cleared' : 'Pending Audit'}
-              </span>
+              <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-100">
+                <span className="text-slate-400 block text-[10px] uppercase font-bold">Current Address</span>
+                <span className="font-semibold text-slate-800">{currAddress}</span>
+              </div>
+              <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-100">
+                <span className="text-slate-400 block text-[10px] uppercase font-bold">City / District / Province</span>
+                <span className="font-semibold text-slate-800">{address.city || provider.city}, {address.district || provider.district}, {province} ({postalCode})</span>
+              </div>
+              <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-100">
+                <span className="text-slate-400 block text-[10px] uppercase font-bold mb-1">Coverage Areas</span>
+                <div className="flex flex-wrap gap-1">
+                  {coverageAreas.map((area) => (
+                    <span key={area} className="px-2 py-0.5 rounded-md bg-emerald-50 text-[#1B4D3E] border border-emerald-200 text-[10px] font-semibold">
+                      {area}
+                    </span>
+                  ))}
+                </div>
+              </div>
             </div>
+          </div>
 
-            {/* Document 3: Trade / Caregiving Cert */}
-            <div className="p-3.5 rounded-xl border border-slate-200 bg-white flex items-center justify-between">
-              <div>
-                <span className="text-xs font-bold text-slate-800">Professional Qualification / License</span>
-                <p className="text-[11px] text-slate-500">{provider.tradeCert}</p>
+          {/* 4. Trade Skills & Availability */}
+          <div className="p-4 rounded-xl border border-slate-200 bg-white space-y-3">
+            <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
+              <Briefcase className="w-4 h-4 text-[#2D6A4F]" />
+              4. Service Skills & Schedule
+            </h4>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-100">
+                <span className="text-slate-400 block text-[10px] uppercase font-bold">Categories & Business</span>
+                <span className="font-semibold text-slate-800">{categories.join(', ')} • {businessName}</span>
               </div>
-              <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-teal-100 text-teal-800 border border-teal-300">
-                NVQ / SLMC Verified
-              </span>
+              <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-100">
+                <span className="text-slate-400 block text-[10px] uppercase font-bold">Experience & Hours</span>
+                <span className="font-semibold text-slate-800">{yearsExp} • {workingHours}</span>
+              </div>
+              <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-100">
+                <span className="text-slate-400 block text-[10px] uppercase font-bold">Specializations</span>
+                <span className="font-semibold text-slate-800">{specializations}</span>
+              </div>
+              <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-100">
+                <span className="text-slate-400 block text-[10px] uppercase font-bold">Available Days</span>
+                <span className="font-semibold text-slate-800">{availableDays}</span>
+              </div>
+            </div>
+            <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-100 text-xs">
+              <span className="text-slate-400 block text-[10px] uppercase font-bold">Professional Bio</span>
+              <p className="text-slate-700 mt-0.5">{bio}</p>
+            </div>
+          </div>
+
+          {/* 5. Bank Account Details */}
+          <div className="p-4 rounded-xl border border-slate-200 bg-white space-y-3">
+            <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
+              <Building2 className="w-4 h-4 text-[#2D6A4F]" />
+              5. Bank Payout Details
+            </h4>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-100">
+                <span className="text-slate-400 block text-[10px] uppercase font-bold">Account Holder</span>
+                <span className="font-semibold text-slate-800">{bankHolder}</span>
+              </div>
+              <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-100">
+                <span className="text-slate-400 block text-[10px] uppercase font-bold">Bank & Branch</span>
+                <span className="font-semibold text-slate-800">{bankName} ({bankBranch})</span>
+              </div>
+              <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-100 sm:col-span-2">
+                <span className="text-slate-400 block text-[10px] uppercase font-bold">Account Number</span>
+                <span className="font-mono font-bold text-slate-800">{bankAccount}</span>
+              </div>
             </div>
           </div>
 
@@ -241,7 +388,7 @@ export default function ProviderModal({ provider, onClose, onVerify, onSuspend, 
           </button>
 
           <div className="flex items-center space-x-2">
-            {provider.verificationStatus === 'Pending Verification' && (
+            {isPendingOrUnverified && (
               <>
                 <button
                   onClick={() => {
@@ -275,13 +422,13 @@ export default function ProviderModal({ provider, onClose, onVerify, onSuspend, 
               </button>
             )}
 
-            {provider.verificationStatus === 'Suspended' && (
+            {(provider.verificationStatus === 'Suspended' || provider.verificationStatus === 'Rejected') && (
               <button
                 onClick={handleReactivate}
                 className="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow flex items-center gap-1.5 transition"
               >
                 <CheckCircle className="w-4 h-4" />
-                <span>Re-activate Provider Account</span>
+                <span>Re-activate & Verify Provider</span>
               </button>
             )}
           </div>
@@ -290,4 +437,3 @@ export default function ProviderModal({ provider, onClose, onVerify, onSuspend, 
     </div>
   );
 }
-

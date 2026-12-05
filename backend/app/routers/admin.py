@@ -354,9 +354,10 @@ async def list_providers(
             pp.years_of_experience, pp.hourly_rate, pp.bio, pp.is_available, pp.is_online,
             pp.verification_status, pp.wallet_balance, pp.pending_payout, pp.lifetime_earnings,
             pp.bank_name, pp.bank_account_number, pp.bank_account_name, pp.bank_branch,
-            pp.tags, pp.specializations, pp.qualifications, pp.avatar_url, pp.created_at,
+            pp.tags, pp.specializations, pp.qualifications, pp.avatar_url, pp.kyc_data, pp.created_at,
             u.avatar_url AS user_avatar_url,
-            (SELECT COUNT(*) FROM bookings b WHERE b.provider_profile_id = pp.id AND b.status = 'Completed') AS completed_jobs_count
+            (SELECT COUNT(*) FROM bookings b WHERE b.provider_profile_id = pp.id AND b.status = 'Completed') AS completed_jobs_count,
+            (SELECT COUNT(*) FROM bookings b WHERE b.provider_profile_id = pp.id AND b.status IN ('Requested', 'Confirmed', 'In Progress')) AS active_bookings_count
         FROM provider_profiles pp
         LEFT JOIN users u ON u.id = pp.user_id
         WHERE ($1::text IS NULL OR pp.verification_status = $1)
@@ -375,6 +376,15 @@ async def list_providers(
             avatar = raw_avatar
         else:
             avatar = f"https://api.dicebear.com/7.x/initials/svg?seed={full_name.replace(' ', '+')}"
+        kyc_raw = r.get("kyc_data")
+        if isinstance(kyc_raw, str):
+            try:
+                kyc_raw = json.loads(kyc_raw)
+            except Exception:
+                kyc_raw = None
+        if not isinstance(kyc_raw, dict):
+            kyc_raw = {}
+
         out.append({
             "id": str(r["id"]),
             "providerId": f"PRV-{str(r['id'])[:4].upper()}",
@@ -392,6 +402,7 @@ async def list_providers(
             "reviewsCount": int(r["review_count"] or 0),
             "completedJobs": int(r.get("completed_jobs_count") or 0),
             "jobsCompleted": int(r.get("completed_jobs_count") or 0),
+            "activeBookings": int(r.get("active_bookings_count") or 0),
             "yearsOfExperience": int(r["years_of_experience"] or 0),
             "hourlyRate": float(r["hourly_rate"] or 0.0),
             "bio": r["bio"] or "",
@@ -406,6 +417,7 @@ async def list_providers(
             "tags": r["tags"] or [],
             "specializations": r["specializations"] or "",
             "qualifications": r["qualifications"] or "",
+            "kycData": kyc_raw,
             "avatar": avatar,
             "joinedDate": r["created_at"].strftime("%Y-%m-%d") if r.get("created_at") else "",
             "isOnline": bool(r["is_online"]),
@@ -422,15 +434,36 @@ async def verify_provider(provider_id: str, payload: Optional[ProviderVerifyRequ
     if not prov:
         raise HTTPException(status_code=404, detail="Provider not found.")
 
-    await execute(
-        "UPDATE provider_profiles SET verification_status = $1, updated_at = CURRENT_TIMESTAMP WHERE id::text = $2",
-        target_status, provider_id
-    )
-    if prov.get("user_id"):
+    if target_status == "Suspended":
         await execute(
-            "UPDATE users SET approval_status = 'approved', is_active = TRUE, updated_at = CURRENT_TIMESTAMP WHERE id = $1",
-            prov["user_id"]
+            "UPDATE provider_profiles SET verification_status = 'Suspended', is_available = FALSE, is_online = FALSE, updated_at = CURRENT_TIMESTAMP WHERE id::text = $1",
+            provider_id
         )
+        if prov.get("user_id"):
+            await execute(
+                "UPDATE users SET is_active = FALSE, updated_at = CURRENT_TIMESTAMP WHERE id = $1",
+                prov["user_id"]
+            )
+    elif target_status == "Rejected":
+        await execute(
+            "UPDATE provider_profiles SET verification_status = 'Rejected', is_available = FALSE, is_online = FALSE, updated_at = CURRENT_TIMESTAMP WHERE id::text = $1",
+            provider_id
+        )
+        if prov.get("user_id"):
+            await execute(
+                "UPDATE users SET approval_status = 'rejected', is_active = FALSE, updated_at = CURRENT_TIMESTAMP WHERE id = $1",
+                prov["user_id"]
+            )
+    else:
+        await execute(
+            "UPDATE provider_profiles SET verification_status = $1, is_available = TRUE, updated_at = CURRENT_TIMESTAMP WHERE id::text = $2",
+            target_status, provider_id
+        )
+        if prov.get("user_id"):
+            await execute(
+                "UPDATE users SET approval_status = 'approved', is_active = TRUE, updated_at = CURRENT_TIMESTAMP WHERE id = $1",
+                prov["user_id"]
+            )
     return {
         "success": True,
         "providerId": provider_id,
