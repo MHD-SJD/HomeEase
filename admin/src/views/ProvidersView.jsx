@@ -189,8 +189,12 @@ export default function ProvidersView({
                 <div className="flex items-center space-x-3">
                   <div className="relative">
                     <img
-                      src={provider.avatar}
+                      src={provider.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(provider.name || 'P')}`}
                       alt={provider.name}
+                      onError={(e) => {
+                        e.currentTarget.onerror = null;
+                        e.currentTarget.src = `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(provider.name || 'P')}`;
+                      }}
                       className="w-12 h-12 rounded-full object-cover ring-2 ring-slate-100"
                     />
                     <span

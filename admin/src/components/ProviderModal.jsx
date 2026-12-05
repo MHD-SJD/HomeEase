@@ -69,8 +69,12 @@ export default function ProviderModal({ provider, onClose, onVerify, onSuspend, 
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 rounded-xl bg-slate-50 border border-slate-200 gap-4">
             <div className="flex items-center space-x-4">
               <img
-                src={provider.avatar}
+                src={provider.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(provider.name || 'P')}`}
                 alt={provider.name}
+                onError={(e) => {
+                  e.currentTarget.onerror = null;
+                  e.currentTarget.src = `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(provider.name || 'P')}`;
+                }}
                 className="w-16 h-16 rounded-full object-cover ring-4 ring-[#2D6A4F]/20"
               />
               <div>

@@ -46,7 +46,7 @@ export default function Header({
     dashboard: { title: 'Executive Overview', desc: 'HomeEase ecosystem KPIs, financial flow, and operational analytics' },
     topups: { title: 'Provider Wallet Top-up Approvals', desc: 'Review deposit slips, verify bank transactions, and approve wallet balance credits' },
     providers: { title: 'Service Providers & Caregivers', desc: 'Verify national IDs, police clearances, certifications, and manage account statuses' },
-    posts: { title: 'Customer Service Posts', desc: 'Reverse marketplace quotation requests, provider bids, and demand moderation' },
+    posts: { title: 'Customer Service Posts', desc: 'Reverse marketplace quotation requests and provider bids' },
     customers: { title: 'Customer Management', desc: 'Verified households, emergency contact lists, and booking histories' },
     bookings: { title: 'Bookings & Escrow Protection', desc: 'Real-time booking lifecycle, escrow funds custody, and auto-reassignment' },
     sos: { title: 'In-App SOS Emergency Protection', desc: 'Real-time safety command center, GPS tracking, and emergency broadcast response' },

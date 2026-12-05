@@ -936,10 +936,6 @@ export default function App() {
 
               onInspectPost={(post) => setActivePostModal(post)}
 
-              onDeletePost={handleDeletePost}
-
-              onAddCategory={handleAddCategory}
-
             />
 
           )}
@@ -1091,10 +1087,6 @@ export default function App() {
           post={activePostModal}
 
           onClose={() => setActivePostModal(null)}
-
-          onDeletePost={handleDeletePost}
-
-          onAddCategory={handleAddCategory}
 
         />
 

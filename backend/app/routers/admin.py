@@ -1,3 +1,4 @@
+import json
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, HTTPException, status, Depends
@@ -54,11 +55,26 @@ async def get_dashboard_stats():
 
     monthly_rev = await fetch_val("SELECT COALESCE(SUM(amount), 0) * 0.10 FROM bookings WHERE status = 'Completed'") or 0.0
 
+    # Real customer growth calculation (current 30 days vs previous 30 days)
+    curr_30 = await fetch_val(
+        "SELECT COUNT(*) FROM users WHERE role = 'customer' AND created_at >= CURRENT_TIMESTAMP - INTERVAL '30 days'"
+    ) or 0
+    prev_30 = await fetch_val(
+        "SELECT COUNT(*) FROM users WHERE role = 'customer' AND created_at >= CURRENT_TIMESTAMP - INTERVAL '60 days' AND created_at < CURRENT_TIMESTAMP - INTERVAL '30 days'"
+    ) or 0
+    if prev_30 > 0:
+        pct = ((curr_30 - prev_30) / prev_30) * 100.0
+        growth_str = f"{pct:+.1f}%"
+    elif curr_30 > 0:
+        growth_str = f"+{curr_30} this month"
+    else:
+        growth_str = "0.0%"
+
     return {
 
         "totalCustomers": int(total_customers),
 
-        "customersGrowth": "+12.4%",
+        "customersGrowth": growth_str,
 
         "verifiedProviders": int(verified_providers),
 
@@ -101,80 +117,53 @@ async def list_topups(status_filter: Optional[str] = None):
     """
 
     query = """
-
         SELECT 
-
-            id, provider_id, provider_name, provider_phone, category, avatar,
-
-            amount, payment_method, bank_name, account_number, reference_number,
-
-            slip_url, slip_file_name, current_wallet_balance, status, notes,
-
-            requested_at, approved_at, approved_by, rejection_reason
-
-        FROM wallet_topups
-
-        WHERE ($1::text IS NULL OR status = $1)
-
+            wt.id, wt.provider_id, wt.provider_name, wt.provider_phone, wt.category, wt.avatar,
+            wt.amount, wt.payment_method, wt.bank_name, wt.account_number, wt.reference_number,
+            wt.slip_url, wt.slip_file_name, wt.current_wallet_balance, wt.status, wt.notes,
+            wt.requested_at, wt.approved_at, wt.approved_by, wt.rejection_reason,
+            pp.avatar_url AS pp_avatar_url, u.avatar_url AS u_avatar_url
+        FROM wallet_topups wt
+        LEFT JOIN provider_profiles pp ON pp.id::text = wt.provider_id
+        LEFT JOIN users u ON u.id = pp.user_id
+        WHERE ($1::text IS NULL OR wt.status = $1)
         ORDER BY 
-
-            CASE WHEN status = 'Pending' THEN 1 ELSE 2 END,
-
-            requested_at DESC
-
+            CASE WHEN wt.status = 'Pending' THEN 1 ELSE 2 END,
+            wt.requested_at DESC
     """
-
     records = await fetch_all(query, status_filter)
-
-    return [
-
-        {
-
+    topup_out = []
+    for r in records:
+        raw_av = r.get("pp_avatar_url") or r.get("u_avatar_url") or r.get("avatar") or ""
+        if raw_av.startswith("/"):
+            av = f"http://localhost:8000{raw_av}"
+        elif raw_av.startswith("http"):
+            av = raw_av
+        else:
+            av = f"https://api.dicebear.com/7.x/initials/svg?seed={(r['provider_name'] or 'Provider').replace(' ', '+')}"
+        topup_out.append({
             "id": r["id"],
-
             "providerId": r["provider_id"],
-
             "providerName": r["provider_name"],
-
-            "providerPhone": r["provider_phone"] or "+94 77 123 4567",
-
+            "providerPhone": r["provider_phone"] or "Not provided",
             "category": r["category"] or "Service Provider",
-
-            "avatar": r["avatar"] or "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150",
-
+            "avatar": av,
             "amount": float(r["amount"]),
-
             "paymentMethod": r["payment_method"],
-
             "bankName": r["bank_name"] or "",
-
             "accountNumber": r["account_number"] or "",
-
             "referenceNumber": r["reference_number"] or "",
-
-            "slipUrl": r["slip_url"] or "https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?w=600",
-
+            "slipUrl": r["slip_url"] or "",
             "slipFileName": r["slip_file_name"] or "deposit_receipt.jpg",
-
             "currentWalletBalance": float(r["current_wallet_balance"] or 0.0),
-
             "status": r["status"],
-
             "notes": r["notes"] or "",
-
             "requestedAt": r["requested_at"].strftime("%Y-%m-%d %I:%M %p") if r["requested_at"] else "",
-
             "approvedAt": r["approved_at"].strftime("%Y-%m-%d %I:%M %p") if r["approved_at"] else None,
-
             "approvedBy": r["approved_by"],
-
             "rejectionReason": r["rejection_reason"],
-
-        }
-
-        for r in records
-
-    ]
+        })
+    return topup_out
 
 @router.post("/topups/{topup_id}/approve")
 
@@ -359,102 +348,70 @@ async def list_providers(
     """Returns all registered providers with KYC status, ratings, and wallet balances."""
 
     query = """
-
         SELECT 
-
-            id, first_name, last_name, phone, email, nic,
-
-            headline, category, city, district, rating, review_count,
-
-            years_of_experience, hourly_rate, bio, is_available, is_online,
-
-            verification_status, wallet_balance, pending_payout, lifetime_earnings,
-
-            bank_name, bank_account_number, bank_account_name, bank_branch,
-
-            tags, specializations, qualifications, avatar_url, created_at
-
-        FROM provider_profiles
-
-        WHERE ($1::text IS NULL OR verification_status = $1)
-
-          AND ($2::text IS NULL OR category = $2)
-
-          AND ($3::text IS NULL OR (first_name || ' ' || last_name) ILIKE '%' || $3 || '%' OR city ILIKE '%' || $3 || '%')
-
-        ORDER BY created_at DESC
-
+            pp.id, pp.user_id, pp.first_name, pp.last_name, pp.phone, pp.email, pp.nic,
+            pp.headline, pp.category, pp.city, pp.district, pp.rating, pp.review_count,
+            pp.years_of_experience, pp.hourly_rate, pp.bio, pp.is_available, pp.is_online,
+            pp.verification_status, pp.wallet_balance, pp.pending_payout, pp.lifetime_earnings,
+            pp.bank_name, pp.bank_account_number, pp.bank_account_name, pp.bank_branch,
+            pp.tags, pp.specializations, pp.qualifications, pp.avatar_url, pp.created_at,
+            u.avatar_url AS user_avatar_url,
+            (SELECT COUNT(*) FROM bookings b WHERE b.provider_profile_id = pp.id AND b.status = 'Completed') AS completed_jobs_count
+        FROM provider_profiles pp
+        LEFT JOIN users u ON u.id = pp.user_id
+        WHERE ($1::text IS NULL OR pp.verification_status = $1)
+          AND ($2::text IS NULL OR pp.category = $2)
+          AND ($3::text IS NULL OR (pp.first_name || ' ' || pp.last_name) ILIKE '%' || $3 || '%' OR pp.city ILIKE '%' || $3 || '%')
+        ORDER BY pp.created_at DESC
     """
-
     records = await fetch_all(query, status, category, search)
-
-    return [
-
-        {
-
+    out = []
+    for r in records:
+        full_name = f"{r['first_name']} {r['last_name']}".strip()
+        raw_avatar = r.get("avatar_url") or r.get("user_avatar_url") or ""
+        if raw_avatar.startswith("/"):
+            avatar = f"http://localhost:8000{raw_avatar}"
+        elif raw_avatar.startswith("http"):
+            avatar = raw_avatar
+        else:
+            avatar = f"https://api.dicebear.com/7.x/initials/svg?seed={full_name.replace(' ', '+')}"
+        out.append({
             "id": str(r["id"]),
-
             "providerId": f"PRV-{str(r['id'])[:4].upper()}",
-
-            "name": f"{r['first_name']} {r['last_name']}".strip(),
-
-            "phone": r["phone"] or "+94 77 123 4567",
-
-            "email": r["email"] or "provider@homeease.lk",
-
-            "nic": r["nic"] or "882194819V",
-
-            "headline": r["headline"],
-
-            "category": r["category"],
-
-            "city": r["city"],
-
+            "name": full_name,
+            "type": f"{r['category'] or 'Service'} Specialist",
+            "phone": r["phone"] or "Not provided",
+            "email": r["email"] or "Not provided",
+            "nic": r["nic"] or "Not provided",
+            "headline": r["headline"] or "",
+            "category": r["category"] or "General",
+            "city": r["city"] or "Colombo",
             "district": r["district"] or "Colombo",
-
-            "rating": float(r["rating"] or 5.0),
-
-            "reviewCount": r["review_count"] or 0,
-
-            "yearsOfExperience": r["years_of_experience"] or 3,
-
-            "hourlyRate": float(r["hourly_rate"] or 3500.0),
-
+            "rating": float(r["rating"] or 0.0),
+            "reviewCount": int(r["review_count"] or 0),
+            "reviewsCount": int(r["review_count"] or 0),
+            "completedJobs": int(r.get("completed_jobs_count") or 0),
+            "jobsCompleted": int(r.get("completed_jobs_count") or 0),
+            "yearsOfExperience": int(r["years_of_experience"] or 0),
+            "hourlyRate": float(r["hourly_rate"] or 0.0),
             "bio": r["bio"] or "",
-
-            "verificationStatus": r["verification_status"],
-
+            "verificationStatus": r["verification_status"] or "Pending Verification",
             "walletBalance": float(r["wallet_balance"] or 0.0),
-
             "pendingPayout": float(r["pending_payout"] or 0.0),
-
             "lifetimeEarnings": float(r["lifetime_earnings"] or 0.0),
-
-            "bankName": r["bank_name"],
-
-            "bankAccountNumber": r["bank_account_number"],
-
-            "bankAccountName": r["bank_account_name"],
-
-            "bankBranch": r["bank_branch"],
-
+            "bankName": r["bank_name"] or "Not provided",
+            "bankAccountNumber": r["bank_account_number"] or "Not provided",
+            "bankAccountName": r["bank_account_name"] or "Not provided",
+            "bankBranch": r["bank_branch"] or "Not provided",
             "tags": r["tags"] or [],
-
             "specializations": r["specializations"] or "",
-
             "qualifications": r["qualifications"] or "",
-
-            "avatar": r["avatar_url"] or "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150",
-
-            "isOnline": r["is_online"],
-
-            "isAvailable": r["is_available"],
-
-        }
-
-        for r in records
-
-    ]
+            "avatar": avatar,
+            "joinedDate": r["created_at"].strftime("%Y-%m-%d") if r.get("created_at") else "",
+            "isOnline": bool(r["is_online"]),
+            "isAvailable": bool(r["is_available"]),
+        })
+    return out
 
 @router.post("/providers/{provider_id}/verify")
 @router.post("/providers/{provider_id}/approve")
@@ -600,7 +557,8 @@ async def list_customers():
         """
         SELECT 
             u.id, u.email, u.first_name, u.last_name, u.phone, u.approval_status, u.is_active, u.created_at,
-            p.city, p.full_address,
+            u.avatar_url AS user_avatar_url,
+            p.city, p.full_address, p.avatar_url AS profile_avatar_url, p.emergency_contacts,
             (SELECT COUNT(*) FROM bookings b WHERE b.customer_id = u.id) AS total_bookings,
             (SELECT SUM(amount) FROM bookings b WHERE b.customer_id = u.id) AS total_spent
         FROM users u
@@ -612,27 +570,50 @@ async def list_customers():
         """
     )
 
-    return [
-        {
+    cust_out = []
+    for r in records:
+        full_name = f"{r['first_name']} {r['last_name']}".strip()
+        raw_avatar = r.get("profile_avatar_url") or r.get("user_avatar_url") or ""
+        if raw_avatar.startswith("/"):
+            avatar = f"http://localhost:8000{raw_avatar}"
+        elif raw_avatar.startswith("http"):
+            avatar = raw_avatar
+        else:
+            avatar = f"https://api.dicebear.com/7.x/initials/svg?seed={full_name.replace(' ', '+')}"
+
+        ec_raw = r.get("emergency_contacts")
+        if isinstance(ec_raw, str):
+            try:
+                ec_raw = json.loads(ec_raw)
+            except Exception:
+                ec_raw = []
+        ec_str = "Not provided"
+        if isinstance(ec_raw, list) and ec_raw:
+            first_ec = ec_raw[0] if isinstance(ec_raw[0], dict) else {}
+            ec_label = first_ec.get("relationship") or first_ec.get("name") or "Contact"
+            ec_phone = first_ec.get("phone") or ""
+            if ec_phone:
+                ec_str = f"{ec_label}: {ec_phone}"
+
+        cust_out.append({
             "id": str(r["id"]),
             "customerId": f"CUST-{str(r['id'])[:4].upper()}",
-            "name": f"{r['first_name']} {r['last_name']}".strip(),
+            "name": full_name,
             "firstName": r["first_name"],
             "lastName": r["last_name"],
             "email": r["email"],
-            "phone": r["phone"] or "+94 77 000 0000",
+            "phone": r["phone"] or "Not provided",
             "city": r["city"] or "Colombo",
-            "address": r["full_address"] or "Colombo, Sri Lanka",
-            "emergencyContact": "Daughter: +94 77 112 3344",
-            "totalBookings": r["total_bookings"] or 0,
+            "address": r["full_address"] or r["city"] or "Not provided",
+            "emergencyContact": ec_str,
+            "totalBookings": int(r["total_bookings"] or 0),
             "totalSpent": float(r["total_spent"] or 0.0),
             "approvalStatus": r["approval_status"] or "approved",
             "status": "Pending Approval" if r["approval_status"] == "pending" else ("Active" if r["is_active"] else "Suspended"),
-            "joinedDate": r["created_at"].strftime("%Y-%m-%d") if r["created_at"] else "2026-01-01",
-            "avatar": f"https://api.dicebear.com/7.x/initials/svg?seed={r['first_name']}+{r['last_name']}",
-        }
-        for r in records
-    ]
+            "joinedDate": r["created_at"].strftime("%Y-%m-%d") if r["created_at"] else "",
+            "avatar": avatar,
+        })
+    return cust_out
 
 
 @router.post("/customers/{customer_id}/approve")
@@ -729,7 +710,7 @@ async def update_customer(customer_id: str, payload: Dict[str, Any]):
 
 @router.get("/posts")
 async def list_posts():
-    """Returns all customer reverse bidding posts, provider quotations, and custom category flags."""
+    """Returns all customer reverse bidding posts, real provider quotations, and custom category flags."""
     records = await fetch_all(
         """
         SELECT 
@@ -743,26 +724,62 @@ async def list_posts():
         ORDER BY sr.created_at DESC
         """
     )
-    return [
-        {
-            "id": str(r["id"]),
-            "postId": f"POST-{str(r['id'])[:6].upper()}",
+    quote_rows = await fetch_all(
+        """
+        SELECT
+            q.id, q.request_id, q.provider_name, q.price, q.estimated_hours, q.note, q.status, q.created_at,
+            pp.first_name AS prov_first, pp.last_name AS prov_last, pp.rating AS prov_rating
+        FROM quotations q
+        LEFT JOIN provider_profiles pp ON pp.id = q.provider_id
+        ORDER BY q.created_at DESC
+        """
+    )
+    bids_by_req: Dict[str, List[Dict[str, Any]]] = {}
+    for q in quote_rows:
+        rid = str(q["request_id"])
+        prov_name = f"{q.get('prov_first') or ''} {q.get('prov_last') or ''}".strip() or q.get("provider_name") or "Provider"
+        hrs = q.get("estimated_hours")
+        eta_str = f"{hrs:g} hrs" if hrs else "Flexible"
+        bids_by_req.setdefault(rid, []).append({
+            "bidId": str(q["id"]),
+            "providerName": prov_name,
+            "providerRating": float(q.get("prov_rating") or 5.0),
+            "estimatedTimeArrival": eta_str,
+            "proposedPrice": float(q.get("price") or 0.0),
+            "status": (q.get("status") or "pending").capitalize(),
+            "message": q.get("note") or "",
+        })
+
+    out = []
+    for r in records:
+        rid = str(r["id"])
+        bids = bids_by_req.get(rid, [])
+        avg_bid = round(sum(b["proposedPrice"] for b in bids) / len(bids), 2) if bids else 0.0
+        location = f"{r['address_line'] or ''}, {r['city'] or 'Colombo'}".strip(", ")
+        posted_str = r["created_at"].strftime("%Y-%m-%d %I:%M %p") if r["created_at"] else ""
+        out.append({
+            "id": rid,
+            "postId": f"POST-{rid[:6].upper()}",
             "title": r["title"],
-            "description": r["description"],
+            "description": r["description"] or "",
             "category": r["category_name"] or r["who_need"] or "General",
             "whoNeed": r["who_need"] or r["category_name"] or "General",
             "isCustomCategory": bool(r.get("is_custom_category")) or (r.get("matched_category_id") is None),
             "customerName": f"{r['first_name']} {r['last_name']}".strip(),
-            "customerPhone": r["phone"],
+            "customerPhone": r["phone"] or "Not provided",
             "city": r["city"] or "Colombo",
-            "address": r["address_line"],
+            "address": r["address_line"] or "",
+            "location": location or "Colombo",
             "preferredDate": r["preferred_date"].strftime("%Y-%m-%d") if r["preferred_date"] else "Flexible",
+            "preferredTime": r["preferred_start_time"] or "Flexible",
+            "customerBudget": avg_bid,
             "status": r["status"],
-            "quotationsCount": r["quotations_count"] or 0,
-            "postedAt": r["created_at"].strftime("%Y-%m-%d %I:%M %p") if r["created_at"] else "",
-        }
-        for r in records
-    ]
+            "quotationsCount": int(r["quotations_count"] or 0),
+            "bids": bids,
+            "postedAt": posted_str,
+            "createdAt": posted_str,
+        })
+    return out
 
 # ─────────────────────────────────────────────────────────────────────────────
 #  Customer Custom Category Requests ("Other" option in Add Post)
@@ -945,25 +962,25 @@ async def list_bookings():
 
             "bookingId": f"BK-{str(r['id'])[:6].upper()}",
 
-            "customerName": r["customer_name"],
+            "customerName": r["customer_name"] or "Customer",
 
-            "customerPhone": r["customer_phone"],
+            "customerPhone": r["customer_phone"] or "Not provided",
 
-            "providerName": r["caregiver_name"],
+            "providerName": r["caregiver_name"] or "Assigned Provider",
 
-            "serviceTitle": r["service_title"],
+            "serviceTitle": r["service_title"] or "Service Booking",
 
-            "category": r["category_name"],
+            "category": r["category_name"] or "General",
 
-            "scheduledDate": r["scheduled_date"].strftime("%Y-%m-%d"),
+            "scheduledDate": r["scheduled_date"].strftime("%Y-%m-%d") if r.get("scheduled_date") else "Flexible",
 
-            "scheduledTime": r["scheduled_time"],
+            "scheduledTime": r["scheduled_time"] or "Flexible",
 
-            "amount": float(r["amount"] or 3500.0),
+            "amount": float(r["amount"] or 0.0),
 
-            "escrowStatus": r["escrow_status"],
+            "escrowStatus": r["escrow_status"] or "pending",
 
-            "status": r["status"],
+            "status": r["status"] or "Requested",
 
             "location": f"{r['address_line'] or ''}, {r['city'] or 'Colombo'}".strip(", "),
 

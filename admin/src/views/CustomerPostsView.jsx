@@ -7,19 +7,15 @@ import {
   Search,
   Sparkles,
   Eye,
-  Trash2,
   Clock,
   User,
   Image as ImageIcon,
-  CheckCircle,
   ArrowRight
 } from 'lucide-react';
 
 export default function CustomerPostsView({
   customerPosts,
   onInspectPost,
-  onDeletePost,
-  onAddCategory,
 }) {
   const [filterCategory, setFilterCategory] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
@@ -125,28 +121,17 @@ export default function CustomerPostsView({
             }`}
           >
             <div>
-              {/* Custom Category Quick Action Banner */}
+              {/* Custom Category Notice (Read-Only) */}
               {post.isCustomCategory && (
                 <div className="mb-3 p-2.5 rounded-xl bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-300 flex items-center justify-between gap-2 animate-fade-in">
                   <div className="flex items-center gap-2">
                     <span className="px-2 py-0.5 rounded-md bg-amber-200 text-amber-900 text-[10px] font-black uppercase">
-                      ✨ New Trade Requested
+                      ✨ Custom Trade
                     </span>
-                    <span className="text-xs font-black text-[#1A3C5E] underline">
+                    <span className="text-xs font-black text-[#1A3C5E]">
                       {post.category}
                     </span>
                   </div>
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onAddCategory?.(post.category, post);
-                    }}
-                    className="px-2.5 py-1 bg-[#2D6A4F] hover:bg-[#1B4D3E] text-white rounded-lg text-[11px] font-bold shadow-xs flex items-center gap-1 cursor-pointer transition whitespace-nowrap"
-                    title="Approve and add this trade to official platform categories"
-                  >
-                    <CheckCircle className="w-3 h-3 text-emerald-300" />
-                    <span>+ Add to Platform</span>
-                  </button>
                 </div>
               )}
 
@@ -195,9 +180,9 @@ export default function CustomerPostsView({
               {/* Budget vs Proposals */}
               <div className="flex items-center justify-between border-t border-slate-100 pt-3 mb-4">
                 <div>
-                  <span className="text-[10px] text-slate-400 uppercase font-bold block">Customer Budget</span>
+                  <span className="text-[10px] text-slate-400 uppercase font-bold block">Avg. Proposal</span>
                   <span className="text-base font-black text-[#1B4D3E]">
-                    LKR {post.customerBudget?.toLocaleString()}
+                    {post.customerBudget > 0 ? `LKR ${post.customerBudget.toLocaleString()}` : 'Open for Quotes'}
                   </span>
                 </div>
 
@@ -226,18 +211,7 @@ export default function CustomerPostsView({
                 className="flex-1 px-4 py-2 bg-slate-100 hover:bg-[#2D6A4F] hover:text-white text-slate-700 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <Eye className="w-3.5 h-3.5" />
-                <span>Review Post & Proposals</span>
-              </button>
-              <button
-                onClick={() => {
-                  if (confirm('Delete this customer post from marketplace?')) {
-                    onDeletePost(post.id);
-                  }
-                }}
-                className="p-2 text-rose-600 hover:bg-rose-50 rounded-xl transition"
-                title="Moderate / Delete Spam Post"
-              >
-                <Trash2 className="w-4 h-4" />
+                <span>View Post & Proposals</span>
               </button>
             </div>
           </div>
