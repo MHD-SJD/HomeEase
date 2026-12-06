@@ -400,6 +400,8 @@ async def init_schema():
     ALTER TABLE service_requests ADD COLUMN IF NOT EXISTS category_name VARCHAR(100);
     ALTER TABLE service_requests ADD COLUMN IF NOT EXISTS is_custom_category BOOLEAN DEFAULT FALSE;
     ALTER TABLE service_requests ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP;
+    ALTER TABLE service_requests ADD COLUMN IF NOT EXISTS selected_at TIMESTAMP WITH TIME ZONE;
+    ALTER TABLE service_requests ADD COLUMN IF NOT EXISTS selected_provider_name VARCHAR(150);
     ALTER TABLE quotations ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP;
     ALTER TABLE quotations ADD COLUMN IF NOT EXISTS provider_phone VARCHAR(50);
     ALTER TABLE quotations ADD COLUMN IF NOT EXISTS provider_category VARCHAR(100);

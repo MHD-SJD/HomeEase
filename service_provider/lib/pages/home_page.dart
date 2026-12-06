@@ -265,6 +265,16 @@ class _HomePageState extends State<HomePage> {
                   (o.isImmediate || o.isEnRoute || o.hasArrived)),
         )
         .toList();
+    final immediateQuickBookings = _orders
+        .where(
+          (o) =>
+              o.isDirectBooking &&
+              o.isQuickBooking &&
+              (o.status == OrderStatus.pending ||
+                  o.status == OrderStatus.accepted ||
+                  o.status == OrderStatus.inProgress),
+        )
+        .toList();
 
     final allInquiries = _servicePostService.inquiries;
     final pendingInquiries = allInquiries
@@ -338,6 +348,15 @@ class _HomePageState extends State<HomePage> {
               // Active Quick / Ongoing Job Live Execution Banner
               if (activeExecutionOrders.isNotEmpty) ...[
                 _buildActiveExecutionOrderCard(activeExecutionOrders.first),
+                const SizedBox(height: 18),
+              ],
+
+              // Immediate Quick Bookings from Customers (Live PostgreSQL)
+              if (immediateQuickBookings.isNotEmpty) ...[
+                _buildImmediateQuickBookingsSection(
+                  theme,
+                  immediateQuickBookings,
+                ),
                 const SizedBox(height: 18),
               ],
 
@@ -2368,6 +2387,292 @@ class _HomePageState extends State<HomePage> {
             ],
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildImmediateQuickBookingsSection(
+    ThemeData theme,
+    List<CustomerOrder> quickOrders,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFF1E0),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: const Color(0xFFFFCFA3)),
+              ),
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.flash_on_rounded,
+                    size: 14,
+                    color: Color(0xFFD14900),
+                  ),
+                  SizedBox(width: 4),
+                  Text(
+                    'IMMEDIATE',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 0.5,
+                      color: Color(0xFFD14900),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'Quick Bookings (${quickOrders.length})',
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.darkForest,
+                ),
+              ),
+            ),
+            TextButton(
+              onPressed: () => setState(() => _currentIndex = 1),
+              child: const Text('View in Jobs'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        ...quickOrders.take(3).map(_buildImmediateQuickBookingCard),
+      ],
+    );
+  }
+
+  Widget _buildImmediateQuickBookingCard(CustomerOrder order) {
+    final isPending = order.status == OrderStatus.pending;
+    final notes = order.description.trim();
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: isPending
+              ? const Color(0xFFFFC999)
+              : const Color(0xFFCCE5D8),
+          width: 1.2,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFFD14900).withValues(alpha: 0.06),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFF1E0),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.flash_on_rounded,
+                      size: 13,
+                      color: Color(0xFFD14900),
+                    ),
+                    SizedBox(width: 3),
+                    Text(
+                      'IMMEDIATE',
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 0.4,
+                        color: Color(0xFFD14900),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: isPending
+                      ? const Color(0xFFFFF4E5)
+                      : const Color(0xFFE6F4EC),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  isPending ? 'Needs Approval' : 'Approved',
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    color: isPending
+                        ? const Color(0xFFC77700)
+                        : AppColors.primaryGreen,
+                  ),
+                ),
+              ),
+              const Spacer(),
+              Text(
+                order.amount,
+                style: const TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.primaryGreen,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            '${order.clientName} quick-booked you',
+            style: const TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+              color: AppColors.darkForest,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Row(
+            children: [
+              const Icon(
+                Icons.calendar_month_outlined,
+                size: 14,
+                color: AppColors.mutedText,
+              ),
+              const SizedBox(width: 5),
+              Expanded(
+                child: Text(
+                  order.time,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.darkForest,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (notes.isNotEmpty) ...[
+            const SizedBox(height: 5),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(
+                  Icons.notes_rounded,
+                  size: 14,
+                  color: AppColors.mutedText,
+                ),
+                const SizedBox(width: 5),
+                Expanded(
+                  child: Text(
+                    notes,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppColors.mutedText,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+          const SizedBox(height: 10),
+          if (isPending)
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: const Color(0xFFC62828),
+                      side: const BorderSide(color: Color(0xFFF1B8B8)),
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                    onPressed: () async {
+                      final ok = await _orderService.declineOrder(order);
+                      if (mounted && ok) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Quick booking rejected.'),
+                          ),
+                        );
+                      }
+                    },
+                    child: const Text(
+                      'Reject',
+                      style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  flex: 2,
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primaryGreen,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                    onPressed: () async {
+                      final ok = await _orderService.acceptOrder(order);
+                      if (mounted && ok) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Quick booking approved!'),
+                          ),
+                        );
+                      }
+                    },
+                    child: const Text(
+                      'Approve',
+                      style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                ),
+              ],
+            )
+          else
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.primaryGreen,
+                  side: const BorderSide(color: Color(0xFFCCE5D8)),
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+                onPressed: () => setState(() => _currentIndex = 1),
+                child: const Text(
+                  'Open in Personal Booking',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }

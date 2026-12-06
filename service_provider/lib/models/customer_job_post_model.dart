@@ -107,8 +107,24 @@ class CustomerJobPost {
   final List<String> images;
   final double? budgetEstimate;
   final DateTime createdAt;
+  final String postStatus;
+  final String? selectedProviderName;
+  final DateTime? selectedAt;
   bool isQuoteSent;
   CustomerPostQuotation? quotation;
+
+  bool get isCustomerSelectedProvider =>
+      postStatus.toLowerCase() == 'accepted';
+
+  bool get isExpiredByDate {
+    if (isCustomerSelectedProvider) return false;
+    final parsed = DateTime.tryParse(preferredDate.trim());
+    if (parsed == null) return false;
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final postDay = DateTime(parsed.year, parsed.month, parsed.day);
+    return postDay.isBefore(today);
+  }
 
   CustomerJobPost({
     required this.id,
@@ -124,6 +140,9 @@ class CustomerJobPost {
     this.images = const [],
     this.budgetEstimate,
     DateTime? createdAt,
+    this.postStatus = 'open',
+    this.selectedProviderName,
+    this.selectedAt,
     this.isQuoteSent = false,
     this.quotation,
   }) : createdAt = createdAt ?? DateTime.now();
@@ -153,6 +172,9 @@ class CustomerJobPost {
     'images': images,
     'budgetEstimate': budgetEstimate,
     'createdAt': createdAt.toIso8601String(),
+    'postStatus': postStatus,
+    'selectedProviderName': selectedProviderName,
+    'selectedAt': selectedAt?.toIso8601String(),
     'isQuoteSent': isQuoteSent,
     'quotation': quotation?.toJson(),
   };
@@ -178,6 +200,11 @@ class CustomerJobPost {
       createdAt: json['createdAt'] != null
           ? DateTime.tryParse(json['createdAt'].toString()) ?? DateTime.now()
           : DateTime.now(),
+      postStatus: (json['postStatus'] ?? json['status'] ?? 'open').toString(),
+      selectedProviderName: json['selectedProviderName']?.toString(),
+      selectedAt: json['selectedAt'] != null
+          ? DateTime.tryParse(json['selectedAt'].toString())
+          : null,
       isQuoteSent: json['isQuoteSent'] == true,
       quotation: json['quotation'] is Map<String, dynamic>
           ? CustomerPostQuotation.fromJson(

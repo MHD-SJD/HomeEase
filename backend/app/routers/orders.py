@@ -55,17 +55,31 @@ async def list_orders(
     - If `skills` is passed and `only_matched=False`, returns ALL requests, marking matching ones with `isSkillMatched: True`.
     - If no skills are passed, returns all customer requests.
     """
+    # Delete accepted service_requests 7 days after customer selected a provider
+    await execute(
+        """
+        DELETE FROM service_requests
+        WHERE LOWER(status) = 'accepted'
+          AND COALESCE(selected_at, updated_at, created_at) <= CURRENT_TIMESTAMP - INTERVAL '7 days'
+        """
+    )
+
     query = """
         SELECT 
             sr.id, sr.title, sr.description, sr.category_name, sr.who_need,
             sr.preferred_date, sr.preferred_start_time, sr.address_line, sr.city,
-            sr.status, sr.created_at,
+            sr.status, sr.selected_provider_name, sr.selected_at, sr.created_at,
             u.first_name AS customer_first, u.last_name AS customer_last, u.phone AS customer_phone,
             (SELECT COUNT(*) FROM quotations q WHERE q.request_id = sr.id) AS quotations_count
         FROM service_requests sr
         JOIN users u ON u.id = sr.customer_id
         WHERE ($1::text IS NULL OR sr.status = $1)
           AND ($2::text IS NULL OR sr.category_name = $2)
+          AND (
+            LOWER(sr.status) = 'accepted'
+            OR sr.preferred_date IS NULL
+            OR sr.preferred_date >= (NOW() AT TIME ZONE 'Asia/Colombo')::date
+          )
         ORDER BY sr.created_at DESC
         LIMIT 100
     """
@@ -176,6 +190,8 @@ async def list_orders(
             "date": r["preferred_date"].strftime("%Y-%m-%d") if r["preferred_date"] else "Flexible",
             "time": r["preferred_start_time"] or "Flexible",
             "status": r["status"] if r["status"] in ("pending", "accepted", "completed", "declined") else "pending",
+            "selectedProviderName": r["selected_provider_name"],
+            "selectedAt": r["selected_at"].isoformat() if r["selected_at"] else None,
             "amount": "LKR 0.00",
             "quotationsCount": r["quotations_count"] or 0,
             "isDirectBooking": False,
@@ -704,6 +720,14 @@ async def get_provider_inquiries(current_user: Dict[str, Any] = Depends(get_curr
     prov_id = str(prov["id"]) if prov else ""
     default_rate = float(prov["hourly_rate"] or 3500.0) if prov else 3500.0
 
+    await execute(
+        """
+        DELETE FROM service_requests
+        WHERE LOWER(status) = 'accepted'
+          AND COALESCE(selected_at, updated_at, created_at) <= CURRENT_TIMESTAMP - INTERVAL '7 days'
+        """
+    )
+
     rows = await fetch_all(
         """
         SELECT
@@ -714,6 +738,11 @@ async def get_provider_inquiries(current_user: Dict[str, Any] = Depends(get_curr
         FROM service_requests sr
         JOIN users u ON u.id = sr.customer_id
         WHERE sr.status IN ('open', 'quoted', 'booked', 'accepted')
+          AND (
+            LOWER(sr.status) = 'accepted'
+            OR sr.preferred_date IS NULL
+            OR sr.preferred_date >= (NOW() AT TIME ZONE 'Asia/Colombo')::date
+          )
         ORDER BY sr.created_at DESC
         LIMIT 30
         """
