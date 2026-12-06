@@ -56,7 +56,7 @@ async def create_booking(
             SELECT id, service_title, status FROM bookings
             WHERE (provider_profile_id = $1 OR caregiver_name = $2)
               AND scheduled_date = $3
-              AND status IN ('Requested', 'Confirmed', 'In Progress')
+              AND status IN ('Requested', 'Provider Quoted', 'Confirmed', 'In Progress')
             LIMIT 1
             """,
             provider_uuid,
@@ -313,6 +313,61 @@ async def list_my_bookings(
     ]
 
 
+@router.get("/provider/booked-dates")
+async def get_provider_booked_dates(
+    provider_id: Optional[str] = Query(None),
+    caregiver_name: Optional[str] = Query(None),
+):
+    """
+    Returns distinct YYYY-MM-DD dates on which the given service provider already has an active booking.
+    """
+    provider_uuid = None
+    if provider_id and provider_id.strip():
+        try:
+            p = await fetch_one("SELECT id FROM provider_profiles WHERE id = $1", provider_id.strip())
+            if p:
+                provider_uuid = p["id"]
+        except Exception:
+            pass
+    name_clean = (caregiver_name or "").strip()
+    if provider_uuid is None and name_clean:
+        try:
+            p = await fetch_one(
+                """
+                SELECT id FROM provider_profiles
+                WHERE LOWER(TRIM(first_name || ' ' || last_name)) = LOWER(TRIM($1))
+                LIMIT 1
+                """,
+                name_clean,
+            )
+            if p:
+                provider_uuid = p["id"]
+        except Exception:
+            pass
+
+    if provider_uuid is None and not name_clean:
+        return {"booked_dates": []}
+
+    rows = await fetch_all(
+        """
+        SELECT DISTINCT scheduled_date
+        FROM bookings
+        WHERE (
+            ($1::uuid IS NOT NULL AND provider_profile_id = $1::uuid)
+            OR ($2 <> '' AND LOWER(TRIM(COALESCE(caregiver_name, ''))) = LOWER(TRIM($2)))
+        )
+          AND status IN ('Requested', 'Provider Quoted', 'Confirmed', 'In Progress')
+          AND scheduled_date >= (NOW() AT TIME ZONE 'Asia/Colombo')::date
+        ORDER BY scheduled_date ASC
+        """,
+        provider_uuid,
+        name_clean,
+    )
+    return {
+        "booked_dates": [r["scheduled_date"].strftime("%Y-%m-%d") for r in rows if r.get("scheduled_date")]
+    }
+
+
 @router.get("/{booking_id}", response_model=BookingResponse)
 async def get_booking_detail(
     booking_id: str,
@@ -429,6 +484,20 @@ async def confirm_booking(
     Confirms a booking ('Requested' -> 'Confirmed').
     """
     user_id = current_user["id"]
+    role = current_user.get("role", "customer")
+    prev_booking = await fetch_one(
+        """
+        SELECT id, status, amount, provider_profile_id, caregiver_name
+        FROM bookings
+        WHERE id = $1 AND (customer_id = $2 OR $3 = 'admin')
+        """,
+        booking_id,
+        user_id,
+        role,
+    )
+    if not prev_booking:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Booking not found or unauthorized")
+
     booking = await fetch_one(
         """
         UPDATE bookings
@@ -439,10 +508,49 @@ async def confirm_booking(
         """,
         booking_id,
         user_id,
-        current_user.get("role", "customer"),
+        role,
     )
     if not booking:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Booking not found or unauthorized")
+
+    # Deduct 10% platform commission from provider wallet on first confirmation
+    booking_amount = float(booking.get("amount") or 0.0)
+    fee = round(booking_amount * 0.10, 2)
+    prov_id = booking.get("provider_profile_id")
+    if not prov_id and booking.get("caregiver_name"):
+        prov_match = await fetch_one(
+            """
+            SELECT id FROM provider_profiles
+            WHERE LOWER(TRIM(first_name || ' ' || last_name)) = LOWER(TRIM($1))
+            LIMIT 1
+            """,
+            booking["caregiver_name"].strip(),
+        )
+        if prov_match:
+            prov_id = prov_match["id"]
+
+    if prev_booking.get("status") != "Confirmed" and booking_amount > 0 and prov_id:
+        await execute(
+            """
+            UPDATE provider_profiles
+            SET wallet_balance = wallet_balance - $1,
+                updated_at = CURRENT_TIMESTAMP
+            WHERE id = $2
+            """,
+            fee,
+            prov_id,
+        )
+        await execute(
+            """
+            INSERT INTO wallet_transactions (
+                provider_id, type, amount, description, reference_id, status
+            )
+            VALUES ($1, 'PLATFORM_FEE', $2, 'Platform service fee (10%) deducted upon customer booking approval', $3, 'Completed')
+            """,
+            str(prov_id),
+            fee,
+            str(booking["id"]),
+        )
 
     # Notification to customer
     await execute(
@@ -457,12 +565,13 @@ async def confirm_booking(
     )
 
     # Notification to provider if linked
-    if booking.get("provider_profile_id"):
+    if prov_id:
         prov_user = await fetch_one(
             "SELECT user_id FROM provider_profiles WHERE id = $1",
-            booking["provider_profile_id"],
+            prov_id,
         )
         if prov_user and prov_user.get("user_id"):
+            fee_msg = f" 10% platform fee (LKR {fee:,.2f}) deducted from your wallet." if fee > 0 else ""
             await execute(
                 """
                 INSERT INTO notifications (user_id, title, body, type, reference_id)
@@ -470,7 +579,7 @@ async def confirm_booking(
                 """,
                 prov_user["user_id"],
                 "Customer Approved Your Quote",
-                f"Customer approved your booking on {booking['scheduled_date']} (LKR {float(booking.get('amount') or 0):,.2f}).",
+                f"Customer approved your booking on {booking['scheduled_date']} (LKR {booking_amount:,.2f}).{fee_msg}",
                 str(booking["id"]),
             )
 

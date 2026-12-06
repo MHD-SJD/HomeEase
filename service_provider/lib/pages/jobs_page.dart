@@ -1250,7 +1250,7 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
         ),
       ),
     );
-    controller.dispose();
+    Future<void>.delayed(const Duration(milliseconds: 400), controller.dispose);
     return result;
   }
 

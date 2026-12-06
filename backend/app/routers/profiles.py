@@ -358,7 +358,7 @@ async def list_providers(
                     FROM bookings
                     WHERE (provider_profile_id::text = $1 OR caregiver_name = $2)
                       AND scheduled_date = $3
-                      AND status IN ('Requested', 'Confirmed', 'In Progress')
+                      AND status IN ('Requested', 'Provider Quoted', 'Confirmed', 'In Progress')
                     LIMIT 1
                     """,
                     prov_id,

@@ -268,6 +268,11 @@ class CustomerOrder {
 
   /// Resolves the concrete date this job is scheduled for
   DateTime get scheduledDate {
+    final ymdMatch = RegExp(r'(\d{4})-(\d{2})-(\d{2})').firstMatch(time);
+    if (ymdMatch != null) {
+      final parsed = DateTime.tryParse(ymdMatch.group(0)!);
+      if (parsed != null) return parsed;
+    }
     final explicitDate = DateTime.tryParse(time.split(',').first.trim());
     if (explicitDate != null) return explicitDate;
     final now = DateTime.now();

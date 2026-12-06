@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'peoples_page.dart';
+import '../services/api_client.dart';
 import '../services/booking_service.dart';
 import '../services/theme_service.dart';
 import '../services/language_service.dart';
@@ -46,25 +47,54 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
   bool _isQualificationsExpanded = false;
   bool _isBioExpanded = false;
   bool _isServicesExpanded = false;
+  Set<String> _bookedDateStrings = {};
 
-  // Caregiver free dates (day numbers that are available for a given month)
-  // Generated deterministically from caregiver name so each caregiver
-  // has a unique but consistent availability pattern.
+  String _formatYmd(DateTime d) =>
+      '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+  bool _isDateBookedInDb(DateTime d) =>
+      _bookedDateStrings.contains(_formatYmd(d));
+
+  Future<void> _fetchBookedDates([VoidCallback? onUpdated]) async {
+    try {
+      final res = await ApiClient.instance.get(
+        '/bookings/provider/booked-dates',
+        queryParams: {
+          if (widget.caregiver.profileId != null &&
+              widget.caregiver.profileId!.trim().isNotEmpty)
+            'provider_id': widget.caregiver.profileId!.trim(),
+          'caregiver_name': widget.caregiver.name.trim(),
+        },
+        authenticated: false,
+      );
+      if (res.isSuccess && res.data is Map) {
+        final raw = res.data['booked_dates'];
+        if (raw is List) {
+          final loaded = raw.map((e) => e.toString()).toSet();
+          if (mounted) {
+            setState(() => _bookedDateStrings = loaded);
+            onUpdated?.call();
+          }
+        }
+      }
+    } catch (_) {}
+  }
+
+  /// Caregiver free dates for a given month derived from live PostgreSQL bookings.
   List<int> _getFreeDays(String name, [DateTime? date]) {
     final target = date ?? DateTime.now();
-    final seed =
-        name.codeUnits.fold(0, (a, b) => a + b) +
-        (target.year * 12 + target.month);
     final daysInMonth = DateTime(target.year, target.month + 1, 0).day;
-    final allDays = List.generate(daysInMonth, (i) => i + 1);
-    allDays.removeWhere((d) => (d + seed) % 4 == 0); // ~25% busy
-    return allDays;
+    return List.generate(daysInMonth, (i) => i + 1).where((day) {
+      final d = DateTime(target.year, target.month, day);
+      return !_isDateBookedInDb(d);
+    }).toList();
   }
 
   @override
   void initState() {
     super.initState();
     _isBooked = widget.caregiver.isRequested || widget.isRequested;
+    _fetchBookedDates();
     SystemChrome.setSystemUIOverlayStyle(
       const SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
@@ -293,10 +323,6 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                               currentMonth.month + 1,
                               0,
                             ).day;
-                            final freeDays = _getFreeDays(
-                              widget.caregiver.name,
-                              currentMonth,
-                            );
 
                             return Container(
                               padding: const EdgeInsets.all(16),
@@ -444,8 +470,10 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                                       final isPast = dayDate.isBefore(
                                         DateTime(now.year, now.month, now.day),
                                       );
+                                      final isBookedInDb =
+                                          _isDateBookedInDb(dayDate);
                                       final isFree =
-                                          !isPast && freeDays.contains(day);
+                                          !isPast && !isBookedInDb;
                                       final isSelected =
                                           selectedDate != null &&
                                           selectedDate!.year == dayDate.year &&
@@ -470,10 +498,10 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                                           decoration: BoxDecoration(
                                             color: isSelected
                                                 ? _kHeaderGreen
-                                                : isToday
-                                                ? _kHeaderGreen.withValues(
-                                                    alpha: 0.15,
-                                                  )
+                                                : isBookedInDb
+                                                ? (isDark
+                                                      ? const Color(0xFF2B1B1E)
+                                                      : const Color(0xFFF3ECEE))
                                                 : isFree
                                                 ? (isDark
                                                       ? const Color(0xFF163E32)
@@ -494,18 +522,15 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                                                         ? const Color(
                                                             0xFF52B788,
                                                           )
-                                                        : _kGreenActive
-                                                              .withValues(
-                                                                alpha: 0.3,
-                                                              ))
-                                                  : (isDark
-                                                        ? const Color(
-                                                            0xFF1C4438,
-                                                          ).withValues(
-                                                            alpha: 0.5,
-                                                          )
-                                                        : Colors.transparent),
-                                              width: 1.5,
+                                                        : _kGreenActive)
+                                                  : isBookedInDb
+                                                  ? Colors.grey.withValues(
+                                                      alpha: 0.35,
+                                                    )
+                                                  : Colors.transparent,
+                                              width: isFree || isSelected
+                                                  ? 1.8
+                                                  : 1.0,
                                             ),
                                           ),
                                           child: Center(
@@ -514,6 +539,8 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                                               style: TextStyle(
                                                 color: isSelected
                                                     ? Colors.white
+                                                    : isBookedInDb
+                                                    ? Colors.grey.shade500
                                                     : isToday
                                                     ? (isDark
                                                           ? const Color(
@@ -535,6 +562,9 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                                                 fontWeight: isSelected || isFree
                                                     ? FontWeight.w800
                                                     : FontWeight.w400,
+                                                decoration: isBookedInDb
+                                                    ? TextDecoration.lineThrough
+                                                    : null,
                                               ),
                                             ),
                                           ),
@@ -987,7 +1017,12 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                                       );
                                       return;
                                     }
-                                    setState(() => _isBooked = true);
+                                    setState(() {
+                                      _isBooked = true;
+                                      _bookedDateStrings.add(
+                                        _formatYmd(chosenDate),
+                                      );
+                                    });
                                     messenger.showSnackBar(
                                       SnackBar(
                                         content: Text(
@@ -1116,12 +1151,19 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
     const weekdays = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
     DateTime currentMonth = DateTime(now.year, now.month, 1);
 
+    bool sheetFetched = false;
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setSheetState) {
+          if (!sheetFetched) {
+            sheetFetched = true;
+            _fetchBookedDates(() {
+              if (ctx.mounted) setSheetState(() {});
+            });
+          }
           final canGoPrev =
               currentMonth.year > now.year ||
               (currentMonth.year == now.year && currentMonth.month > now.month);
@@ -1328,7 +1370,8 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                               final isPast = dayDate.isBefore(
                                 DateTime(now.year, now.month, now.day),
                               );
-                              final isFree = !isPast && freeDays.contains(day);
+                              final isBookedInDb = _isDateBookedInDb(dayDate);
+                              final isFree = !isPast && !isBookedInDb;
                               final isToday =
                                   dayDate.year == now.year &&
                                   dayDate.month == now.month &&
@@ -1337,21 +1380,23 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                               return AnimatedContainer(
                                 duration: const Duration(milliseconds: 200),
                                 decoration: BoxDecoration(
-                                  color: isToday
+                                  color: isBookedInDb
+                                      ? const Color(0xFFF3ECEE)
+                                      : isToday && isFree
                                       ? _kHeaderGreen
                                       : isFree
                                       ? const Color(0xFFE9F5EC)
-                                      : const Color(0xFFFFEBEE),
+                                      : const Color(0xFFF4F7FB),
                                   borderRadius: BorderRadius.circular(12),
                                   border: Border.all(
-                                    color: isToday
+                                    color: isBookedInDb
+                                        ? Colors.grey.withValues(alpha: 0.35)
+                                        : isToday && isFree
                                         ? _kHeaderGreen
                                         : isFree
-                                        ? _kGreenActive.withValues(alpha: 0.3)
-                                        : Colors.redAccent.withValues(
-                                            alpha: 0.2,
-                                          ),
-                                    width: 1.2,
+                                        ? _kGreenActive
+                                        : Colors.transparent,
+                                    width: isFree ? 1.8 : 1.0,
                                   ),
                                 ),
                                 child: Column(
@@ -1360,13 +1405,18 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                                     Text(
                                       '$day',
                                       style: TextStyle(
-                                        color: isToday
+                                        color: isBookedInDb
+                                            ? Colors.grey.shade500
+                                            : isToday && isFree
                                             ? Colors.white
                                             : isFree
                                             ? _kGreenActive
-                                            : Colors.redAccent,
+                                            : Colors.grey.shade400,
                                         fontSize: 13,
                                         fontWeight: FontWeight.w800,
+                                        decoration: isBookedInDb
+                                            ? TextDecoration.lineThrough
+                                            : null,
                                       ),
                                     ),
                                   ],
