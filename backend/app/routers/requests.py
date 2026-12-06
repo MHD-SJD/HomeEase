@@ -546,8 +546,8 @@ async def accept_quotation(
                 cust_phone,
             )
 
-            # Deduct platform commission / service fee (12%) from provider wallet balance
-            fee = round(quote_price * 0.12, 2)
+            # Deduct platform commission / service fee (10%) from provider wallet balance
+            fee = round(quote_price * 0.10, 2)
             if quote["provider_id"]:
                 await conn.execute(
                     """
@@ -563,7 +563,7 @@ async def accept_quotation(
                     INSERT INTO wallet_transactions (
                         provider_id, type, amount, description, reference_id, status
                     )
-                    VALUES ($1, 'PLATFORM_FEE', $2, 'Platform service fee (12%) deducted upon customer quotation acceptance', $3, 'Completed')
+                    VALUES ($1, 'PLATFORM_FEE', $2, 'Platform service fee (10%) deducted upon customer quotation acceptance', $3, 'Completed')
                     """,
                     str(quote["provider_id"]),
                     fee,
@@ -583,7 +583,7 @@ async def accept_quotation(
             )
 
             return {
-                "message": f"Quotation of LKR {quote_price:,.2f} accepted successfully. 12% platform fee (LKR {fee:,.2f}) deducted from provider wallet. Booking confirmed.",
+                "message": f"Quotation of LKR {quote_price:,.2f} accepted successfully. 10% platform fee (LKR {fee:,.2f}) deducted from provider wallet. Booking confirmed.",
                 "request_id": str(request_id),
                 "quotation_id": str(quotation_id),
                 "booking_id": str(booking_row["id"]),

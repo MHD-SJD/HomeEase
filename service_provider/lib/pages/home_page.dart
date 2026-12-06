@@ -2524,7 +2524,7 @@ class _HomePageState extends State<HomePage> {
         ),
       ),
     );
-    controller.dispose();
+    Future<void>.delayed(const Duration(milliseconds: 400), controller.dispose);
     return result;
   }
 
