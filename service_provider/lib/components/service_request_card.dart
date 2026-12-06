@@ -46,6 +46,12 @@ class ServiceRequestCard extends StatelessWidget {
         text = const Color(0xFFB45309);
         label = 'Pending Request';
         break;
+      case OrderStatus.awaitingCustomer:
+        bg = const Color(0xFFEBF3FF);
+        border = const Color(0xFFC8DDFB);
+        text = const Color(0xFF1E56A0);
+        label = 'Awaiting Customer';
+        break;
       case OrderStatus.accepted:
         bg = AppColors.lightMint;
         border = AppColors.softSage.withValues(alpha: 0.6);

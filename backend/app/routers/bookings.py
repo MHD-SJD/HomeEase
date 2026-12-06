@@ -34,6 +34,20 @@ async def create_booking(
                 provider_uuid = p["id"]
         except Exception:
             pass
+    if provider_uuid is None and payload.caregiver_name and payload.caregiver_name.strip():
+        try:
+            p = await fetch_one(
+                """
+                SELECT id FROM provider_profiles
+                WHERE LOWER(TRIM(first_name || ' ' || last_name)) = LOWER(TRIM($1))
+                LIMIT 1
+                """,
+                payload.caregiver_name.strip(),
+            )
+            if p:
+                provider_uuid = p["id"]
+        except Exception:
+            pass
 
     # Check if provider is already busy on the requested date
     if provider_uuid or payload.caregiver_name:
@@ -55,18 +69,32 @@ async def create_booking(
                 detail=f"{payload.caregiver_name} is already booked and busy on {payload.scheduled_date}. Please select another date or caregiver."
             )
 
+    cust_row = await fetch_one(
+        "SELECT first_name, last_name, phone FROM users WHERE id = $1",
+        user_id,
+    )
+    cust_name = (
+        f"{cust_row['first_name'] or ''} {cust_row['last_name'] or ''}".strip()
+        if cust_row
+        else ""
+    ) or f"{current_user.get('first_name', '')} {current_user.get('last_name', '')}".strip() or "Customer"
+    cust_phone = (cust_row.get("phone") if cust_row else None) or current_user.get("phone") or ""
+
     booking = await fetch_one(
         """
         INSERT INTO bookings (
-            customer_id, provider_profile_id, caregiver_name, service_title, category_name,
-            scheduled_date, scheduled_time, address_line, city, notes, status
+            customer_id, provider_profile_id, customer_name, customer_phone, caregiver_name,
+            service_title, category_name, scheduled_date, scheduled_time, address_line, city, notes, amount, status
         )
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'Requested')
-        RETURNING id, caregiver_name, service_title, category_name, scheduled_date, scheduled_time,
-                  address_line, city, notes, status, created_at
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, 0.00, 'Requested')
+        RETURNING id, provider_profile_id, customer_name, customer_phone, caregiver_name,
+                  service_title, category_name, scheduled_date, scheduled_time,
+                  address_line, city, notes, amount, status, created_at
         """,
         user_id,
         provider_uuid,
+        cust_name,
+        cust_phone,
         payload.caregiver_name.strip(),
         payload.service_title.strip(),
         payload.category_name or "General Care",
@@ -102,6 +130,7 @@ async def create_booking(
         address_line=booking.get("address_line"),
         city=booking.get("city"),
         notes=booking.get("notes"),
+        amount=float(booking["amount"]) if booking.get("amount") is not None else None,
         created_at=booking.get("created_at"),
     )
 
@@ -253,7 +282,7 @@ async def list_my_bookings(
     rows = await fetch_all(
         f"""
         SELECT id, provider_profile_id, caregiver_name, service_title, category_name, scheduled_date, scheduled_time,
-               address_line, city, notes, status, customer_rating, customer_feedback, review_skipped, created_at
+               address_line, city, notes, amount, status, customer_rating, customer_feedback, review_skipped, created_at
         FROM bookings
         WHERE {where_clause}
         ORDER BY scheduled_date DESC, created_at DESC
@@ -274,6 +303,7 @@ async def list_my_bookings(
             address_line=r.get("address_line"),
             city=r.get("city"),
             notes=r.get("notes"),
+            amount=float(r["amount"]) if r.get("amount") is not None else None,
             customer_rating=float(r["customer_rating"]) if r.get("customer_rating") is not None else None,
             customer_feedback=r.get("customer_feedback"),
             review_skipped=bool(r.get("review_skipped") or False),
@@ -404,8 +434,8 @@ async def confirm_booking(
         UPDATE bookings
         SET status = 'Confirmed', updated_at = CURRENT_TIMESTAMP
         WHERE id = $1 AND (customer_id = $2 OR $3 = 'admin')
-        RETURNING id, caregiver_name, service_title, category_name, scheduled_date, scheduled_time,
-                  address_line, city, notes, status, created_at
+        RETURNING id, provider_profile_id, caregiver_name, service_title, category_name, scheduled_date, scheduled_time,
+                  address_line, city, notes, amount, status, created_at
         """,
         booking_id,
         user_id,
@@ -414,7 +444,7 @@ async def confirm_booking(
     if not booking:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Booking not found or unauthorized")
 
-    # Notification
+    # Notification to customer
     await execute(
         """
         INSERT INTO notifications (user_id, title, body, type)
@@ -425,6 +455,24 @@ async def confirm_booking(
         f"Great news! Your booking with {booking['caregiver_name']} on {booking['scheduled_date']} is now officially Confirmed.",
         "booking",
     )
+
+    # Notification to provider if linked
+    if booking.get("provider_profile_id"):
+        prov_user = await fetch_one(
+            "SELECT user_id FROM provider_profiles WHERE id = $1",
+            booking["provider_profile_id"],
+        )
+        if prov_user and prov_user.get("user_id"):
+            await execute(
+                """
+                INSERT INTO notifications (user_id, title, body, type, reference_id)
+                VALUES ($1, $2, $3, 'booking', $4)
+                """,
+                prov_user["user_id"],
+                "Customer Approved Your Quote",
+                f"Customer approved your booking on {booking['scheduled_date']} (LKR {float(booking.get('amount') or 0):,.2f}).",
+                str(booking["id"]),
+            )
 
     return BookingResponse(
         id=str(booking["id"]),
@@ -438,6 +486,7 @@ async def confirm_booking(
         address_line=booking.get("address_line"),
         city=booking.get("city"),
         notes=booking.get("notes"),
+        amount=float(booking["amount"]) if booking.get("amount") is not None else None,
         created_at=booking.get("created_at"),
     )
 
@@ -577,8 +626,8 @@ async def cancel_booking(
             notes = CASE WHEN $4 IS NOT NULL THEN COALESCE(notes, '') || ' [Cancelled: ' || $4 || ']' ELSE notes END,
             updated_at = CURRENT_TIMESTAMP
         WHERE id = $1 AND (customer_id = $2 OR $3 = 'admin')
-        RETURNING id, caregiver_name, service_title, category_name, scheduled_date, scheduled_time,
-                  address_line, city, notes, status, created_at
+        RETURNING id, provider_profile_id, caregiver_name, service_title, category_name, scheduled_date, scheduled_time,
+                  address_line, city, notes, amount, status, created_at
         """,
         booking_id,
         user_id,
@@ -612,6 +661,7 @@ async def cancel_booking(
         address_line=booking.get("address_line"),
         city=booking.get("city"),
         notes=booking.get("notes"),
+        amount=float(booking["amount"]) if booking.get("amount") is not None else None,
         created_at=booking.get("created_at"),
     )
 

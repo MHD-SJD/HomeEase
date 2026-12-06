@@ -47,13 +47,11 @@ async def list_orders(
     category: Optional[str] = None,
     skills: Optional[str] = Query(None, description="Comma-separated provider skills, e.g. 'Plumbing,Electrical'"),
     only_matched: bool = Query(False, description="If True, only return orders matching the skills"),
+    current_user: Dict[str, Any] = Depends(get_current_user),
 ):
     """
-    Returns customer service posts available in the marketplace.
-    Supports filtering by provider skills:
-    - If `skills` parameter is passed and `only_matched=True`, returns only skill-matching requests.
-    - If `skills` is passed and `only_matched=False`, returns ALL requests, marking matching ones with `isSkillMatched: True`.
-    - If no skills are passed, returns all customer requests.
+    Returns customer service posts and direct/quick bookings for the authenticated service provider.
+    Direct & quick bookings are strictly scoped to the logged-in provider only.
     """
     # Delete accepted service_requests 7 days after customer selected a provider
     await execute(
@@ -89,22 +87,69 @@ async def list_orders(
 
     results = []
 
-    # 1. Fetch direct customer bookings
-    booking_records = await fetch_all(
+    # 1. Fetch direct & quick customer bookings strictly for the logged-in provider
+    user_id = str(current_user["id"])
+    email = current_user.get("email", "")
+    user_full_name = f"{current_user.get('first_name', '')} {current_user.get('last_name', '')}".strip()
+    prov = await fetch_one(
         """
-        SELECT b.id, b.service_title, b.category_name, b.scheduled_date, b.scheduled_time,
-               b.address_line, b.city, b.notes, b.amount, b.status, b.customer_name, b.customer_phone,
-               b.created_at, b.caregiver_name,
-               u.first_name AS cust_first, u.last_name AS cust_last, u.phone AS cust_phone
-        FROM bookings b
-        LEFT JOIN users u ON u.id = b.customer_id
-        ORDER BY b.created_at DESC
-        LIMIT 50
-        """
+        SELECT id, first_name, last_name
+        FROM provider_profiles
+        WHERE user_id::text = $1 OR LOWER(email) = LOWER($2)
+        LIMIT 1
+        """,
+        user_id,
+        email,
     )
+
+    if prov:
+        prov_full_name = f"{prov['first_name'] or ''} {prov['last_name'] or ''}".strip() or user_full_name
+        booking_records = await fetch_all(
+            """
+            SELECT b.id, b.service_title, b.category_name, b.scheduled_date, b.scheduled_time,
+                   b.address_line, b.city, b.notes, b.amount, b.status, b.customer_name, b.customer_phone,
+                   b.created_at, b.caregiver_name, b.provider_profile_id,
+                   u.first_name AS cust_first, u.last_name AS cust_last, u.phone AS cust_phone
+            FROM bookings b
+            LEFT JOIN users u ON u.id = b.customer_id
+            WHERE (
+                b.provider_profile_id = $1
+                OR (
+                    b.provider_profile_id IS NULL
+                    AND $2 <> ''
+                    AND LOWER(TRIM(COALESCE(b.caregiver_name, ''))) = LOWER(TRIM($2))
+                )
+            )
+            ORDER BY b.created_at DESC
+            LIMIT 50
+            """,
+            prov["id"],
+            prov_full_name,
+        )
+    elif user_full_name:
+        booking_records = await fetch_all(
+            """
+            SELECT b.id, b.service_title, b.category_name, b.scheduled_date, b.scheduled_time,
+                   b.address_line, b.city, b.notes, b.amount, b.status, b.customer_name, b.customer_phone,
+                   b.created_at, b.caregiver_name, b.provider_profile_id,
+                   u.first_name AS cust_first, u.last_name AS cust_last, u.phone AS cust_phone
+            FROM bookings b
+            LEFT JOIN users u ON u.id = b.customer_id
+            WHERE b.provider_profile_id IS NULL
+              AND LOWER(TRIM(COALESCE(b.caregiver_name, ''))) = LOWER(TRIM($1))
+            ORDER BY b.created_at DESC
+            LIMIT 50
+            """,
+            user_full_name,
+        )
+    else:
+        booking_records = []
     status_map = {
         "Requested": "pending",
         "pending": "pending",
+        "Provider Quoted": "awaitingCustomer",
+        "awaiting_customer": "awaitingCustomer",
+        "awaitingCustomer": "awaitingCustomer",
         "Confirmed": "accepted",
         "accepted": "accepted",
         "In Progress": "inProgress",
@@ -116,27 +161,46 @@ async def list_orders(
     }
     today_str = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     for b in booking_records:
-        cust_name = b["customer_name"] or f"{b['cust_first'] or ''} {b['cust_last'] or ''}".strip() or "Customer"
-        cust_phone = b["customer_phone"] or b["cust_phone"] or "+94 77 123 4567"
-        amt = float(b["amount"] or 3500.0)
+        real_user_name = f"{b['cust_first'] or ''} {b['cust_last'] or ''}".strip()
+        raw_b_name = (b["customer_name"] or "").strip()
+        cust_name = (
+            real_user_name
+            if real_user_name and raw_b_name.lower() in ("", "customer", "user")
+            else (raw_b_name or real_user_name or "Customer")
+        )
+
+        real_user_phone = (b["cust_phone"] or "").strip()
+        raw_b_phone = (b["customer_phone"] or "").strip()
+        placeholder_phones = {"", "+94 77 000 0000", "+94 77 123 4567", "0770000000"}
+        if real_user_phone and raw_b_phone in placeholder_phones:
+            cust_phone = real_user_phone
+        elif raw_b_phone not in placeholder_phones:
+            cust_phone = raw_b_phone
+        else:
+            cust_phone = real_user_phone
+        amt = float(b["amount"] or 0.0)
         st = status_map.get(b["status"], "pending")
         if status_filter and st != status_filter.lower():
             continue
         date_str = b["scheduled_date"].strftime("%Y-%m-%d") if b["scheduled_date"] else "Flexible"
         time_str = b["scheduled_time"] or "Flexible"
-        notes_lower = (b["notes"] or "").lower()
+        raw_notes = (b["notes"] or "").strip()
+        notes_lower = raw_notes.lower()
         title_lower = (b["service_title"] or "").lower()
-        is_quick = (
-            any(k in notes_lower or k in title_lower for k in ("quick", "urgent", "instant", "asap", "emergency"))
-            or (date_str == today_str)
+        is_quick = any(
+            k in notes_lower or k in title_lower
+            for k in ("quick", "urgent", "instant", "asap", "emergency", "immediate")
         )
+        clean_notes = raw_notes
+        if clean_notes.lower().startswith("[quick booking]"):
+            clean_notes = clean_notes[len("[quick booking]"):].strip()
         display_time = f"{date_str} • {time_str}" if date_str != "Flexible" and time_str != "Flexible" else (time_str if time_str != "Flexible" else date_str)
         results.append({
             "id": str(b["id"]),
             "_id": str(b["id"]),
             "orderNumber": f"BK-{str(b['id'])[:6].upper()}",
             "title": b["service_title"],
-            "description": b["notes"] or f"Direct service booking with {b['caregiver_name']}",
+            "description": clean_notes,
             "category": b["category_name"] or "General",
             "serviceType": b["category_name"] or b["service_title"] or "General",
             "caregiverName": b["caregiver_name"] or "",
@@ -151,7 +215,7 @@ async def list_orders(
             "scheduledTime": time_str,
             "time": display_time,
             "status": st,
-            "amount": f"LKR {amt:,.2f}",
+            "amount": f"LKR {amt:,.2f}" if amt > 0 else "",
             "quotationsCount": 1,
             "isDirectBooking": True,
             "isQuickBooking": is_quick,
@@ -182,8 +246,8 @@ async def list_orders(
             "serviceType": r["category_name"] or r["title"] or "General",
             "customerName": customer_name or "Customer",
             "clientName": customer_name or "Customer",
-            "customerPhone": r["customer_phone"] or "+94 77 123 4567",
-            "clientPhone": r["customer_phone"] or "+94 77 123 4567",
+            "customerPhone": r["customer_phone"] or "",
+            "clientPhone": r["customer_phone"] or "",
             "address": f"{r['address_line'] or ''}, {r['city'] or 'Colombo'}".strip(", "),
             "clientAddress": f"{r['address_line'] or ''}, {r['city'] or 'Colombo'}".strip(", "),
             "city": r["city"] or "Colombo",
@@ -210,31 +274,57 @@ async def accept_order(
     payload: Optional[Dict[str, Any]] = None,
 ):
     """
-    Accepts an incoming booking request or service order.
+    Provider approves an incoming booking request by entering their service amount.
+    Moves direct booking to 'Provider Quoted' so customer can approve or reject.
     """
+    raw_amount = payload.get("amount") if payload else None
+    quoted_amount: Optional[float] = None
+    if raw_amount is not None and str(raw_amount).strip() != "":
+        try:
+            quoted_amount = float(raw_amount)
+        except (TypeError, ValueError):
+            raise HTTPException(status_code=400, detail="Invalid service amount.")
+
     # Check if direct booking
-    booking = await fetch_one(
-        """
-        UPDATE bookings
-        SET status = 'Confirmed', updated_at = CURRENT_TIMESTAMP
-        WHERE id::text = $1 OR request_id::text = $1
-        RETURNING id, customer_id, caregiver_name, service_title, scheduled_date
-        """,
+    existing_booking = await fetch_one(
+        "SELECT id, customer_id, caregiver_name, scheduled_date FROM bookings WHERE id::text = $1 OR request_id::text = $1",
         order_id,
     )
-    if booking:
-        if booking.get("customer_id"):
+    if existing_booking:
+        if quoted_amount is None or quoted_amount <= 0:
+            raise HTTPException(
+                status_code=400,
+                detail="Please enter a valid service amount (LKR) before approving.",
+            )
+        booking = await fetch_one(
+            """
+            UPDATE bookings
+            SET amount = $1,
+                status = 'Provider Quoted',
+                updated_at = CURRENT_TIMESTAMP
+            WHERE id = $2
+            RETURNING id, customer_id, caregiver_name, service_title, scheduled_date, amount
+            """,
+            quoted_amount,
+            existing_booking["id"],
+        )
+        if booking and booking.get("customer_id"):
             await execute(
                 """
                 INSERT INTO notifications (user_id, title, body, type, reference_id)
                 VALUES ($1, $2, $3, 'booking', $4)
                 """,
                 booking["customer_id"],
-                f"Booking Accepted - {booking['caregiver_name']}",
-                f"{booking['caregiver_name']} has accepted your booking request for {booking['scheduled_date']}.",
+                f"Price Quoted - {booking['caregiver_name']}",
+                f"{booking['caregiver_name']} approved your booking for {booking['scheduled_date']} with fee LKR {quoted_amount:,.2f}. Please approve or reject.",
                 str(booking["id"]),
             )
-        return {"success": True, "status": "accepted", "message": "Booking accepted successfully."}
+        return {
+            "success": True,
+            "status": "awaitingCustomer",
+            "amount": f"LKR {quoted_amount:,.2f}",
+            "message": "Amount sent to customer for approval.",
+        }
 
     # Check if service request
     req = await fetch_one(

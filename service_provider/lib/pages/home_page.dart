@@ -271,6 +271,7 @@ class _HomePageState extends State<HomePage> {
               o.isDirectBooking &&
               o.isQuickBooking &&
               (o.status == OrderStatus.pending ||
+                  o.status == OrderStatus.awaitingCustomer ||
                   o.status == OrderStatus.accepted ||
                   o.status == OrderStatus.inProgress),
         )
@@ -2450,8 +2451,86 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  Future<double?> _promptQuickBookingAmount(CustomerOrder order) async {
+    final controller = TextEditingController();
+    String? errorText;
+    final result = await showDialog<double>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+          ),
+          title: const Text(
+            'Enter Service Amount',
+            style: TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.w800,
+              color: AppColors.darkForest,
+            ),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Enter your fee for ${order.clientName}. Customer will approve or reject this amount.',
+                style: const TextStyle(
+                  fontSize: 12.5,
+                  color: AppColors.mutedText,
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: controller,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                autofocus: true,
+                decoration: InputDecoration(
+                  labelText: 'Amount (LKR)',
+                  prefixText: 'LKR ',
+                  errorText: errorText,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primaryGreen,
+                foregroundColor: Colors.white,
+              ),
+              onPressed: () {
+                final val = double.tryParse(controller.text.trim());
+                if (val == null || val <= 0) {
+                  setDialogState(
+                    () => errorText = 'Please enter a valid amount > 0',
+                  );
+                  return;
+                }
+                Navigator.pop(ctx, val);
+              },
+              child: const Text('Send & Approve'),
+            ),
+          ],
+        ),
+      ),
+    );
+    controller.dispose();
+    return result;
+  }
+
   Widget _buildImmediateQuickBookingCard(CustomerOrder order) {
     final isPending = order.status == OrderStatus.pending;
+    final isAwaitingCustomer = order.status == OrderStatus.awaitingCustomer;
     final notes = order.description.trim();
 
     return Container(
@@ -2512,29 +2591,38 @@ class _HomePageState extends State<HomePage> {
                 decoration: BoxDecoration(
                   color: isPending
                       ? const Color(0xFFFFF4E5)
+                      : isAwaitingCustomer
+                      ? const Color(0xFFEBF3FF)
                       : const Color(0xFFE6F4EC),
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
-                  isPending ? 'Needs Approval' : 'Approved',
+                  isPending
+                      ? 'Needs Approval'
+                      : isAwaitingCustomer
+                      ? 'Awaiting Customer'
+                      : 'Approved',
                   style: TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.w700,
                     color: isPending
                         ? const Color(0xFFC77700)
+                        : isAwaitingCustomer
+                        ? const Color(0xFF1E56A0)
                         : AppColors.primaryGreen,
                   ),
                 ),
               ),
               const Spacer(),
-              Text(
-                order.amount,
-                style: const TextStyle(
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.primaryGreen,
+              if (order.amount.trim().isNotEmpty)
+                Text(
+                  order.amount,
+                  style: const TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.primaryGreen,
+                  ),
                 ),
-              ),
             ],
           ),
           const SizedBox(height: 10),
@@ -2636,11 +2724,18 @@ class _HomePageState extends State<HomePage> {
                       ),
                     ),
                     onPressed: () async {
-                      final ok = await _orderService.acceptOrder(order);
+                      final enteredAmount = await _promptQuickBookingAmount(order);
+                      if (enteredAmount == null || !mounted) return;
+                      final ok = await _orderService.acceptOrder(
+                        order,
+                        amount: enteredAmount,
+                      );
                       if (mounted && ok) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Quick booking approved!'),
+                          SnackBar(
+                            content: Text(
+                              'Sent LKR ${enteredAmount.toStringAsFixed(2)} to ${order.clientName} for approval.',
+                            ),
                           ),
                         );
                       }

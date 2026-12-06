@@ -424,19 +424,29 @@ class OrderService extends ChangeNotifier {
   }
 
   /// Accept a pending order via `POST /api/orders/:id/accept`
-  Future<bool> acceptOrder(CustomerOrder order) async {
+  Future<bool> acceptOrder(CustomerOrder order, {double? amount}) async {
     _errorMessage = scheduleConflict(order);
     if (_errorMessage != null) return false;
     final previousStatus = order.status;
-    order.status = OrderStatus.accepted;
+    final previousAmount = order.amount;
+    if (amount != null && amount > 0) {
+      order.status = OrderStatus.awaitingCustomer;
+      order.amount = 'LKR ${amount.toStringAsFixed(2)}';
+    } else {
+      order.status = OrderStatus.accepted;
+    }
     notifyListeners();
 
     try {
       if (!ApiConfig.frontendDemoMode) {
         await _apiClient.post(
           ApiConfig.acceptOrder(order.id),
-          body: {'status': OrderStatus.accepted.toApiValue()},
+          body: {
+            'status': order.status.toApiValue(),
+            if (amount != null && amount > 0) 'amount': amount,
+          },
         );
+        await fetchOrders();
       }
       return true;
     } catch (e) {
@@ -444,6 +454,7 @@ class OrderService extends ChangeNotifier {
         return true;
       }
       order.status = previousStatus;
+      order.amount = previousAmount;
       _errorMessage = e is ApiException ? e.message : 'Failed to accept order.';
       notifyListeners();
       return false;

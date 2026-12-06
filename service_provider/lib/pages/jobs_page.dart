@@ -101,10 +101,11 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
     final direct = source.where((o) => o.isDirectBooking).toList();
     int priority(OrderStatus s) => switch (s) {
       OrderStatus.pending => 0,
-      OrderStatus.inProgress => 1,
-      OrderStatus.accepted => 2,
-      OrderStatus.completed => 3,
-      OrderStatus.declined => 4,
+      OrderStatus.awaitingCustomer => 1,
+      OrderStatus.inProgress => 2,
+      OrderStatus.accepted => 3,
+      OrderStatus.completed => 4,
+      OrderStatus.declined => 5,
     };
     direct.sort((a, b) {
       final p = priority(a.status).compareTo(priority(b.status));
@@ -1176,10 +1177,92 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
     );
   }
 
+  Future<double?> _promptBookingAmount(CustomerOrder order) async {
+    final controller = TextEditingController();
+    String? errorText;
+    final result = await showDialog<double>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+          ),
+          title: const Text(
+            'Enter Service Amount',
+            style: TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.w800,
+              color: AppColors.darkForest,
+            ),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Enter your fee for ${order.clientName} (${order.time}). Customer will approve or reject this amount.',
+                style: const TextStyle(
+                  fontSize: 12.5,
+                  color: AppColors.mutedText,
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: controller,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                autofocus: true,
+                decoration: InputDecoration(
+                  labelText: 'Amount (LKR)',
+                  prefixText: 'LKR ',
+                  errorText: errorText,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primaryGreen,
+                foregroundColor: Colors.white,
+              ),
+              onPressed: () {
+                final val = double.tryParse(controller.text.trim());
+                if (val == null || val <= 0) {
+                  setDialogState(
+                    () => errorText = 'Please enter a valid amount > 0',
+                  );
+                  return;
+                }
+                Navigator.pop(ctx, val);
+              },
+              child: const Text('Send & Approve'),
+            ),
+          ],
+        ),
+      ),
+    );
+    controller.dispose();
+    return result;
+  }
+
   Future<void> _handleAcceptDirectBooking(CustomerOrder order) async {
     if (_busyBookingId != null) return;
+    final enteredAmount = await _promptBookingAmount(order);
+    if (enteredAmount == null || !mounted) return;
     setState(() => _busyBookingId = order.id);
-    final success = await _orderService.acceptOrder(order);
+    final success = await _orderService.acceptOrder(
+      order,
+      amount: enteredAmount,
+    );
     if (!mounted) return;
     setState(() => _busyBookingId = null);
     if (success) {
@@ -1187,7 +1270,7 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'Accepted ${order.isQuickBooking ? "Quick" : "Personal"} booking for ${order.clientName}.',
+            'Sent LKR ${enteredAmount.toStringAsFixed(2)} to ${order.clientName} for approval.',
           ),
           backgroundColor: AppColors.primaryGreen,
           behavior: SnackBarBehavior.floating,
@@ -1527,6 +1610,11 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
             const Color(0xFFB85D00),
             'Pending Request',
           ),
+          OrderStatus.awaitingCustomer => (
+            const Color(0xFFEBF3FF),
+            const Color(0xFF1E56A0),
+            'Awaiting Customer',
+          ),
           OrderStatus.accepted => (
             const Color(0xFFE0F6EA),
             const Color(0xFF138252),
@@ -1719,28 +1807,32 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
                     ],
                   ),
                 ),
-                const SizedBox(width: 8),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      order.amount,
-                      style: const TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.primaryGreen,
+                if (order.amount.trim().isNotEmpty) ...[
+                  const SizedBox(width: 8),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        order.amount,
+                        style: const TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.primaryGreen,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 2),
-                    const Text(
-                      'Est. Fee',
-                      style: TextStyle(
-                        fontSize: 10,
-                        color: AppColors.mutedText,
+                      const SizedBox(height: 2),
+                      Text(
+                        order.status == OrderStatus.awaitingCustomer
+                            ? 'Quoted Fee'
+                            : 'Agreed Fee',
+                        style: const TextStyle(
+                          fontSize: 10,
+                          color: AppColors.mutedText,
+                        ),
                       ),
-                    ),
-                  ],
-                ),
+                    ],
+                  ),
+                ],
               ],
             ),
             const SizedBox(height: 12),
@@ -1770,18 +1862,11 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
                   const SizedBox(height: 7),
                   _jobInfo(
                     Icons.phone_outlined,
-                    order.clientPhone,
+                    order.clientPhone.trim().isNotEmpty
+                        ? order.clientPhone.trim()
+                        : 'No phone number',
                     AppColors.mutedText,
                   ),
-                  if (order.caregiverName != null &&
-                      order.caregiverName!.trim().isNotEmpty) ...[
-                    const SizedBox(height: 7),
-                    _jobInfo(
-                      Icons.badge_outlined,
-                      'Provider: ${order.caregiverName!.trim()}',
-                      AppColors.darkForest,
-                    ),
-                  ],
                   const SizedBox(height: 7),
                   _jobInfo(
                     Icons.notes_rounded,
@@ -1854,6 +1939,39 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
                     ),
                   ),
                 ],
+              )
+            else if (order.status == OrderStatus.awaitingCustomer)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 11,
+                ),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFEBF3FF),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0xFFC8DDFB)),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.hourglass_top_rounded,
+                      size: 17,
+                      color: Color(0xFF1E56A0),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Quoted ${order.amount} • Waiting for customer approval',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF1E56A0),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               )
             else if (order.status == OrderStatus.accepted ||
                 order.status == OrderStatus.inProgress)

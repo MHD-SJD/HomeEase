@@ -14,7 +14,8 @@ class Booking {
   DateTime bookingDate;      // Actual date for calendar highlighting
   String? selectedTime;      // User-selected time slot
   final String location;
-  String status; // 'Requested', 'Confirmed', 'In Progress', 'Completed', 'Cancelled'
+  String status; // 'Requested', 'Provider Quoted', 'Confirmed', 'In Progress', 'Completed', 'Cancelled'
+  double? amount;
   final IconData icon;
   final List<Color> avatarGradient;
   double? customerRating;
@@ -32,6 +33,7 @@ class Booking {
     this.selectedTime,
     required this.location,
     required this.status,
+    this.amount,
     required this.icon,
     required this.avatarGradient,
     this.customerRating,
@@ -93,6 +95,7 @@ class BookingService extends ChangeNotifier {
                 selectedTime: item['scheduled_start_time']?.toString(),
                 location: item['address_line']?.toString() ?? 'Colombo, Sri Lanka',
                 status: _normalizeStatus(statusRaw),
+                amount: (item['amount'] as num?)?.toDouble(),
                 icon: _categoryIcon(category),
                 avatarGradient: _avatarGradient(caregiver),
                 customerRating: (item['customer_rating'] as num?)?.toDouble(),
@@ -306,6 +309,11 @@ class BookingService extends ChangeNotifier {
 
   String _normalizeStatus(String raw) {
     switch (raw.toLowerCase()) {
+      case 'provider quoted':
+      case 'provider_quoted':
+      case 'awaiting_customer':
+      case 'awaitingcustomer':
+        return 'Provider Quoted';
       case 'confirmed':
         return 'Confirmed';
       case 'in_progress':

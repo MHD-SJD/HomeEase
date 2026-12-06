@@ -208,14 +208,16 @@ class _RequestsPageState extends State<RequestsPage> {
     switch (status) {
       case OrderStatus.pending:
         return 0;
-      case OrderStatus.accepted:
+      case OrderStatus.awaitingCustomer:
         return 1;
-      case OrderStatus.inProgress:
+      case OrderStatus.accepted:
         return 2;
-      case OrderStatus.completed:
+      case OrderStatus.inProgress:
         return 3;
-      case OrderStatus.declined:
+      case OrderStatus.completed:
         return 4;
+      case OrderStatus.declined:
+        return 5;
     }
   }
 
@@ -723,6 +725,11 @@ class _RequestsPageState extends State<RequestsPage> {
         bg = const Color(0xFFFEF3C7);
         text = const Color(0xFFB45309);
         label = 'Pending Request';
+        break;
+      case OrderStatus.awaitingCustomer:
+        bg = const Color(0xFFEBF3FF);
+        text = const Color(0xFF1E56A0);
+        label = 'Awaiting Customer';
         break;
       case OrderStatus.accepted:
         bg = AppColors.lightMint;
