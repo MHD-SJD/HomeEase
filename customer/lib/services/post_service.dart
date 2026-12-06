@@ -137,8 +137,19 @@ class PostService extends ChangeNotifier {
   final List<CarePost> _posts = [];
   bool _isLoading = false;
 
-  List<CarePost> get posts => List.unmodifiable(_posts);
-  bool get hasPosts => _posts.isNotEmpty;
+  List<CarePost> get posts {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    return List.unmodifiable(
+      _posts.where((p) {
+        final postDay = DateTime(p.date.year, p.date.month, p.date.day);
+        final isAccepted = p.status.toLowerCase() == 'accepted';
+        if (!isAccepted && postDay.isBefore(today)) return false;
+        return true;
+      }),
+    );
+  }
+  bool get hasPosts => posts.isNotEmpty;
   bool get isLoading => _isLoading;
 
   /// Fetch user service requests from Backend API
