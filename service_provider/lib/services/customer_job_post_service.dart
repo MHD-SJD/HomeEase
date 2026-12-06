@@ -271,18 +271,25 @@ class CustomerJobPostService extends ChangeNotifier {
                   'postId': row['id'],
                   'submittedAt': quoteRow['created_at'],
                 });
-          // Closed posts without this provider's quote are not opportunities.
+          // Closed posts (other than 'accepted' which stays visible for 7 days)
+          // without this provider's quote are not opportunities.
+          final rowStatus = (row['status'] ?? 'open').toString().toLowerCase();
           if (quote == null &&
-              !['open', 'pending', 'quoted'].contains(row['status'])) {
+              !['open', 'pending', 'quoted', 'accepted'].contains(rowStatus)) {
             return null;
           }
-          return CustomerJobPost.fromJson({
+          final post = CustomerJobPost.fromJson({
             ...row,
+            'postStatus': rowStatus,
+            'selectedProviderName': row['selectedProviderName'],
+            'selectedAt': row['selectedAt'],
             'preferredDate': row['date'],
             'preferredTime': row['time'],
             'isQuoteSent': quote != null,
             'quotation': quote?.toJson(),
           });
+          if (post.isExpiredByDate) return null;
+          return post;
         });
         posts.addAll((await Future.wait(batch)).whereType<CustomerJobPost>());
       }

@@ -14,6 +14,17 @@ from app.schemas.request import (
 router = APIRouter(prefix="/requests", tags=["Service Requests & Quotations"])
 
 
+async def cleanup_old_selected_requests(conn):
+    """Delete accepted service_requests 7 days after customer selected a provider."""
+    await conn.execute(
+        """
+        DELETE FROM service_requests
+        WHERE LOWER(status) = 'accepted'
+          AND COALESCE(selected_at, updated_at, created_at) <= CURRENT_TIMESTAMP - INTERVAL '7 days'
+        """
+    )
+
+
 @router.post("", response_model=ServiceRequestResponse, status_code=status.HTTP_201_CREATED)
 async def create_service_request(
     payload: ServiceRequestCreate,
@@ -118,12 +129,18 @@ async def get_my_service_requests(
     """List service requests created by the currently logged-in customer."""
     pool = await get_db_pool()
     async with pool.acquire() as conn:
+        await cleanup_old_selected_requests(conn)
         query = """
             SELECT id, customer_id, category_id, title, description, who_need,
                    preferred_date, preferred_start_time, address_line, city,
-                   status, created_at
+                   status, selected_provider_name, selected_at, created_at
             FROM service_requests
             WHERE customer_id = $1
+              AND (
+                LOWER(status) = 'accepted'
+                OR preferred_date IS NULL
+                OR preferred_date >= (NOW() AT TIME ZONE 'Asia/Colombo')::date
+              )
         """
         params = [current_user["id"]]
         if status_filter:
@@ -156,7 +173,11 @@ async def list_open_service_requests(
     """
     pool = await get_db_pool()
     async with pool.acquire() as conn:
-        conditions = ["status = 'open'"]
+        await cleanup_old_selected_requests(conn)
+        conditions = [
+            "status = 'open'",
+            "(preferred_date IS NULL OR preferred_date >= (NOW() AT TIME ZONE 'Asia/Colombo')::date)",
+        ]
         params = []
 
         if category_id:
@@ -323,15 +344,24 @@ async def submit_quotation(
     """
     pool = await get_db_pool()
     async with pool.acquire() as conn:
-        # Verify request exists and is open
+        # Verify request exists, is open, and preferred_date has not passed
         req = await conn.fetchrow(
-            "SELECT id, customer_id, title, status FROM service_requests WHERE id = $1",
+            """
+            SELECT id, customer_id, title, status, preferred_date,
+                   (preferred_date IS NOT NULL AND preferred_date < (NOW() AT TIME ZONE 'Asia/Colombo')::date) AS is_expired
+            FROM service_requests WHERE id = $1
+            """,
             request_id,
         )
         if not req:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="Service request not found.",
+            )
+        if req["is_expired"]:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="This post has expired because the requested service date has passed.",
             )
         if req["status"].lower() != "open":
             raise HTTPException(
@@ -462,14 +492,22 @@ async def accept_quotation(
                 quotation_id,
             )
 
-            # Mark request as accepted
+            # Mark request as accepted and record selection timestamp & provider
+            provider_name = quote["provider_name"] or "Care Provider"
             await conn.execute(
-                "UPDATE service_requests SET status = 'accepted' WHERE id = $1",
+                """
+                UPDATE service_requests
+                SET status = 'accepted',
+                    selected_at = CURRENT_TIMESTAMP,
+                    selected_provider_name = $2,
+                    updated_at = CURRENT_TIMESTAMP
+                WHERE id = $1
+                """,
                 request_id,
+                provider_name,
             )
 
             # Create confirmed booking in bookings table
-            provider_name = quote["provider_name"] or "Care Provider"
             service_title = req["title"] or "Home Care Service"
             category_name = req["who_need"] or "General Care"
             scheduled_date = req["preferred_date"]

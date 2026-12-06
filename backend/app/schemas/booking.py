@@ -45,6 +45,7 @@ class BookingResponse(BaseModel):
     address_line: Optional[str] = "Colombo, Sri Lanka"
     city: Optional[str] = "Colombo"
     notes: Optional[str] = None
+    amount: Optional[float] = None
     customer_rating: Optional[float] = None
     customer_feedback: Optional[str] = None
     review_skipped: bool = False

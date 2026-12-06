@@ -101,10 +101,11 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
     final direct = source.where((o) => o.isDirectBooking).toList();
     int priority(OrderStatus s) => switch (s) {
       OrderStatus.pending => 0,
-      OrderStatus.inProgress => 1,
-      OrderStatus.accepted => 2,
-      OrderStatus.completed => 3,
-      OrderStatus.declined => 4,
+      OrderStatus.awaitingCustomer => 1,
+      OrderStatus.inProgress => 2,
+      OrderStatus.accepted => 3,
+      OrderStatus.completed => 4,
+      OrderStatus.declined => 5,
     };
     direct.sort((a, b) {
       final p = priority(a.status).compareTo(priority(b.status));
@@ -608,6 +609,10 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
               ),
               const SizedBox(height: 14),
               _buildSectionTabs(),
+              if (_selectedSection != 'Direct') ...[
+                const SizedBox(height: 10),
+                _buildPostSubTabs(),
+              ],
               const SizedBox(height: 10),
               if (_postService.isDemo)
                 const Padding(
@@ -852,6 +857,173 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
   }
 
   Widget _buildSectionTabs() {
+    final isPostSection = _selectedSection != 'Direct';
+    final isPersonalSection = _selectedSection == 'Direct';
+    final pendingQuotes = _postService.posts
+        .where(
+          (p) =>
+              p.isQuoteSent &&
+              p.quotation?.isApproved != true &&
+              p.quotation?.isRejected != true,
+        )
+        .length;
+    final totalPostBadge =
+        _postService.availablePostsCount +
+        pendingQuotes +
+        _postService.approvedJobs.length;
+
+    return Row(
+      children: [
+        Expanded(
+          child: _buildTopSectionCard(
+            cardKey: const ValueKey('jobs-section-Available'),
+            title: 'Post',
+            subtitle: 'Customer job posts',
+            count: totalPostBadge,
+            icon: Icons.storefront_outlined,
+            selected: isPostSection,
+            hasAlertDot: false,
+            onTap: () {
+              if (_selectedSection == 'Direct') {
+                _changeSection('Available');
+              }
+            },
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: _buildTopSectionCard(
+            cardKey: const ValueKey('jobs-section-Direct'),
+            title: 'Personal Booking',
+            subtitle: 'Direct & quick requests',
+            count: _allDirectBookings.length,
+            icon: Icons.flash_on_rounded,
+            selected: isPersonalSection,
+            hasAlertDot: _pendingDirectBookingsCount > 0,
+            onTap: () => _changeSection('Direct'),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildTopSectionCard({
+    required Key cardKey,
+    required String title,
+    required String subtitle,
+    required int count,
+    required IconData icon,
+    required bool selected,
+    required bool hasAlertDot,
+    required VoidCallback onTap,
+  }) {
+    final fg = selected ? Colors.white : AppColors.darkForest;
+    final subFg = selected
+        ? Colors.white.withValues(alpha: 0.85)
+        : AppColors.mutedText;
+    return Material(
+      color: selected ? AppColors.primaryGreen : Colors.white,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        key: cardKey,
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: selected
+                  ? AppColors.primaryGreen
+                  : const Color(0xFFE1EBE5),
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(7),
+                        decoration: BoxDecoration(
+                          color: selected
+                              ? Colors.white.withValues(alpha: 0.18)
+                              : const Color(0xFFEAF5EF),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Icon(
+                          icon,
+                          size: 18,
+                          color: selected ? Colors.white : AppColors.primaryGreen,
+                        ),
+                      ),
+                      if (hasAlertDot && !selected)
+                        Positioned(
+                          right: -2,
+                          top: -2,
+                          child: Container(
+                            width: 8,
+                            height: 8,
+                            decoration: const BoxDecoration(
+                              color: Color(0xFFE07A00),
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                  const Spacer(),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: selected
+                          ? Colors.white.withValues(alpha: 0.2)
+                          : const Color(0xFFF2F7F4),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      '$count',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w800,
+                        color: fg,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
+                  color: fg,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                subtitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 11, color: subFg),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPostSubTabs() {
     final pending = _postService.posts
         .where(
           (p) =>
@@ -860,111 +1032,47 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
               p.quotation?.isRejected != true,
         )
         .length;
-    final sections = [
-      (
-        'Direct',
-        'Bookings',
-        Icons.flash_on_rounded,
-        _allDirectBookings.length,
-        _pendingDirectBookingsCount > 0,
-      ),
-      (
-        'Available',
-        'Posts',
-        Icons.storefront_outlined,
-        _postService.availablePostsCount,
-        false,
-      ),
-      ('Pending', 'Quotes', Icons.hourglass_top_rounded, pending, false),
-      (
-        'Approved',
-        'Approved',
-        Icons.verified_outlined,
-        _postService.approvedJobs.length,
-        false,
-      ),
+    final notSelected = _postService.posts
+        .where((p) => p.quotation?.isRejected == true)
+        .length;
+    final items = [
+      ('Available', 'Open Posts', _postService.availablePostsCount),
+      ('Pending', 'Quotes Sent', pending),
+      ('Approved', 'Approved', _postService.approvedJobs.length),
+      ('Not selected', 'Declined', notSelected),
     ];
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE1EBE5)),
-      ),
+
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
       child: Row(
-        children: sections.map((section) {
-          final selected =
-              _selectedSection == section.$1 ||
-              (section.$1 == 'Pending' && _selectedSection == 'Not selected');
-          final color = selected ? Colors.white : AppColors.darkForest;
-          return Expanded(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 2),
-              child: Material(
-                color: selected ? AppColors.primaryGreen : Colors.transparent,
-                borderRadius: BorderRadius.circular(12),
-                child: InkWell(
-                  key: ValueKey('jobs-section-${section.$1}'),
-                  borderRadius: BorderRadius.circular(12),
-                  onTap: () => _changeSection(section.$1),
-                  child: Semantics(
-                    selected: selected,
-                    button: true,
-                    label: '${section.$2}, ${section.$4} jobs',
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: 11,
-                        horizontal: 2,
-                      ),
-                      child: Column(
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Stack(
-                                clipBehavior: Clip.none,
-                                children: [
-                                  Icon(section.$3, size: 17, color: color),
-                                  if (section.$5 && !selected)
-                                    Positioned(
-                                      right: -3,
-                                      top: -3,
-                                      child: Container(
-                                        width: 7,
-                                        height: 7,
-                                        decoration: const BoxDecoration(
-                                          color: Color(0xFFE07A00),
-                                          shape: BoxShape.circle,
-                                        ),
-                                      ),
-                                    ),
-                                ],
-                              ),
-                              const SizedBox(width: 5),
-                              Text(
-                                '${section.$4}',
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  color: color,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 5),
-                          Text(
-                            section.$2,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 10.5,
-                              color: color,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+        children: items.map((item) {
+          final selected = _selectedSection == item.$1;
+          return Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: InkWell(
+              key: ValueKey('jobs-sub-${item.$1}'),
+              borderRadius: BorderRadius.circular(20),
+              onTap: () => _changeSection(item.$1),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 7,
+                ),
+                decoration: BoxDecoration(
+                  color: selected ? AppColors.darkForest : Colors.white,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: selected
+                        ? AppColors.darkForest
+                        : const Color(0xFFE1EBE5),
+                  ),
+                ),
+                child: Text(
+                  '${item.$2} (${item.$3})',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    color: selected ? Colors.white : AppColors.darkForest,
                   ),
                 ),
               ),
@@ -1069,10 +1177,92 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
     );
   }
 
+  Future<double?> _promptBookingAmount(CustomerOrder order) async {
+    final controller = TextEditingController();
+    String? errorText;
+    final result = await showDialog<double>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+          ),
+          title: const Text(
+            'Enter Service Amount',
+            style: TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.w800,
+              color: AppColors.darkForest,
+            ),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Enter your fee for ${order.clientName} (${order.time}). Customer will approve or reject this amount.',
+                style: const TextStyle(
+                  fontSize: 12.5,
+                  color: AppColors.mutedText,
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: controller,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                autofocus: true,
+                decoration: InputDecoration(
+                  labelText: 'Amount (LKR)',
+                  prefixText: 'LKR ',
+                  errorText: errorText,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primaryGreen,
+                foregroundColor: Colors.white,
+              ),
+              onPressed: () {
+                final val = double.tryParse(controller.text.trim());
+                if (val == null || val <= 0) {
+                  setDialogState(
+                    () => errorText = 'Please enter a valid amount > 0',
+                  );
+                  return;
+                }
+                Navigator.pop(ctx, val);
+              },
+              child: const Text('Send & Approve'),
+            ),
+          ],
+        ),
+      ),
+    );
+    controller.dispose();
+    return result;
+  }
+
   Future<void> _handleAcceptDirectBooking(CustomerOrder order) async {
     if (_busyBookingId != null) return;
+    final enteredAmount = await _promptBookingAmount(order);
+    if (enteredAmount == null || !mounted) return;
     setState(() => _busyBookingId = order.id);
-    final success = await _orderService.acceptOrder(order);
+    final success = await _orderService.acceptOrder(
+      order,
+      amount: enteredAmount,
+    );
     if (!mounted) return;
     setState(() => _busyBookingId = null);
     if (success) {
@@ -1080,7 +1270,7 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'Accepted ${order.isQuickBooking ? "Quick" : "Personal"} booking for ${order.clientName}.',
+            'Sent LKR ${enteredAmount.toStringAsFixed(2)} to ${order.clientName} for approval.',
           ),
           backgroundColor: AppColors.primaryGreen,
           behavior: SnackBarBehavior.floating,
@@ -1420,6 +1610,11 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
             const Color(0xFFB85D00),
             'Pending Request',
           ),
+          OrderStatus.awaitingCustomer => (
+            const Color(0xFFEBF3FF),
+            const Color(0xFF1E56A0),
+            'Awaiting Customer',
+          ),
           OrderStatus.accepted => (
             const Color(0xFFE0F6EA),
             const Color(0xFF138252),
@@ -1497,18 +1692,40 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
                       ),
                       const SizedBox(width: 4),
                       Text(
-                        isQuick ? 'Quick Booking' : 'Personal Booking',
+                        isQuick ? 'IMMEDIATE' : 'Personal Booking',
                         style: TextStyle(
                           fontSize: 10.5,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: isQuick ? 0.5 : 0,
                           color: isQuick
-                              ? const Color(0xFFB45A00)
+                              ? const Color(0xFFD14900)
                               : AppColors.primaryGreen,
                         ),
                       ),
                     ],
                   ),
                 ),
+                if (isQuick) ...[
+                  const SizedBox(width: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF3F6F4),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: const Text(
+                      'Quick Book',
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.darkForest,
+                      ),
+                    ),
+                  ),
+                ],
                 if (order.orderNumber != null &&
                     order.orderNumber!.isNotEmpty) ...[
                   const SizedBox(width: 6),
@@ -1572,7 +1789,7 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        order.jobTitle ?? order.serviceType,
+                        '${order.clientName} booked you',
                         style: const TextStyle(
                           fontSize: 15.5,
                           fontWeight: FontWeight.w700,
@@ -1581,7 +1798,7 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
                       ),
                       const SizedBox(height: 3),
                       Text(
-                        '${order.clientName} • ${order.serviceType}',
+                        order.serviceType,
                         style: const TextStyle(
                           fontSize: 12,
                           color: AppColors.mutedText,
@@ -1590,28 +1807,32 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
                     ],
                   ),
                 ),
-                const SizedBox(width: 8),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      order.amount,
-                      style: const TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.primaryGreen,
+                if (order.amount.trim().isNotEmpty) ...[
+                  const SizedBox(width: 8),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        order.amount,
+                        style: const TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.primaryGreen,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 2),
-                    const Text(
-                      'Est. Fee',
-                      style: TextStyle(
-                        fontSize: 10,
-                        color: AppColors.mutedText,
+                      const SizedBox(height: 2),
+                      Text(
+                        order.status == OrderStatus.awaitingCustomer
+                            ? 'Quoted Fee'
+                            : 'Agreed Fee',
+                        style: const TextStyle(
+                          fontSize: 10,
+                          color: AppColors.mutedText,
+                        ),
                       ),
-                    ),
-                  ],
-                ),
+                    ],
+                  ),
+                ],
               ],
             ),
             const SizedBox(height: 12),
@@ -1641,26 +1862,21 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
                   const SizedBox(height: 7),
                   _jobInfo(
                     Icons.phone_outlined,
-                    order.clientPhone,
+                    order.clientPhone.trim().isNotEmpty
+                        ? order.clientPhone.trim()
+                        : 'No phone number',
                     AppColors.mutedText,
                   ),
-                  if (order.caregiverName != null &&
-                      order.caregiverName!.trim().isNotEmpty) ...[
-                    const SizedBox(height: 7),
-                    _jobInfo(
-                      Icons.badge_outlined,
-                      'Provider: ${order.caregiverName!.trim()}',
-                      AppColors.darkForest,
-                    ),
-                  ],
-                  if (order.description.trim().isNotEmpty) ...[
-                    const SizedBox(height: 7),
-                    _jobInfo(
-                      Icons.notes_rounded,
-                      order.description.trim(),
-                      AppColors.mutedText,
-                    ),
-                  ],
+                  const SizedBox(height: 7),
+                  _jobInfo(
+                    Icons.notes_rounded,
+                    order.description.trim().isNotEmpty
+                        ? order.description.trim()
+                        : 'No customer description provided',
+                    order.description.trim().isNotEmpty
+                        ? AppColors.darkForest
+                        : AppColors.mutedText,
+                  ),
                 ],
               ),
             ),
@@ -1685,7 +1901,7 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
                           : () => _confirmDeclineDirectBooking(order),
                       icon: const Icon(Icons.close_rounded, size: 17),
                       label: const Text(
-                        'Decline',
+                        'Reject',
                         style: TextStyle(fontWeight: FontWeight.w700),
                       ),
                     ),
@@ -1717,12 +1933,45 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
                             )
                           : const Icon(Icons.check_rounded, size: 18),
                       label: Text(
-                        isBusy ? 'Processing...' : 'Accept Booking',
+                        isBusy ? 'Processing...' : 'Approve',
                         style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
                     ),
                   ),
                 ],
+              )
+            else if (order.status == OrderStatus.awaitingCustomer)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 11,
+                ),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFEBF3FF),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0xFFC8DDFB)),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.hourglass_top_rounded,
+                      size: 17,
+                      color: Color(0xFF1E56A0),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Quoted ${order.amount} • Waiting for customer approval',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF1E56A0),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               )
             else if (order.status == OrderStatus.accepted ||
                 order.status == OrderStatus.inProgress)
@@ -1996,13 +2245,19 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
                     vertical: 6,
                   ),
                   decoration: BoxDecoration(
-                    color: post.isQuoteSent
+                    color: post.isCustomerSelectedProvider
+                        ? const Color(0xFFEBF3FF)
+                        : post.isQuoteSent
                         ? const Color(0xFFE0F6EA)
                         : const Color(0xFFFFF3DE),
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
-                    post.quotation?.isRejected == true
+                    post.quotation?.isApproved == true
+                        ? 'You were selected'
+                        : post.isCustomerSelectedProvider
+                        ? 'Provider Selected'
+                        : post.quotation?.isRejected == true
                         ? 'Not selected'
                         : post.isQuoteSent
                         ? 'Pending approval'
@@ -2010,7 +2265,9 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
                     style: TextStyle(
                       fontSize: 9,
                       fontWeight: FontWeight.w700,
-                      color: post.isQuoteSent
+                      color: post.isCustomerSelectedProvider
+                          ? const Color(0xFF1E56A0)
+                          : post.isQuoteSent
                           ? const Color(0xFF138252)
                           : const Color(0xFFAF6B13),
                     ),
@@ -2174,6 +2431,45 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
           ),
 
           // 5. Actions Footer
+          if (post.isCustomerSelectedProvider)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 10, 14, 4),
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFEBF3FF),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0xFFC8DDFB)),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.verified_user_outlined,
+                      size: 18,
+                      color: Color(0xFF1E56A0),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        post.selectedProviderName != null &&
+                                post.selectedProviderName!.trim().isNotEmpty
+                            ? 'Customer selected ${post.selectedProviderName!.trim()} for this post.'
+                            : 'Customer has already selected a service provider.',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF1E56A0),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             child: post.isQuoteSent
@@ -2194,7 +2490,9 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
                           ),
                           subtitle: Text(
                             post.quotation?.isRejected == true
-                                ? 'Not selected by customer'
+                                ? (post.isCustomerSelectedProvider
+                                      ? 'Customer selected another provider'
+                                      : 'Not selected by customer')
                                 : 'Awaiting customer approval',
                           ),
                           trailing: const Icon(Icons.chevron_right),
@@ -2232,6 +2530,29 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
                           ],
                         ),
                     ],
+                  )
+                : post.isCustomerSelectedProvider
+                ? SizedBox(
+                    width: double.infinity,
+                    height: 46,
+                    child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: const Color(0xFF1E56A0),
+                        side: const BorderSide(color: Color(0xFFC8DDFB)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                      onPressed: null,
+                      icon: const Icon(Icons.lock_outline_rounded, size: 17),
+                      label: const Text(
+                        'Quotations Closed • Provider Selected',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
                   )
                 : SizedBox(
                     width: double.infinity,

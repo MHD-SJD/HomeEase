@@ -653,6 +653,11 @@ class _OrderListDetailPageState extends State<OrderListDetailPage> {
         text = const Color(0xFFB45309);
         label = 'Pending';
         break;
+      case OrderStatus.awaitingCustomer:
+        bg = const Color(0xFFEBF3FF);
+        text = const Color(0xFF1E56A0);
+        label = 'Awaiting Customer';
+        break;
       case OrderStatus.accepted:
         bg = AppColors.lightMint;
         text = AppColors.primaryGreen;

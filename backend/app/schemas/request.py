@@ -38,6 +38,8 @@ class ServiceRequestResponse(BaseModel):
     city: Optional[str] = "Colombo"
     status: str = "open"
     is_custom_category: Optional[bool] = False
+    selected_provider_name: Optional[str] = None
+    selected_at: Optional[datetime] = None
     created_at: Optional[datetime] = None
 
 

@@ -1,10 +1,12 @@
-enum OrderStatus { pending, accepted, inProgress, completed, declined }
+enum OrderStatus { pending, awaitingCustomer, accepted, inProgress, completed, declined }
 
 extension OrderStatusExtension on OrderStatus {
   String get label {
     switch (this) {
       case OrderStatus.pending:
         return 'Pending Request';
+      case OrderStatus.awaitingCustomer:
+        return 'Awaiting Customer';
       case OrderStatus.accepted:
         return 'Accepted';
       case OrderStatus.inProgress:
@@ -20,6 +22,11 @@ extension OrderStatusExtension on OrderStatus {
 
   static OrderStatus fromApiValue(String? value) {
     switch (value?.toLowerCase()) {
+      case 'awaitingcustomer':
+      case 'awaiting_customer':
+      case 'provider quoted':
+      case 'provider_quoted':
+        return OrderStatus.awaitingCustomer;
       case 'accepted':
       case 'confirmed':
         return OrderStatus.accepted;
@@ -307,13 +314,20 @@ class CustomerOrder {
 
   /// Create [CustomerOrder] from backend JSON payload
   factory CustomerOrder.fromJson(Map<String, dynamic> json) {
-    final rawAmount = json['amount'] ?? json['fee'] ?? 0;
-    final formattedAmount = rawAmount is num
+    final rawAmount = json['amount'] ?? json['fee'];
+    final rawAmountStr = (rawAmount ?? '').toString().trim();
+    final isZeroOrEmpty = rawAmountStr.isEmpty ||
+        rawAmountStr == '0' ||
+        rawAmountStr == '0.0' ||
+        rawAmountStr == '0.00' ||
+        rawAmountStr == 'LKR 0.00';
+    final formattedAmount = isZeroOrEmpty
+        ? ''
+        : rawAmount is num
         ? 'LKR ${rawAmount.toStringAsFixed(2)}'
-        : (rawAmount.toString().startsWith('LKR') ||
-              rawAmount.toString().startsWith(r'$'))
-        ? rawAmount.toString()
-        : 'LKR $rawAmount';
+        : (rawAmountStr.startsWith('LKR') || rawAmountStr.startsWith(r'$'))
+        ? rawAmountStr
+        : 'LKR $rawAmountStr';
 
     final clientName =
         (json['clientName'] ??
@@ -325,7 +339,7 @@ class CustomerOrder {
         (json['clientPhone'] ??
                 json['customerPhone'] ??
                 json['client_phone'] ??
-                '+94 77 123 4567')
+                '')
             .toString();
     final clientAddress =
         (json['clientAddress'] ??

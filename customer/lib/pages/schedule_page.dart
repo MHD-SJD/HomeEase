@@ -623,6 +623,11 @@ class _LiveBookingCard extends StatelessWidget {
     IconData statusIcon;
 
     switch (booking.status) {
+      case 'Provider Quoted':
+        statusBg = const Color(0xFFEBF3FF);
+        statusFg = const Color(0xFF1E56A0);
+        statusIcon = Icons.request_quote_rounded;
+        break;
       case 'Confirmed':
         statusBg = const Color(0xFFE9F5EC);
         statusFg = _kGreenActive;
@@ -748,6 +753,52 @@ class _LiveBookingCard extends StatelessWidget {
                     Text(booking.location, style: TextStyle(color: _kSubtext, fontSize: 11)),
                   ],
                 ),
+                if (booking.amount != null && booking.amount! > 0) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    booking.status == 'Provider Quoted'
+                        ? 'Quoted Fee: LKR ${booking.amount!.toStringAsFixed(2)}'
+                        : 'Fee: LKR ${booking.amount!.toStringAsFixed(2)}',
+                    style: const TextStyle(
+                      color: Color(0xFF1E56A0),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ],
+                if (booking.status == 'Provider Quoted') ...[
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      OutlinedButton(
+                        onPressed: () => BookingService.instance.cancelBooking(booking.id),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Colors.redAccent,
+                          side: const BorderSide(color: Colors.redAccent),
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                          minimumSize: Size.zero,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        child: const Text('Reject', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+                      ),
+                      const SizedBox(width: 8),
+                      ElevatedButton(
+                        onPressed: () async {
+                          await BookingService.instance.confirmBooking(booking.id);
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: _kGreenActive,
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                          minimumSize: Size.zero,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        child: const Text('Approve', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+                      ),
+                    ],
+                  ),
+                ],
               ],
             ),
           ),
