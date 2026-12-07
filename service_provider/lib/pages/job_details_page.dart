@@ -620,7 +620,7 @@ class _JobDetailsPageState extends State<JobDetailsPage> {
                     border: Border.all(color: const Color(0xFFFDE68A)),
                   ),
                   child: const Text(
-                    'Next: Prepare the Final Invoice & Digital Warranty. You can keep the promised amount or add extra charges if extra time or extra spare parts were used.',
+                    'Next: Review the agreed amount and issue the Final Invoice & Digital Warranty.',
                     style: TextStyle(
                       fontSize: 11.5,
                       color: Color(0xFF92400E),

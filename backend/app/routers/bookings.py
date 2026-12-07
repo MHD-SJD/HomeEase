@@ -513,9 +513,8 @@ async def confirm_booking(
     if not booking:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Booking not found or unauthorized")
 
-    # Deduct 10% platform commission from provider wallet on first confirmation
+    # Resolve provider profile for notification (wallet deduction happens upon job completion)
     booking_amount = float(booking.get("amount") or 0.0)
-    fee = round(booking_amount * 0.10, 2)
     prov_id = booking.get("provider_profile_id")
     if not prov_id and booking.get("caregiver_name"):
         prov_match = await fetch_one(
@@ -528,29 +527,6 @@ async def confirm_booking(
         )
         if prov_match:
             prov_id = prov_match["id"]
-
-    if prev_booking.get("status") != "Confirmed" and booking_amount > 0 and prov_id:
-        await execute(
-            """
-            UPDATE provider_profiles
-            SET wallet_balance = wallet_balance - $1,
-                updated_at = CURRENT_TIMESTAMP
-            WHERE id = $2
-            """,
-            fee,
-            prov_id,
-        )
-        await execute(
-            """
-            INSERT INTO wallet_transactions (
-                provider_id, type, amount, description, reference_id, status
-            )
-            VALUES ($1, 'PLATFORM_FEE', $2, 'Platform service fee (10%) deducted upon customer booking approval', $3, 'Completed')
-            """,
-            str(prov_id),
-            fee,
-            str(booking["id"]),
-        )
 
     # Notification to customer
     await execute(
@@ -571,7 +547,6 @@ async def confirm_booking(
             prov_id,
         )
         if prov_user and prov_user.get("user_id"):
-            fee_msg = f" 10% platform fee (LKR {fee:,.2f}) deducted from your wallet." if fee > 0 else ""
             await execute(
                 """
                 INSERT INTO notifications (user_id, title, body, type, reference_id)
@@ -579,7 +554,7 @@ async def confirm_booking(
                 """,
                 prov_user["user_id"],
                 "Customer Approved Your Quote",
-                f"Customer approved your booking on {booking['scheduled_date']} (LKR {booking_amount:,.2f}).{fee_msg}",
+                f"Customer approved your booking on {booking['scheduled_date']} (LKR {booking_amount:,.2f}).",
                 str(booking["id"]),
             )
 
@@ -901,12 +876,19 @@ async def complete_booking(
     """
     Marks a booking as 'Completed', freeing the service provider's availability for that date.
     """
+    prev_row = await fetch_one(
+        "SELECT id, status, quotation_id, provider_profile_id, caregiver_name, amount FROM bookings WHERE id::text = $1",
+        booking_id,
+    )
+    if not prev_row:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Booking not found.")
+
     booking = await fetch_one(
         """
         UPDATE bookings
         SET status = 'Completed', updated_at = CURRENT_TIMESTAMP
         WHERE id::text = $1
-        RETURNING id, customer_id, provider_profile_id, caregiver_name, service_title, category_name,
+        RETURNING id, customer_id, provider_profile_id, quotation_id, caregiver_name, service_title, category_name,
                   scheduled_date, scheduled_time, address_line, city, notes, status, created_at, amount
         """,
         booking_id,
@@ -914,18 +896,55 @@ async def complete_booking(
     if not booking:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Booking not found.")
 
-    if booking["provider_profile_id"] and booking.get("amount"):
-        amount = float(booking["amount"] or 3500.0)
-        await execute(
-            """
-            UPDATE provider_profiles
-            SET pending_payout = pending_payout + $1,
-                lifetime_earnings = lifetime_earnings + $1
-            WHERE id = $2
-            """,
-            amount,
-            booking["provider_profile_id"],
+    amount = float(booking.get("amount") or 0.0)
+    prov_id = booking.get("provider_profile_id")
+    if not prov_id and booking.get("caregiver_name"):
+        pm = await fetch_one(
+            "SELECT id FROM provider_profiles WHERE LOWER(TRIM(first_name || ' ' || last_name)) = LOWER(TRIM($1)) LIMIT 1",
+            booking["caregiver_name"].strip(),
         )
+        if pm:
+            prov_id = pm["id"]
+
+    # For direct Personal / Quick bookings (quotation_id IS NULL), deduct agreed amount + 10% platform charge upon completion
+    if prev_row.get("status") != "Completed" and booking.get("quotation_id") is None and prov_id and amount > 0:
+        already_charged = await fetch_one(
+            "SELECT id FROM wallet_transactions WHERE reference_id = $1 AND type = 'SERVICE_FEE' LIMIT 1",
+            str(booking["id"]),
+        )
+        if not already_charged:
+            platform_fee = round(amount * 0.10, 2)
+            total_deduct = round(amount + platform_fee, 2)
+            await execute(
+                """
+                UPDATE provider_profiles
+                SET wallet_balance = wallet_balance - $1,
+                    updated_at = CURRENT_TIMESTAMP
+                WHERE id = $2
+                """,
+                total_deduct,
+                prov_id,
+            )
+            await execute(
+                """
+                INSERT INTO wallet_transactions (provider_id, type, amount, description, reference_id, status)
+                VALUES ($1, 'SERVICE_FEE', $2, $3, $4, 'Completed')
+                """,
+                str(prov_id),
+                amount,
+                f"Service amount (LKR {amount:,.2f}) deducted upon booking completion",
+                str(booking["id"]),
+            )
+            await execute(
+                """
+                INSERT INTO wallet_transactions (provider_id, type, amount, description, reference_id, status)
+                VALUES ($1, 'PLATFORM_FEE', $2, $3, $4, 'Completed')
+                """,
+                str(prov_id),
+                platform_fee,
+                f"Platform service charge (10% = LKR {platform_fee:,.2f}) deducted upon booking completion",
+                str(booking["id"]),
+            )
 
     if booking.get("customer_id"):
         await execute(

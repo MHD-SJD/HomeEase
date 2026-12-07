@@ -625,12 +625,16 @@ async def complete_job(
     Marks job as completed, moves payment to provider's pending payout balance,
     updates booking status to 'Completed', and releases provider availability back to 'Free'.
     """
+    prev_booking = await fetch_one(
+        "SELECT id, status, quotation_id, provider_profile_id, caregiver_name, amount FROM bookings WHERE id::text = $1 OR request_id::text = $1",
+        order_id,
+    )
     booking = await fetch_one(
         """
         UPDATE bookings
         SET status = 'Completed', updated_at = CURRENT_TIMESTAMP
         WHERE id::text = $1 OR request_id::text = $1
-        RETURNING id, provider_profile_id, customer_id, caregiver_name, service_title, scheduled_date, amount
+        RETURNING id, provider_profile_id, quotation_id, customer_id, caregiver_name, service_title, scheduled_date, amount
         """,
         order_id,
     )
@@ -648,28 +652,62 @@ async def complete_job(
             return {"success": True, "amount": 0, "message": "Service request marked completed."}
         raise HTTPException(status_code=404, detail="Active booking not found for this order.")
 
-    amount = float(booking["amount"] or 3500.0)
+    amount = float(booking.get("amount") or 0.0)
     prov_id = str(booking["provider_profile_id"]) if booking.get("provider_profile_id") else None
-
-    # Credit provider's pending payout & lifetime gross earnings
-    if prov_id:
-        await execute(
-            """
-            UPDATE provider_profiles
-            SET pending_payout = pending_payout + $1,
-                lifetime_earnings = lifetime_earnings + $1
-            WHERE id::text = $2
-            """,
-            amount, prov_id
+    if not prov_id and booking.get("caregiver_name"):
+        pm = await fetch_one(
+            "SELECT id FROM provider_profiles WHERE LOWER(TRIM(first_name || ' ' || last_name)) = LOWER(TRIM($1)) LIMIT 1",
+            booking["caregiver_name"].strip(),
         )
+        if pm:
+            prov_id = str(pm["id"])
 
-        await execute(
-            """
-            INSERT INTO wallet_transactions (provider_id, type, amount, description, reference_id, status)
-            VALUES ($1, 'JOB_PAYMENT', $2, 'Job earnings credited for completed service', $3, 'Completed')
-            """,
-            prov_id, amount, str(booking["id"])
+    platform_fee = round(amount * 0.10, 2)
+    total_deduct = round(amount + platform_fee, 2)
+
+    # For direct Personal / Quick bookings (quotation_id IS NULL), deduct agreed amount + 10% platform fee from wallet upon completion
+    if (
+        prev_booking
+        and prev_booking.get("status") != "Completed"
+        and booking.get("quotation_id") is None
+        and prov_id
+        and amount > 0
+    ):
+        already_charged = await fetch_one(
+            "SELECT id FROM wallet_transactions WHERE reference_id = $1 AND type = 'SERVICE_FEE' LIMIT 1",
+            str(booking["id"]),
         )
+        if not already_charged:
+            await execute(
+                """
+                UPDATE provider_profiles
+                SET wallet_balance = wallet_balance - $1,
+                    updated_at = CURRENT_TIMESTAMP
+                WHERE id::text = $2
+                """,
+                total_deduct,
+                prov_id,
+            )
+            await execute(
+                """
+                INSERT INTO wallet_transactions (provider_id, type, amount, description, reference_id, status)
+                VALUES ($1, 'SERVICE_FEE', $2, $3, $4, 'Completed')
+                """,
+                prov_id,
+                amount,
+                f"Service amount (LKR {amount:,.2f}) deducted upon booking completion",
+                str(booking["id"]),
+            )
+            await execute(
+                """
+                INSERT INTO wallet_transactions (provider_id, type, amount, description, reference_id, status)
+                VALUES ($1, 'PLATFORM_FEE', $2, $3, $4, 'Completed')
+                """,
+                prov_id,
+                platform_fee,
+                f"Platform service charge (10% = LKR {platform_fee:,.2f}) deducted upon booking completion",
+                str(booking["id"]),
+            )
 
     # Notify customer
     if booking.get("customer_id"):
@@ -687,7 +725,13 @@ async def complete_job(
     return {
         "success": True,
         "amount": amount,
-        "message": f"Job marked completed. LKR {amount:,.2f} added to your available earnings for payout.",
+        "platform_fee": platform_fee,
+        "total_deducted": total_deduct if booking.get("quotation_id") is None else 0.0,
+        "message": (
+            f"Job marked completed. LKR {amount:,.2f} + 10% platform fee (LKR {platform_fee:,.2f}) deducted from your wallet."
+            if booking.get("quotation_id") is None and amount > 0
+            else "Job marked completed."
+        ),
     }
 
 

@@ -210,25 +210,36 @@ class _ProfilePageState extends State<ProfilePage>
                 children: [
                   _buildHeader(),
                   Expanded(
-                    child: SingleChildScrollView(
-                      physics: const BouncingScrollPhysics(),
-                      child: Column(
-                        children: [
-                          const SizedBox(height: 20),
-                          AnimatedBuilder(
-                            animation: BookingService.instance,
-                            builder: (context, _) => _buildStatsGrid(),
-                          ),
-                          const SizedBox(height: 24),
-                          _buildAccountSection(),
-                          const SizedBox(height: 20),
-                          _buildPreferencesSection(),
-                          const SizedBox(height: 20),
-                          _buildSupportSection(),
-                          const SizedBox(height: 24),
-                          _buildLogoutButton(),
-                          const SizedBox(height: 120), // Bottom padding for floating nav
-                        ],
+                    child: RefreshIndicator(
+                      color: _kHeaderGreen,
+                      onRefresh: () async {
+                        await Future.wait([
+                          UserService.instance.syncProfileFromDb(),
+                          BookingService.instance.fetchBookings(),
+                        ]);
+                      },
+                      child: SingleChildScrollView(
+                        physics: const AlwaysScrollableScrollPhysics(
+                          parent: BouncingScrollPhysics(),
+                        ),
+                        child: Column(
+                          children: [
+                            const SizedBox(height: 20),
+                            AnimatedBuilder(
+                              animation: BookingService.instance,
+                              builder: (context, _) => _buildStatsGrid(),
+                            ),
+                            const SizedBox(height: 24),
+                            _buildAccountSection(),
+                            const SizedBox(height: 20),
+                            _buildPreferencesSection(),
+                            const SizedBox(height: 20),
+                            _buildSupportSection(),
+                            const SizedBox(height: 24),
+                            _buildLogoutButton(),
+                            const SizedBox(height: 120), // Bottom padding for floating nav
+                          ],
+                        ),
                       ),
                     ),
                   ),
