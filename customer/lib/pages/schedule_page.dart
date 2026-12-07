@@ -17,7 +17,6 @@ Color get _kText        => ThemeService.instance.text;
 Color get _kSubtext     => ThemeService.instance.subtext;
 Color get _kBorder      => ThemeService.instance.border;
 const _kHeaderGreen = Color(0xFF2D6A4F);
-const _kAmber       = Color(0xFFE09000);
 const _kGreenActive = Color(0xFF2E7D45);
 
 // ─────────────────────────────────────────────
@@ -95,6 +94,9 @@ class _SchedulePageState extends State<SchedulePage>
     _fade = CurvedAnimation(parent: _ctrl, curve: Curves.easeOut);
     _slide = Tween<Offset>(begin: const Offset(0, 0.03), end: Offset.zero)
         .animate(CurvedAnimation(parent: _ctrl, curve: Curves.easeOut));
+
+    BookingService.instance.fetchBookings();
+    PostService.instance.fetchPosts();
   }
 
   @override
@@ -190,8 +192,18 @@ class _SchedulePageState extends State<SchedulePage>
                       final postsForDate = posts.where((p) => _isSameDay(p.date, _selectedDate)).toList();
                       final totalCount = staticSessions.length + liveBookings.length + postsForDate.length;
 
-                      return CustomScrollView(
-                        physics: const BouncingScrollPhysics(),
+                      return RefreshIndicator(
+                        color: _kHeaderGreen,
+                        onRefresh: () async {
+                          await Future.wait([
+                            BookingService.instance.fetchBookings(),
+                            PostService.instance.fetchPosts(),
+                          ]);
+                        },
+                        child: CustomScrollView(
+                        physics: const AlwaysScrollableScrollPhysics(
+                          parent: BouncingScrollPhysics(),
+                        ),
                         slivers: [
                           // ── Monthly Calendar ──
                           SliverToBoxAdapter(
@@ -266,6 +278,7 @@ class _SchedulePageState extends State<SchedulePage>
                           if (totalCount > 0)
                             const SliverToBoxAdapter(child: SizedBox(height: 120)),
                         ],
+                      ),
                       );
                     },
                   ),
@@ -432,20 +445,28 @@ class _SchedulePageState extends State<SchedulePage>
               // Get all bookings & care posts for this date
               final dayBookings = BookingService.instance.getBookingsForDate(date);
               final dayPosts = PostService.instance.posts.where((p) => _isSameDay(p.date, date)).toList();
-              final hasRequested = dayBookings.any((b) => b.status == 'Requested');
-              final hasConfirmed = dayBookings.any((b) => b.status == 'Confirmed');
-              final hasCancelled = dayBookings.any((b) => b.status == 'Cancelled');
+              final hasAccepted = dayBookings.any(
+                (b) =>
+                    b.status == 'Confirmed' ||
+                    b.status == 'Provider Quoted' ||
+                    b.status == 'In Progress' ||
+                    b.status == 'Completed',
+              );
+              final hasPending = dayBookings.any((b) => b.status == 'Requested');
+              final hasRejected = dayBookings.any(
+                (b) => b.status == 'Rejected' || b.status == 'Cancelled',
+              );
               final hasPosts = dayPosts.isNotEmpty;
               final hasLiveBooking = dayBookings.isNotEmpty;
               final isMarked = markedDays.contains(dayNum) || hasLiveBooking || hasPosts;
 
-              // Border color = highest priority status
+              // Outer border color: Green (Accepted), Orange (Pending), Red (Rejected)
               Color borderColor;
-              if (hasConfirmed) {
+              if (hasAccepted) {
                 borderColor = _kGreenActive;
-              } else if (hasRequested || hasPosts) {
-                borderColor = _kAmber;
-              } else if (hasCancelled) {
+              } else if (hasPending || hasPosts) {
+                borderColor = const Color(0xFFF57C00);
+              } else if (hasRejected) {
                 borderColor = Colors.redAccent;
               } else {
                 borderColor = Colors.transparent;
@@ -457,16 +478,16 @@ class _SchedulePageState extends State<SchedulePage>
                   duration: const Duration(milliseconds: 200),
                   decoration: BoxDecoration(
                     color: isSelected
-                        ? _kHeaderGreen
+                        ? (isMarked && borderColor != Colors.transparent
+                            ? borderColor
+                            : _kHeaderGreen)
                         : (isToday ? _kHeaderGreen.withValues(alpha: 0.12) : Colors.transparent),
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
-                      color: isSelected
-                          ? _kHeaderGreen
-                          : isMarked
-                              ? borderColor
-                              : Colors.transparent,
-                      width: isSelected || isMarked ? 1.5 : 0,
+                      color: isMarked && borderColor != Colors.transparent
+                          ? borderColor
+                          : (isSelected ? _kHeaderGreen : Colors.transparent),
+                      width: isMarked ? 2.0 : (isSelected ? 1.5 : 0),
                     ),
                   ),
                   child: Stack(
@@ -489,13 +510,13 @@ class _SchedulePageState extends State<SchedulePage>
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              if (hasConfirmed)
+                              if (hasAccepted)
                                 _dot(isSelected ? Colors.white : _kGreenActive),
-                              if (hasConfirmed && (hasRequested || hasPosts)) const SizedBox(width: 2),
-                              if (hasRequested || hasPosts)
-                                _dot(isSelected ? Colors.white : _kAmber),
-                              if ((hasConfirmed || hasRequested || hasPosts) && hasCancelled) const SizedBox(width: 2),
-                              if (hasCancelled && !hasConfirmed && !hasRequested && !hasPosts)
+                              if (hasAccepted && (hasPending || hasPosts)) const SizedBox(width: 2),
+                              if (hasPending || hasPosts)
+                                _dot(isSelected ? Colors.white : const Color(0xFFF57C00)),
+                              if ((hasAccepted || hasPending || hasPosts) && hasRejected) const SizedBox(width: 2),
+                              if (hasRejected)
                                 _dot(isSelected ? Colors.white : Colors.redAccent),
                             ],
                           ),
@@ -515,15 +536,15 @@ class _SchedulePageState extends State<SchedulePage>
             children: [
               _dot(_kGreenActive),
               const SizedBox(width: 4),
-              Text('Confirmed', style: TextStyle(color: _kSubtext, fontSize: 10)),
+              Text('Accepted', style: TextStyle(color: _kSubtext, fontSize: 10)),
               const SizedBox(width: 12),
-              _dot(_kAmber),
+              _dot(const Color(0xFFF57C00)),
               const SizedBox(width: 4),
-              Text('Requested', style: TextStyle(color: _kSubtext, fontSize: 10)),
+              Text('Pending', style: TextStyle(color: _kSubtext, fontSize: 10)),
               const SizedBox(width: 12),
               _dot(Colors.redAccent),
               const SizedBox(width: 4),
-              Text('Cancelled', style: TextStyle(color: _kSubtext, fontSize: 10)),
+              Text('Rejected', style: TextStyle(color: _kSubtext, fontSize: 10)),
             ],
           ),
         ],
@@ -624,15 +645,17 @@ class _LiveBookingCard extends StatelessWidget {
 
     switch (booking.status) {
       case 'Provider Quoted':
-        statusBg = const Color(0xFFEBF3FF);
-        statusFg = const Color(0xFF1E56A0);
+        statusBg = const Color(0xFFE9F5EC);
+        statusFg = _kGreenActive;
         statusIcon = Icons.request_quote_rounded;
         break;
       case 'Confirmed':
+      case 'Completed':
         statusBg = const Color(0xFFE9F5EC);
         statusFg = _kGreenActive;
         statusIcon = Icons.check_circle_rounded;
         break;
+      case 'Rejected':
       case 'Cancelled':
         statusBg = const Color(0xFFFFEBEE);
         statusFg = Colors.redAccent;
@@ -645,7 +668,7 @@ class _LiveBookingCard extends StatelessWidget {
         break;
       default: // Requested / Pending
         statusBg = const Color(0xFFFFF4E4);
-        statusFg = _kAmber;
+        statusFg = const Color(0xFFF57C00);
         statusIcon = Icons.pending_actions_rounded;
     }
 
@@ -655,11 +678,13 @@ class _LiveBookingCard extends StatelessWidget {
         color: _kCard,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: booking.status == 'Confirmed'
-              ? _kGreenActive.withValues(alpha: 0.3)
-              : booking.status == 'Cancelled'
-                  ? Colors.redAccent.withValues(alpha: 0.25)
-                  : _kAmber.withValues(alpha: 0.3),
+          color: (booking.status == 'Confirmed' ||
+                  booking.status == 'Provider Quoted' ||
+                  booking.status == 'Completed')
+              ? _kGreenActive.withValues(alpha: 0.35)
+              : (booking.status == 'Rejected' || booking.status == 'Cancelled')
+                  ? Colors.redAccent.withValues(alpha: 0.35)
+                  : const Color(0xFFF57C00).withValues(alpha: 0.35),
           width: 1.5,
         ),
         boxShadow: [
@@ -750,51 +775,143 @@ class _LiveBookingCard extends StatelessWidget {
                   children: [
                     Icon(Icons.location_on_outlined, size: 13, color: _kSubtext),
                     const SizedBox(width: 4),
-                    Text(booking.location, style: TextStyle(color: _kSubtext, fontSize: 11)),
+                    Expanded(
+                      child: Text(
+                        booking.location,
+                        style: TextStyle(color: _kSubtext, fontSize: 11),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
                   ],
                 ),
+                if (booking.notes != null && booking.notes!.trim().isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(Icons.notes_rounded, size: 13, color: _kSubtext),
+                      const SizedBox(width: 4),
+                      Expanded(
+                        child: Text(
+                          booking.notes!
+                              .replaceFirst(RegExp(r'^\[Quick Booking\]\s*', caseSensitive: false), '')
+                              .trim(),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: _kSubtext, fontSize: 11),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
                 if (booking.amount != null && booking.amount! > 0) ...[
-                  const SizedBox(height: 6),
-                  Text(
-                    booking.status == 'Provider Quoted'
-                        ? 'Quoted Fee: LKR ${booking.amount!.toStringAsFixed(2)}'
-                        : 'Fee: LKR ${booking.amount!.toStringAsFixed(2)}',
-                    style: const TextStyle(
-                      color: Color(0xFF1E56A0),
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
+                  const SizedBox(height: 8),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: booking.status == 'Provider Quoted'
+                          ? const Color(0xFFE9F5EC)
+                          : const Color(0xFFF3F8F5),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: booking.status == 'Provider Quoted'
+                            ? _kGreenActive.withValues(alpha: 0.4)
+                            : _kBorder,
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(Icons.payments_outlined, size: 15, color: _kGreenActive),
+                            const SizedBox(width: 6),
+                            Text(
+                              booking.status == 'Provider Quoted'
+                                  ? 'Quoted Amount: LKR ${booking.amount!.toStringAsFixed(2)}'
+                                  : 'Agreed Amount: LKR ${booking.amount!.toStringAsFixed(2)}',
+                              style: const TextStyle(
+                                color: _kHeaderGreen,
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ],
+                        ),
+                        if (booking.status == 'Provider Quoted') ...[
+                          const SizedBox(height: 3),
+                          Text(
+                            'Approve to confirm this session or Reject to decline.',
+                            style: TextStyle(color: _kSubtext, fontSize: 10.5),
+                          ),
+                        ],
+                      ],
                     ),
                   ),
                 ],
                 if (booking.status == 'Provider Quoted') ...[
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 10),
                   Row(
                     children: [
-                      OutlinedButton(
-                        onPressed: () => BookingService.instance.cancelBooking(booking.id),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: Colors.redAccent,
-                          side: const BorderSide(color: Colors.redAccent),
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                          minimumSize: Size.zero,
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () async {
+                            final messenger = ScaffoldMessenger.of(context);
+                            final ok = await BookingService.instance.cancelBooking(
+                              booking.id,
+                              reason: 'Customer rejected quoted amount',
+                            );
+                            messenger.showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  ok
+                                      ? 'Booking rejected.'
+                                      : 'Could not reject booking. Please retry.',
+                                ),
+                                backgroundColor: ok ? Colors.redAccent : Colors.orange,
+                                behavior: SnackBarBehavior.floating,
+                              ),
+                            );
+                          },
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: Colors.redAccent,
+                            side: const BorderSide(color: Colors.redAccent),
+                            padding: const EdgeInsets.symmetric(vertical: 9),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          ),
+                          icon: const Icon(Icons.close_rounded, size: 15),
+                          label: const Text('Reject', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
                         ),
-                        child: const Text('Reject', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
                       ),
                       const SizedBox(width: 8),
-                      ElevatedButton(
-                        onPressed: () async {
-                          await BookingService.instance.confirmBooking(booking.id);
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: _kGreenActive,
-                          foregroundColor: Colors.white,
-                          elevation: 0,
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                          minimumSize: Size.zero,
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          onPressed: () async {
+                            final messenger = ScaffoldMessenger.of(context);
+                            final ok = await BookingService.instance.confirmBooking(booking.id);
+                            messenger.showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  ok
+                                      ? 'Booking approved & confirmed!'
+                                      : 'Could not approve booking. Please retry.',
+                                ),
+                                backgroundColor: ok ? _kGreenActive : Colors.redAccent,
+                                behavior: SnackBarBehavior.floating,
+                              ),
+                            );
+                          },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: _kGreenActive,
+                            foregroundColor: Colors.white,
+                            elevation: 0,
+                            padding: const EdgeInsets.symmetric(vertical: 9),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          ),
+                          icon: const Icon(Icons.check_rounded, size: 15),
+                          label: const Text('Approve', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
                         ),
-                        child: const Text('Approve', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
                       ),
                     ],
                   ),
