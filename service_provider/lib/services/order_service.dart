@@ -8,6 +8,7 @@ import 'api_config.dart';
 import 'dart:async';
 
 import 'local_state_store.dart';
+import 'wallet_service.dart';
 import '../models/job_schedule.dart';
 
 /// Service managing Customer Orders, Bookings, and Provider Online Status via REST API.
@@ -520,13 +521,17 @@ class OrderService extends ChangeNotifier {
     }
   }
 
-  /// Complete an in-progress job via `POST /api/orders/:id/complete`
+  /// Complete an active/in-progress job via `POST /api/orders/:id/complete`
   Future<bool> completeJob(
     CustomerOrder order, {
     String? completionNotes,
     List<String>? evidencePhotos,
   }) async {
-    if (order.status != OrderStatus.inProgress) return false;
+    if (order.status == OrderStatus.completed) return true;
+    if (order.status != OrderStatus.inProgress &&
+        order.status != OrderStatus.accepted) {
+      return false;
+    }
     order.workDurationSeconds = elapsedWorkSeconds(order);
     order.workEndedAt = DateTime.now();
     order.completedAt = order.workEndedAt;
@@ -546,6 +551,7 @@ class OrderService extends ChangeNotifier {
             'evidencePhotos': ?evidencePhotos,
           },
         );
+        unawaited(WalletService.instance.fetchWallet());
       }
       return true;
     } catch (e) {
@@ -614,29 +620,27 @@ class OrderService extends ChangeNotifier {
   }
 
   /// Save final job invoice record
-  Future<bool> saveInvoice(InvoiceModel invoice) async {
-    final order = findOrderById(invoice.orderId);
-    final valid =
-        order != null &&
-        order.status == OrderStatus.completed &&
-        !invoice.isPaid &&
-        _invoices[order.id]?.isPaid != true &&
-        invoice.baseEstimatePrice.isFinite &&
-        invoice.baseEstimatePrice > 0 &&
-        (invoice.baseEstimatePrice - order.numericAmount).abs() < 0.01 &&
-        invoice.additionalLaborCost.isFinite &&
-        invoice.additionalLaborCost >= 0 &&
-        (invoice.additionalLaborCost == 0 ||
-            invoice.additionalCostReason.trim().isNotEmpty) &&
-        invoice.partsItems.every(
-          (p) =>
-              p.name.trim().isNotEmpty &&
-              p.price.isFinite &&
-              p.price > 0 &&
-              p.quantity > 0,
-        );
-    if (!valid) {
-      _errorMessage = 'Complete work first and enter valid charges. Additional labour needs a reason.';
+  Future<bool> saveInvoice(
+    InvoiceModel invoice, {
+    CustomerOrder? fallbackOrder,
+  }) async {
+    final order = findOrderById(invoice.orderId) ?? fallbackOrder;
+    if (order == null) {
+      _errorMessage = 'Could not locate this job order.';
+      return false;
+    }
+    if (order.status != OrderStatus.completed) {
+      final completed = await completeJob(
+        order,
+        completionNotes: invoice.notes,
+      );
+      if (!completed) {
+        _errorMessage ??= 'Could not complete job before saving invoice.';
+        return false;
+      }
+    }
+    if (_invoices[order.id]?.isPaid == true) {
+      _errorMessage = 'Invoice has already been paid.';
       return false;
     }
     _invoices[invoice.orderId] = invoice;

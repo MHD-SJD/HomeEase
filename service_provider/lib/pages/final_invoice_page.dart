@@ -28,19 +28,13 @@ class FinalInvoicePage extends StatefulWidget {
 
 class _FinalInvoicePageState extends State<FinalInvoicePage> {
   final _form = GlobalKey<FormState>();
-  final _extra = TextEditingController(text: '0');
-  final _reason = TextEditingController();
   final _notes = TextEditingController();
   final _terms = TextEditingController();
-  final List<InvoiceItem> _parts = [];
   int _months = 3;
   bool _busy = false;
   InvoiceModel? get _sent => OrderService().getInvoice(widget.order.id);
   bool get _locked => _sent != null;
-  double get _labour => double.tryParse(_extra.text) ?? 0;
-  double get _partsTotal => _parts.fold(0, (sum, p) => sum + p.total);
-  double get _total =>
-      _sent?.grandTotal ?? widget.order.numericAmount + _labour + _partsTotal;
+  double get _total => _sent?.grandTotal ?? widget.order.numericAmount;
   String money(double n) => 'LKR ${n.toStringAsFixed(2)}';
 
   @override
@@ -52,9 +46,6 @@ class _FinalInvoicePageState extends State<FinalInvoicePage> {
         widget.order.agreedWarrantyMonths ??
         widget.warranty?.warrantyDurationMonths ??
         3;
-    _extra.text = '${sent?.additionalLaborCost ?? draft?['extra'] ?? 0}';
-    _reason.text =
-        sent?.additionalCostReason ?? draft?['reason']?.toString() ?? '';
     _notes.text =
         sent?.notes ??
         draft?['notes']?.toString() ??
@@ -63,144 +54,46 @@ class _FinalInvoicePageState extends State<FinalInvoicePage> {
         '';
     final warranty =
         widget.warranty ?? OrderService().getWarranty(widget.order.id);
-    _terms.text = warranty?.terms ?? draft?['terms']?.toString() ?? 'Covers the completed workmanship and listed replaced parts, subject to the terms agreed with the customer.';
+    _terms.text = warranty?.terms ?? draft?['terms']?.toString() ?? 'Covers the completed workmanship, subject to the terms agreed with the customer.';
     _months =
         warranty?.warrantyDurationMonths ??
         (draft?['months'] as int?) ??
         _months;
-    if (sent != null) {
-      _parts.addAll(sent.partsItems);
-    } else if (draft?['parts'] is List) {
-      _parts.addAll(
-        (draft!['parts'] as List).map(
-          (p) => InvoiceItem.fromJson(Map<String, dynamic>.from(p as Map)),
-        ),
-      );
-    }
   }
 
   void _changed() {
     if (_locked) return;
     setState(() {});
     OrderService().saveInvoiceDraft(widget.order.id, {
-      'extra': _extra.text,
-      'reason': _reason.text,
       'notes': _notes.text,
       'terms': _terms.text,
       'months': _months,
-      'parts': _parts.map((p) => p.toJson()).toList(),
     });
   }
 
   @override
   void dispose() {
-    _extra.dispose();
-    _reason.dispose();
     _notes.dispose();
     _terms.dispose();
     super.dispose();
   }
 
-  Future<void> _addPart() async {
-    final name = TextEditingController();
-    final price = TextEditingController();
-    final quantity = TextEditingController(text: '1');
-    final form = GlobalKey<FormState>();
-    final result = await showDialog<InvoiceItem>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Add materials / spare part'),
-        content: SingleChildScrollView(
-          child: Form(
-            key: form,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextFormField(
-                  controller: name,
-                  decoration: const InputDecoration(
-                    labelText: 'Part / material name',
-                  ),
-                  validator: (v) =>
-                      v == null || v.trim().isEmpty ? 'Enter a name' : null,
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: price,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  decoration: const InputDecoration(
-                    labelText: 'Unit price (LKR)',
-                  ),
-                  validator: (v) {
-                    final p = double.tryParse(v ?? '');
-                    return p == null || !p.isFinite || p <= 0
-                        ? 'Enter a price greater than zero'
-                        : null;
-                  },
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: quantity,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: 'Quantity'),
-                  validator: (v) => (int.tryParse(v ?? '') ?? 0) <= 0
-                      ? 'Enter a whole quantity greater than zero'
-                      : null,
-                ),
-              ],
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () {
-              if (form.currentState!.validate()) {
-                Navigator.pop(
-                  ctx,
-                  InvoiceItem(
-                    name: name.text.trim(),
-                    price: double.parse(price.text),
-                    quantity: int.parse(quantity.text),
-                  ),
-                );
-              }
-            },
-            child: const Text('Add'),
-          ),
-        ],
-      ),
-    );
-    if (result != null && mounted) {
-      _parts.add(result);
-      _changed();
-    }
-    // The route transition may still be reading its controllers this frame.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      name.dispose();
-      price.dispose();
-      quantity.dispose();
-    });
-  }
-
   Future<void> _send() async {
     if (_busy || _locked || !_form.currentState!.validate()) return;
     setState(() => _busy = true);
+    if (widget.order.status != OrderStatus.completed) {
+      await OrderService().completeJob(
+        widget.order,
+        completionNotes: _notes.text.trim(),
+      );
+    }
     final now = DateTime.now();
     final warranty = WarrantyModel.create(
       orderId: widget.order.id,
       clientName: widget.order.clientName,
       serviceType: widget.order.serviceType,
       warrantyDurationMonths: _months,
-      partsReplaced: {
-        ...widget.partsList,
-        ..._parts.map((p) => p.name),
-      }.toList(),
+      partsReplaced: widget.partsList,
       coveredTasks: widget.completedTasks ?? const [],
       terms: _terms.text.trim(),
       issuedDate: now,
@@ -211,20 +104,31 @@ class _FinalInvoicePageState extends State<FinalInvoicePage> {
       clientName: widget.order.clientName,
       serviceType: widget.order.serviceType,
       baseEstimatePrice: widget.order.numericAmount,
-      additionalLaborCost: _labour,
-      additionalCostReason: _reason.text.trim(),
-      partsItems: List.of(_parts),
+      additionalLaborCost: 0,
+      additionalCostReason: '',
+      partsItems: const [],
       warrantyId: warranty.id,
       warrantyDuration: warranty.durationLabel,
       notes: _notes.text.trim(),
       paymentMethod: 'Customer chooses',
       isPaid: false,
     );
-    final saved = await OrderService().saveInvoice(invoice);
+    final saved = await OrderService().saveInvoice(
+      invoice,
+      fallbackOrder: widget.order,
+    );
     if (saved) await OrderService().saveWarranty(warranty);
     if (!mounted) return;
     setState(() => _busy = false);
-    if (!saved) {
+    if (saved) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Job completed & invoice sent successfully!'),
+          backgroundColor: AppColors.primaryGreen,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -343,92 +247,12 @@ class _FinalInvoicePageState extends State<FinalInvoicePage> {
                           sent?.baseEstimatePrice ?? widget.order.numericAmount,
                         ),
                       ),
-                      _summaryRow(
-                        'Additional labour',
-                        money(sent?.additionalLaborCost ?? _labour),
-                      ),
-                      _summaryRow(
-                        'Materials / spare parts',
-                        money(sent?.partsTotal ?? _partsTotal),
-                      ),
                       const Divider(),
                       _summaryRow('Total', money(_total), bold: true),
                     ],
                   ),
                 ),
               ),
-              const SizedBox(height: 18),
-              if (!_locked) ...[
-                const Text(
-                  'Additional labour',
-                  style: TextStyle(fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 8),
-                TextFormField(
-                  key: const ValueKey('invoice-extra'),
-                  controller: _extra,
-                  onChanged: (_) => _changed(),
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  decoration: const InputDecoration(
-                    labelText: 'Extra labour charge (LKR)',
-                    helperText: 'Keep 0 when no additional labour is charged.',
-                  ),
-                  validator: (v) {
-                    final n = double.tryParse(v ?? '');
-                    return n == null || !n.isFinite || n < 0
-                        ? 'Enter zero or a positive amount'
-                        : null;
-                  },
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  key: const ValueKey('invoice-extra-reason'),
-                  controller: _reason,
-                  onChanged: (_) => _changed(),
-                  maxLines: 2,
-                  decoration: const InputDecoration(
-                    labelText: 'Reason for extra labour',
-                  ),
-                  validator: (v) =>
-                      _labour > 0 && (v == null || v.trim().isEmpty)
-                      ? 'Explain the additional charge'
-                      : null,
-                ),
-                const SizedBox(height: 18),
-              ] else if (sent!.additionalCostReason.isNotEmpty)
-                Text('Additional labour: ${sent.additionalCostReason}'),
-              const Text(
-                'Materials / spare parts',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-              ),
-              ..._parts.asMap().entries.map(
-                (e) => ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(e.value.name),
-                  subtitle: Text(
-                    '${e.value.quantity} × ${money(e.value.price)}',
-                  ),
-                  trailing: _locked
-                      ? Text(money(e.value.total))
-                      : IconButton(
-                          tooltip: 'Remove material',
-                          icon: const Icon(Icons.delete_outline),
-                          onPressed: () {
-                            _parts.removeAt(e.key);
-                            _changed();
-                          },
-                        ),
-                ),
-              ),
-              if (_parts.isEmpty) const Text('No additional material charges.'),
-              if (!_locked)
-                OutlinedButton.icon(
-                  onPressed: _addPart,
-                  icon: const Icon(Icons.add),
-                  label: const Text('Add material / spare part'),
-                ),
               const SizedBox(height: 18),
               const Text(
                 'Warranty',
@@ -483,19 +307,14 @@ class _FinalInvoicePageState extends State<FinalInvoicePage> {
               if (!_locked)
                 FilledButton.icon(
                   key: const ValueKey('send-invoice'),
-                  onPressed:
-                      _busy || widget.order.status != OrderStatus.completed
-                      ? null
-                      : _send,
+                  onPressed: _busy ? null : _send,
                   icon: const Icon(Icons.send_outlined),
                   label: Text(
                     _busy
-                        ? 'Saving…'
-                        : 'Send invoice & warranty${ApiConfig.frontendDemoMode ? ' (test)' : ''}',
+                        ? 'Completing…'
+                        : 'Complete & Send Invoice${ApiConfig.frontendDemoMode ? ' (test)' : ''}',
                   ),
                 ),
-              if (widget.order.status != OrderStatus.completed)
-                const Text('Complete the work before sending an invoice.'),
               if (_locked && !paid && ApiConfig.frontendDemoMode)
                 OutlinedButton.icon(
                   onPressed: _testPayment,

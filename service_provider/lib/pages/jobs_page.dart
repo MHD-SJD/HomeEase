@@ -17,6 +17,7 @@ class JobsPage extends StatefulWidget {
   final ValueChanged<CustomerOrder>? onOrderDeclined;
   final bool showAppBar;
   final CustomerJobPostService? postService;
+  final ValueNotifier<String?>? sectionNotifier;
 
   const JobsPage({
     super.key,
@@ -25,6 +26,7 @@ class JobsPage extends StatefulWidget {
     this.onOrderDeclined,
     this.showAppBar = false,
     this.postService,
+    this.sectionNotifier,
   });
 
   @override
@@ -59,6 +61,7 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
     _postService = widget.postService ?? CustomerJobPostService();
     _postService.addListener(_onServiceChange);
     _orderService.addListener(_onServiceChange);
+    widget.sectionNotifier?.addListener(_onExternalSectionChange);
     WidgetsBinding.instance.addObserver(this);
     unawaited(_refreshAll());
     _refreshTimer = Timer.periodic(const Duration(seconds: 30), (_) {
@@ -80,8 +83,17 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
     if (state == AppLifecycleState.resumed) unawaited(_refreshAll());
   }
 
+  void _onExternalSectionChange() {
+    final target = widget.sectionNotifier?.value;
+    if (target != null && target.isNotEmpty && mounted) {
+      _changeSection(target);
+      widget.sectionNotifier?.value = null;
+    }
+  }
+
   @override
   void dispose() {
+    widget.sectionNotifier?.removeListener(_onExternalSectionChange);
     _searchController.dispose();
     _postService.removeListener(_onServiceChange);
     _orderService.removeListener(_onServiceChange);
@@ -784,57 +796,69 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
         else
           // Posts List
           Expanded(
-            child: posts.isEmpty
-                ? Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
+            child: RefreshIndicator(
+              color: AppColors.primaryGreen,
+              onRefresh: _refreshAll,
+              child: posts.isEmpty
+                  ? ListView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 24,
+                        vertical: 64,
+                      ),
                       children: [
-                        Icon(
-                          Icons.inbox_outlined,
-                          size: 48,
-                          color: Colors.grey.shade400,
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          _selectedSection == 'Pending'
-                              ? 'No quotations awaiting approval'
-                              : _selectedSection == 'Not selected'
-                              ? 'No declined quotations'
-                              : 'No customer posts matching criteria',
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.grey.shade700,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          _selectedSection == 'Pending'
-                              ? 'Sent quotations stay here until the customer decides.'
-                              : 'Try another filter or refresh Jobs.',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: Colors.grey.shade500,
-                          ),
+                        Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              Icons.inbox_outlined,
+                              size: 48,
+                              color: Colors.grey.shade400,
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              _selectedSection == 'Pending'
+                                  ? 'No quotations awaiting approval'
+                                  : _selectedSection == 'Not selected'
+                                  ? 'No declined quotations'
+                                  : 'No customer posts matching criteria',
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.grey.shade700,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              _selectedSection == 'Pending'
+                                  ? 'Sent quotations stay here until the customer decides.'
+                                  : 'Pull down to refresh Jobs.',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Colors.grey.shade500,
+                              ),
+                            ),
+                          ],
                         ),
                       ],
+                    )
+                  : ListView.builder(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: EdgeInsets.fromLTRB(
+                        16,
+                        6,
+                        16,
+                        24 + MediaQuery.paddingOf(context).bottom,
+                      ),
+                      itemCount: posts.length,
+                      itemBuilder: (context, index) {
+                        final post = posts[index];
+                        return _selectedSection == 'Available'
+                            ? _buildCustomerPostCard(post)
+                            : _buildQuotationCard(post);
+                      },
                     ),
-                  )
-                : ListView.builder(
-                    padding: EdgeInsets.fromLTRB(
-                      16,
-                      6,
-                      16,
-                      24 + MediaQuery.paddingOf(context).bottom,
-                    ),
-                    itemCount: posts.length,
-                    itemBuilder: (context, index) {
-                      final post = posts[index];
-                      return _selectedSection == 'Available'
-                          ? _buildCustomerPostCard(post)
-                          : _buildQuotationCard(post);
-                    },
-                  ),
+            ),
           ),
       ],
     );

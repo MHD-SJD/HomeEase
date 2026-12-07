@@ -58,6 +58,7 @@ class _HomePageState extends State<HomePage> {
   bool _isAlertModalOpen = false;
 
   final ServicePostService _servicePostService = ServicePostService();
+  final ValueNotifier<String?> _jobsSectionNotifier = ValueNotifier<String?>(null);
   String _inquiryFilter = 'All';
 
   List<CustomerOrder> get _orders => _orderService.orders;
@@ -85,7 +86,23 @@ class _HomePageState extends State<HomePage> {
     LanguageService.instance.removeListener(_onServiceChange);
     _quickBookingService.removeListener(_onQuickBookingChange);
     _servicePostService.removeListener(_onServiceChange);
+    _jobsSectionNotifier.dispose();
     super.dispose();
+  }
+
+  void _openJobsPersonalBookings() {
+    setState(() => _currentIndex = 1);
+    _jobsSectionNotifier.value = 'Direct';
+    _orderService.fetchOrders();
+  }
+
+  Future<void> _refreshDashboardData() async {
+    await Future.wait([
+      OrderService().fetchOrders(),
+      KycService().fetchKycProfile(),
+      WalletService.instance.fetchWallet(),
+      _servicePostService.fetchInquiries(),
+    ]);
   }
 
   void _onQuickBookingChange() {
@@ -209,6 +226,7 @@ class _HomePageState extends State<HomePage> {
                 _buildHomeDashboard(theme),
                 JobsPage(
                   orders: _orders,
+                  sectionNotifier: _jobsSectionNotifier,
                   onOrderAccepted: (order) {
                     setState(() {});
                   },
@@ -298,8 +316,12 @@ class _HomePageState extends State<HomePage> {
 
     return Stack(
       children: [
-        SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(12, 10, 12, 20),
+        RefreshIndicator(
+          color: AppColors.primaryGreen,
+          onRefresh: _refreshDashboardData,
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -349,15 +371,6 @@ class _HomePageState extends State<HomePage> {
               // Active Quick / Ongoing Job Live Execution Banner
               if (activeExecutionOrders.isNotEmpty) ...[
                 _buildActiveExecutionOrderCard(activeExecutionOrders.first),
-                const SizedBox(height: 18),
-              ],
-
-              // Immediate Quick Bookings from Customers (Live PostgreSQL)
-              if (immediateQuickBookings.isNotEmpty) ...[
-                _buildImmediateQuickBookingsSection(
-                  theme,
-                  immediateQuickBookings,
-                ),
                 const SizedBox(height: 18),
               ],
 
@@ -454,212 +467,10 @@ class _HomePageState extends State<HomePage> {
                 ],
               ),
               const SizedBox(height: 16),
-              // Highest Priority Hero Card: Direct Customer Quotation Inquiries (Image 1 & 2)
-              Material(
-                color: Colors.transparent,
-                borderRadius: BorderRadius.circular(16),
-                child: InkWell(
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const PostInquiriesPage(),
-                      ),
-                    );
-                  },
-                  borderRadius: BorderRadius.circular(16),
-                  child: Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(18),
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [
-                          const Color(0xFFFFFBEB).withValues(alpha: 0.94),
-                          const Color(0xFFFEF3C7).withValues(alpha: 0.86),
-                        ],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(
-                        color: pendingInquiriesCount > 0
-                            ? const Color(0xFFF59E0B).withValues(alpha: 0.55)
-                            : Colors.amber.shade200.withValues(alpha: 0.6),
-                        width: 1.4,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: const Color(0xFFD97706)
-                              .withValues(alpha: 0.12),
-                          blurRadius: 16,
-                          offset: const Offset(0, 6),
-                        ),
-                        BoxShadow(
-                          color: Colors.white.withValues(alpha: 0.8),
-                          blurRadius: 8,
-                          offset: const Offset(-2, -2),
-                        ),
-                      ],
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(10),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFF59E0B)
-                                    .withValues(alpha: 0.2),
-                                shape: BoxShape.circle,
-                              ),
-                              child: const Icon(
-                                Icons.mark_email_unread_rounded,
-                                color: Color(0xFFB45309),
-                                size: 24,
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Wrap(
-                                    spacing: 4,
-                                    runSpacing: 4,
-                                    crossAxisAlignment:
-                                        WrapCrossAlignment.center,
-                                    children: [
-                                      const Text(
-                                        'DIRECT QUOTATION INQUIRIES',
-                                        style: TextStyle(
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.w800,
-                                          letterSpacing: 0.8,
-                                          color: Color(0xFFB45309),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 8),
-                                      if (pendingInquiriesCount > 0)
-                                        Container(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 7,
-                                            vertical: 2,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            color: const Color(0xFFD97706),
-                                            borderRadius: BorderRadius.circular(
-                                              10,
-                                            ),
-                                          ),
-                                          child: Text(
-                                            '$pendingInquiriesCount New Waiting',
-                                            style: const TextStyle(
-                                              color: Colors.white,
-                                              fontSize: 10,
-                                              fontWeight: FontWeight.bold,
-                                            ),
-                                          ),
-                                        ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 3),
-                                  Text(
-                                    pendingInquiriesCount > 0
-                                        ? '$pendingInquiriesCount Inquiries Waiting'
-                                        : 'No Pending Inquiries',
-                                    style: const TextStyle(
-                                      fontSize: 17,
-                                      fontWeight: FontWeight.bold,
-                                      color: AppColors.darkForest,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            Container(
-                              padding: const EdgeInsets.all(6),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.85),
-                                shape: BoxShape.circle,
-                              ),
-                              child: const Icon(
-                                Icons.arrow_forward_rounded,
-                                size: 18,
-                                color: Color(0xFFB45309),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 10),
-                        Text(
-                          pendingInquiriesCount > 0
-                              ? 'Customers requesting estimates for your published posts. Review problem details, inspect photos and send price quotes.'
-                              : 'No pending quotation inquiries right now. When customers view your service posts and submit inquiries, they will appear here.',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: Colors.brown.shade800,
-                            height: 1.35,
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        Container(
-                          width: double.infinity,
-                          decoration: BoxDecoration(
-                            gradient: const LinearGradient(
-                              colors: [Color(0xFFFF9600), Color(0xFFD54B00)],
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                            ),
-                            borderRadius: BorderRadius.circular(12),
-                            boxShadow: [
-                              BoxShadow(
-                                color: const Color(0xFFD97706)
-                                    .withValues(alpha: 0.35),
-                                blurRadius: 8,
-                                offset: const Offset(0, 3),
-                              ),
-                            ],
-                          ),
-                          child: ElevatedButton.icon(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: Colors.transparent,
-                              foregroundColor: Colors.white,
-                              shadowColor: Colors.transparent,
-                              elevation: 0,
-                              padding: const EdgeInsets.symmetric(vertical: 12),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                            ),
-                            onPressed: () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => const PostInquiriesPage(),
-                                ),
-                              );
-                            },
-                            icon: const Icon(
-                              Icons.mark_email_unread_outlined,
-                              size: 16,
-                            ),
-                            label: Text(
-                              pendingInquiriesCount > 0
-                                  ? 'Respond to Inquiries ($pendingInquiriesCount) →'
-                                  : 'View All Inquiries →',
-                              style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 13,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
+              // Immediate Quick Bookings Card (1 latest item + View All -> Jobs -> Personal Booking)
+              _buildImmediateQuickBookingsSection(
+                theme,
+                immediateQuickBookings,
               ),
               const SizedBox(height: 14),
 
@@ -927,6 +738,7 @@ class _HomePageState extends State<HomePage> {
               ],
             ],
           ),
+        ),
         ),
       ],
     );
@@ -2440,13 +2252,70 @@ class _HomePageState extends State<HomePage> {
               ),
             ),
             TextButton(
-              onPressed: () => setState(() => _currentIndex = 1),
-              child: const Text('View in Jobs'),
+              onPressed: _openJobsPersonalBookings,
+              child: const Text(
+                'View All',
+                style: TextStyle(
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.primaryGreen,
+                ),
+              ),
             ),
           ],
         ),
         const SizedBox(height: 8),
-        ...quickOrders.take(3).map(_buildImmediateQuickBookingCard),
+        if (quickOrders.isEmpty)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: const Color(0xFFE1EBE5)),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(9),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFF1E0),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(
+                    Icons.flash_on_rounded,
+                    size: 20,
+                    color: Color(0xFFD14900),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'No Immediate Quick Bookings',
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.darkForest,
+                        ),
+                      ),
+                      SizedBox(height: 2),
+                      Text(
+                        'Customer quick bookings sent to you will appear here.',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          color: AppColors.mutedText,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          )
+        else
+          _buildImmediateQuickBookingCard(quickOrders.first),
       ],
     );
   }
@@ -2959,13 +2828,17 @@ class _HomePageState extends State<HomePage> {
 
     final walletTxns = wallet.transactions;
 
-    return SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(
-        16,
-        16,
-        16,
-        16 + MediaQuery.paddingOf(context).bottom,
-      ),
+    return RefreshIndicator(
+      color: AppColors.primaryGreen,
+      onRefresh: _refreshDashboardData,
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: EdgeInsets.fromLTRB(
+          16,
+          16,
+          16,
+          16 + MediaQuery.paddingOf(context).bottom,
+        ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -3387,6 +3260,7 @@ class _HomePageState extends State<HomePage> {
           ],
           const SizedBox(height: 24),
         ],
+      ),
       ),
     );
   }

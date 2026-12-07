@@ -180,7 +180,8 @@ async def get_provider_wallet(current_user: Dict[str, Any] = Depends(get_current
             "title": (
                 "Wallet Top-Up" if tx_type == "TOPUP"
                 else "Job Payment Credited" if tx_type == "JOB_PAYMENT"
-                else "Platform Service Fee" if tx_type == "PLATFORM_FEE"
+                else "Service Amount Deducted" if tx_type == "SERVICE_FEE"
+                else "Platform Service Fee (10%)" if tx_type == "PLATFORM_FEE"
                 else "Bank Payout"
             ),
             "amount": float(tx["amount"]),

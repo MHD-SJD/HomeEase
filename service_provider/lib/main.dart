@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 import 'routers/app_routes.dart';
@@ -26,6 +27,7 @@ class MyApp extends StatelessWidget {
         return MaterialApp(
           title: 'Service Provider Portal',
           debugShowCheckedModeBanner: false,
+          scrollBehavior: const _AppScrollBehavior(),
           builder: (context, child) => ValueListenableBuilder<String?>(
             valueListenable: LocalStateStore.instance.error,
             builder: (_, error, _) => Column(
@@ -102,4 +104,15 @@ class MyApp extends StatelessWidget {
       },
     );
   }
+}
+
+class _AppScrollBehavior extends MaterialScrollBehavior {
+  const _AppScrollBehavior();
+
+  @override
+  Set<PointerDeviceKind> get dragDevices => {
+    PointerDeviceKind.touch,
+    PointerDeviceKind.mouse,
+    PointerDeviceKind.trackpad,
+  };
 }

@@ -451,9 +451,14 @@ class _PeoplesPageState extends State<PeoplesPage>
                 children: [
                   _buildHeader(),
                   Expanded(
-                    child: CustomScrollView(
-                      physics: const BouncingScrollPhysics(),
-                      slivers: [
+                    child: RefreshIndicator(
+                      color: _kHeaderGreen,
+                      onRefresh: _fetchLiveProviders,
+                      child: CustomScrollView(
+                        physics: const AlwaysScrollableScrollPhysics(
+                          parent: BouncingScrollPhysics(),
+                        ),
+                        slivers: [
                         SliverToBoxAdapter(child: _buildHeroBanner()),
                     SliverToBoxAdapter(child: _buildSearchBar()),
                     SliverToBoxAdapter(child: _buildCategoryFilter()),
@@ -554,6 +559,7 @@ class _PeoplesPageState extends State<PeoplesPage>
                 ),
             ],
           ),
+        ),
         ),
       ],
     ),

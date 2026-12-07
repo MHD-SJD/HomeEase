@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'routes/app_routes.dart';
 import 'services/app_lock_service.dart';
@@ -27,6 +28,7 @@ class CareConnectApp extends StatelessWidget {
         return MaterialApp(
           title: 'Home Ease',
           debugShowCheckedModeBanner: false,
+          scrollBehavior: const _AppScrollBehavior(),
           themeMode: ThemeService.instance.themeMode,
           theme: ThemeData(
             brightness: Brightness.light,
@@ -61,4 +63,15 @@ class CareConnectApp extends StatelessWidget {
       },
     );
   }
+}
+
+class _AppScrollBehavior extends MaterialScrollBehavior {
+  const _AppScrollBehavior();
+
+  @override
+  Set<PointerDeviceKind> get dragDevices => {
+        PointerDeviceKind.touch,
+        PointerDeviceKind.mouse,
+        PointerDeviceKind.trackpad,
+      };
 }

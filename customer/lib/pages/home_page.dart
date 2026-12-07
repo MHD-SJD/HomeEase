@@ -312,31 +312,43 @@ class _HomePageState extends State<HomePage>
           children: [
             _buildHeader(),
             Expanded(
-              child: SingleChildScrollView(
-                physics: const BouncingScrollPhysics(),
-                child: Column(
-                  children: [
-                    _buildPromoBanner(),
-                    Padding(
-                      padding: const EdgeInsets.only(top: 8),
-                      child: ServicesSection(
-                        onActionTap: () => setState(() => _navIndex = 1),
-                        onServiceTap: (s) {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) =>
-                                  ServiceCategoryDetailPage(service: s),
-                            ),
-                          );
-                        },
+              child: RefreshIndicator(
+                color: const Color(0xFF144D37),
+                onRefresh: () async {
+                  await Future.wait([
+                    BookingService.instance.fetchBookings(),
+                    PostService.instance.fetchPosts(),
+                    UserService.instance.syncProfileFromDb(),
+                  ]);
+                },
+                child: SingleChildScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(
+                    parent: BouncingScrollPhysics(),
+                  ),
+                  child: Column(
+                    children: [
+                      _buildPromoBanner(),
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: ServicesSection(
+                          onActionTap: () => setState(() => _navIndex = 1),
+                          onServiceTap: (s) {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    ServiceCategoryDetailPage(service: s),
+                              ),
+                            );
+                          },
+                        ),
                       ),
-                    ),
-                    _buildSafetyProtectionBanner(),
-                    _buildRecentPostsSection(),
-                    _buildTasksSection(),
-                    const SizedBox(height: 110),
-                  ],
+                      _buildSafetyProtectionBanner(),
+                      _buildRecentPostsSection(),
+                      _buildTasksSection(),
+                      const SizedBox(height: 110),
+                    ],
+                  ),
                 ),
               ),
             ),
