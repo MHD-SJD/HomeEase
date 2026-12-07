@@ -57,42 +57,13 @@ class ApiClient {
     return headers;
   }
 
-  /// Automatically authenticate as default demo provider if no session exists
+  /// Ensures auth state is ready before API requests (never auto-logs in demo credentials).
   Future<void> ensureAuthenticated() async {
-    if (isAuthenticated) return;
-    try {
-      final uri = _buildUri(ApiConfig.login);
-      final response = await _httpClient.post(
-        uri,
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-        },
-        body: jsonEncode({
-          'email': 'kasun.plumb@gmail.com',
-          'password': 'password123',
-        }),
-      ).timeout(const Duration(seconds: 4));
-
-      if (response.statusCode >= 200 && response.statusCode < 300) {
-        final decoded = jsonDecode(response.body);
-        final token = (decoded['token'] ??
-                decoded['accessToken'] ??
-                decoded['access_token'] ??
-                decoded['data']?['token'])
-            ?.toString();
-        if (token != null && token.isNotEmpty) {
-          _authToken = token;
-        }
-      }
-    } catch (_) {}
+    return;
   }
 
   Future<void> _checkAuthBeforeRequest(String endpoint) async {
-    if (endpoint == ApiConfig.login || endpoint == ApiConfig.register) return;
-    if (!isAuthenticated) {
-      await ensureAuthenticated();
-    }
+    return;
   }
   /// Resolves an endpoint path against [ApiConfig.baseUrl].
   Uri _buildUri(String endpoint, [Map<String, dynamic>? queryParameters]) {

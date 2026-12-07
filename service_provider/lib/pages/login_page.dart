@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../components/social_auth_section.dart';
 import '../routers/app_routes.dart';
 import '../services/auth_service.dart';
 import '../theme/app_colors.dart';
@@ -554,10 +553,6 @@ class _LoginPageState extends State<LoginPage> {
                             ],
                           ),
                         ),
-                        const SizedBox(height: 20),
-
-                        // Social Authentication (Google, Facebook, Apple)
-                        const SocialAuthSection(isSignUp: false),
                         const SizedBox(height: 24),
 
                         // Sign Up Link
