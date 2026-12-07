@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../components/social_auth_section.dart';
 import '../routers/app_routes.dart';
 import '../services/auth_service.dart';
 import '../theme/app_colors.dart';
@@ -556,10 +555,6 @@ class _SignupPageState extends State<SignupPage> {
                             ],
                           ),
                         ),
-                        const SizedBox(height: 20),
-
-                        // Social Registration (Google, Facebook, Apple)
-                        const SocialAuthSection(isSignUp: true),
                         const SizedBox(height: 24),
 
                         // Already Registered Link

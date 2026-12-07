@@ -4,7 +4,6 @@ import '../routes/app_routes.dart';
 import '../services/user_service.dart';
 import '../services/theme_service.dart';
 import '../validation/validators.dart';
-import '../components/social_auth_section.dart';
 
 // ─────────────────────────────────────────────
 //  Dynamic Design tokens via ThemeService
@@ -366,11 +365,6 @@ class _SignupPageState extends State<SignupPage>
                                   ),
                           ),
                         ),
-                        const SizedBox(height: 24),
-
-                        // ── Social Authentication (Google, Facebook, Apple) ──
-                        const SocialAuthSection(isSignUp: true),
-
                         const SizedBox(height: 24),
 
                         // Already have account -> Login

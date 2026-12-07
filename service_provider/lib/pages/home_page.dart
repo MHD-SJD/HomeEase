@@ -349,16 +349,6 @@ class _HomePageState extends State<HomePage> {
                 },
                 onImmediateChanged: (value) {
                   setState(() => _orderService.toggleImmediateWork(value));
-                  if (value) {
-                    _quickBookingService.simulateIncomingQuickBooking(
-                      appOpen: true,
-                    );
-                  }
-                },
-                onSimulateQuickJob: () {
-                  _quickBookingService.simulateIncomingQuickBooking(
-                    appOpen: true,
-                  );
                 },
               ),
               const SizedBox(height: 18),

@@ -1,7 +1,7 @@
 // HomeEase Admin Web API Client
-// Connects React Dashboard directly to the FastAPI Backend on port 8000
+// Connects React Dashboard directly to the FastAPI Backend (supports VITE_API_BASE_URL for Railway)
 
-const API_BASE = 'http://localhost:8000/api/v1/admin';
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api/v1/admin').replace(/\/+$/, '');
 
 export const AdminApi = {
   // 1. Dashboard live overview stats

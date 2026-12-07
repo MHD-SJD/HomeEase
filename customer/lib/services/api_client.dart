@@ -47,12 +47,17 @@ class ApiClient {
   static const String _kAccessTokenKey = 'homeease_access_token';
   static const String _kRefreshTokenKey = 'homeease_refresh_token';
 
+  static const String _envBaseUrl = String.fromEnvironment('API_BASE_URL');
+
   String _baseUrl = _defaultBaseUrl();
   String? _accessToken;
   String? _refreshToken;
   bool _isInitialized = false;
 
   static String _defaultBaseUrl() {
+    if (_envBaseUrl.isNotEmpty) {
+      return _envBaseUrl.replaceAll(RegExp(r'/+$'), '');
+    }
     if (kIsWeb) {
       return 'http://127.0.0.1:8000/api/v1';
     }
@@ -78,30 +83,6 @@ class ApiClient {
       _accessToken = prefs.getString(_kAccessTokenKey);
       _refreshToken = prefs.getString(_kRefreshTokenKey);
       _isInitialized = true;
-
-      // Auto-connect with backend customer credentials if no token saved
-      if (_accessToken == null || _accessToken!.isEmpty) {
-        try {
-          final res = await http.post(
-            Uri.parse('$_baseUrl/auth/login'),
-            headers: {'Content-Type': 'application/json'},
-            body: jsonEncode({
-              'email': 'customer@homeease.lk',
-              'password': 'password123',
-            }),
-          ).timeout(const Duration(seconds: 4));
-          if (res.statusCode == 200) {
-            final json = jsonDecode(res.body);
-            if (json['access_token'] != null) {
-              await setTokens(
-                accessToken: json['access_token'].toString(),
-                refreshToken: (json['refresh_token'] ?? '').toString(),
-              );
-              debugPrint('[ApiClient] Connected to backend session as customer@homeease.lk');
-            }
-          }
-        } catch (_) {}
-      }
     } catch (e) {
       debugPrint('[ApiClient] Error loading cached tokens: $e');
     }
