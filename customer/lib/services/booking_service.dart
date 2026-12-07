@@ -14,8 +14,9 @@ class Booking {
   DateTime bookingDate;      // Actual date for calendar highlighting
   String? selectedTime;      // User-selected time slot
   final String location;
-  String status; // 'Requested', 'Provider Quoted', 'Confirmed', 'In Progress', 'Completed', 'Cancelled'
+  String status; // 'Requested', 'Provider Quoted', 'Confirmed', 'In Progress', 'Completed', 'Cancelled', 'Rejected'
   double? amount;
+  final String? notes;
   final IconData icon;
   final List<Color> avatarGradient;
   double? customerRating;
@@ -34,6 +35,7 @@ class Booking {
     required this.location,
     required this.status,
     this.amount,
+    this.notes,
     required this.icon,
     required this.avatarGradient,
     this.customerRating,
@@ -96,6 +98,7 @@ class BookingService extends ChangeNotifier {
                 location: item['address_line']?.toString() ?? 'Colombo, Sri Lanka',
                 status: _normalizeStatus(statusRaw),
                 amount: (item['amount'] as num?)?.toDouble(),
+                notes: item['notes']?.toString(),
                 icon: _categoryIcon(category),
                 avatarGradient: _avatarGradient(caregiver),
                 customerRating: (item['customer_rating'] as num?)?.toDouble(),
@@ -213,9 +216,11 @@ class BookingService extends ChangeNotifier {
     'Jul','Aug','Sep','Oct','Nov','Dec'
   ][m - 1];
 
-  /// Confirm caregiver booking status ('Requested' -> 'Confirmed')
-  Future<void> confirmBooking(String id) async {
+  /// Confirm caregiver booking status ('Requested' / 'Provider Quoted' -> 'Confirmed')
+  Future<bool> confirmBooking(String id) async {
+    await ApiClient.instance.ensureInitialized();
     final index = _bookings.indexWhere((b) => b.id == id);
+    final previousStatus = index != -1 ? _bookings[index].status : null;
     if (index != -1) {
       _bookings[index].status = 'Confirmed';
       notifyListeners();
@@ -223,16 +228,33 @@ class BookingService extends ChangeNotifier {
 
     if (ApiClient.instance.isAuthenticated && id.contains('-')) {
       try {
-        await ApiClient.instance.post('/bookings/$id/confirm');
+        final res = await ApiClient.instance.post('/bookings/$id/confirm');
+        if (res.isSuccess) {
+          await fetchBookings();
+          return true;
+        }
+        if (index != -1 && previousStatus != null) {
+          _bookings[index].status = previousStatus;
+          notifyListeners();
+        }
+        return false;
       } catch (e) {
         debugPrint('[BookingService] Backend confirmBooking error: $e');
+        if (index != -1 && previousStatus != null) {
+          _bookings[index].status = previousStatus;
+          notifyListeners();
+        }
+        return false;
       }
     }
+    return true;
   }
 
-  /// Cancel booking ('Requested' / 'Confirmed' -> 'Cancelled')
-  Future<void> cancelBooking(String id) async {
+  /// Cancel/Reject booking ('Requested' / 'Provider Quoted' / 'Confirmed' -> 'Cancelled')
+  Future<bool> cancelBooking(String id, {String? reason}) async {
+    await ApiClient.instance.ensureInitialized();
     final index = _bookings.indexWhere((b) => b.id == id);
+    final previousStatus = index != -1 ? _bookings[index].status : null;
     if (index != -1) {
       _bookings[index].status = 'Cancelled';
       notifyListeners();
@@ -240,14 +262,29 @@ class BookingService extends ChangeNotifier {
 
     if (ApiClient.instance.isAuthenticated && id.contains('-')) {
       try {
-        await ApiClient.instance.post(
+        final res = await ApiClient.instance.post(
           '/bookings/$id/cancel',
-          body: {'reason': 'Cancelled by customer via app'},
+          body: {'reason': reason ?? 'Rejected/Cancelled by customer via app'},
         );
+        if (res.isSuccess) {
+          await fetchBookings();
+          return true;
+        }
+        if (index != -1 && previousStatus != null) {
+          _bookings[index].status = previousStatus;
+          notifyListeners();
+        }
+        return false;
       } catch (e) {
         debugPrint('[BookingService] Backend cancelBooking error: $e');
+        if (index != -1 && previousStatus != null) {
+          _bookings[index].status = previousStatus;
+          notifyListeners();
+        }
+        return false;
       }
     }
+    return true;
   }
 
   /// Submit an optional rating & feedback for a completed booking, or skip it.
@@ -320,6 +357,9 @@ class BookingService extends ChangeNotifier {
       case 'checked_in':
       case 'provider_en_route':
         return 'In Progress';
+      case 'declined':
+      case 'rejected':
+        return 'Rejected';
       case 'cancelled':
         return 'Cancelled';
       case 'completed':

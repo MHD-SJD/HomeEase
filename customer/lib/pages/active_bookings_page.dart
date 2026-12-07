@@ -383,7 +383,7 @@ class _ActiveBookingsPageState extends State<ActiveBookingsPage>
       statusBg = const Color(0xFFE9F5EC);
       statusFg = _kGreenActive;
       statusIcon = Icons.task_alt_rounded;
-    } else if (item.status == 'Cancelled') {
+    } else if (item.status == 'Cancelled' || item.status == 'Rejected') {
       statusBg = const Color(0xFFFFEBEE);
       statusFg = Colors.redAccent;
       statusIcon = Icons.cancel_outlined;

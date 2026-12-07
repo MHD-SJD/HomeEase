@@ -113,7 +113,13 @@ class _HomePageState extends State<HomePage>
           ),
           bottomNavigationBar: WaterDropNavBar(
             currentIndex: _navIndex,
-            onTap: (i) => setState(() => _navIndex = i),
+            onTap: (i) {
+              setState(() => _navIndex = i);
+              if (i == 2) {
+                BookingService.instance.fetchBookings();
+                PostService.instance.fetchPosts();
+              }
+            },
             onPlusTap: _onPlusAction,
           ),
         );
