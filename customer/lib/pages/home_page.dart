@@ -646,18 +646,25 @@ class _HomePageState extends State<HomePage>
 
                   const SizedBox(height: 20),
 
-                  // ── Row 2: Greeting & Location (Left Aligned) ──
+                  // ── Row 2: Greeting & Real Full Address (Left Aligned) ──
                   AnimatedBuilder(
                     animation: UserService.instance,
                     builder: (context, _) {
                       final user = UserService.instance.profile;
                       final rawName = user.fullName.trim();
-                      final firstName = (rawName.isEmpty || rawName.contains('Praveen'))
-                          ? 'Sehansa'
-                          : rawName.split(' ').first;
-                      final location = (user.city.trim().isNotEmpty && user.city.trim() != 'Colombo')
-                          ? '${user.city.trim()}, Sri Lanka'
-                          : 'Colombo 07, Sri Lanka';
+                      final firstName = rawName.isNotEmpty
+                          ? rawName.split(' ').first
+                          : 'User';
+                      final fullAddr = user.fullAddress.trim();
+                      final fallbackParts = [
+                        user.streetNo.trim(),
+                        user.city.trim(),
+                      ].where((s) => s.isNotEmpty).join(', ');
+                      final displayAddress = fullAddr.isNotEmpty
+                          ? fullAddr
+                          : (fallbackParts.isNotEmpty
+                              ? fallbackParts
+                              : 'Address not set');
 
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -672,34 +679,33 @@ class _HomePageState extends State<HomePage>
                             ),
                           ),
                           const SizedBox(height: 6),
-                          GestureDetector(
-                            onTap: () => _showLocationPicker(context),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Padding(
+                                padding: EdgeInsets.only(top: 2),
+                                child: Icon(
                                   Icons.location_on_rounded,
                                   color: Colors.white,
-                                  size: 20,
+                                  size: 19,
                                 ),
-                                const SizedBox(width: 4),
-                                Text(
-                                  location,
+                              ),
+                              const SizedBox(width: 5),
+                              Expanded(
+                                child: Text(
+                                  displayAddress,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
                                     color: Colors.white,
-                                    fontSize: 19,
+                                    fontSize: 16,
                                     fontWeight: FontWeight.w800,
                                     letterSpacing: 0.2,
+                                    height: 1.25,
                                   ),
                                 ),
-                                const SizedBox(width: 4),
-                                const Icon(
-                                  Icons.keyboard_arrow_down_rounded,
-                                  color: Colors.white,
-                                  size: 22,
-                                ),
-                              ],
-                            ),
+                              ),
+                            ],
                           ),
                         ],
                       );
@@ -715,73 +721,6 @@ class _HomePageState extends State<HomePage>
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  void _showLocationPicker(BuildContext context) {
-    HapticFeedback.lightImpact();
-    final locations = [
-      'Colombo 07, Sri Lanka',
-      'Colombo 03, Sri Lanka',
-      'Colombo 04, Sri Lanka',
-      'Dehiwala, Sri Lanka',
-      'Kandy, Sri Lanka',
-      'Kurunegala, Sri Lanka',
-      'Galle, Sri Lanka',
-      'Negombo, Sri Lanka',
-    ];
-
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => Container(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 30),
-        decoration: BoxDecoration(
-          color: _kCard,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: ThemeService.instance.border,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              'Select Your Service Location'.tr,
-              style: TextStyle(
-                color: _kText,
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            const SizedBox(height: 12),
-            ...locations.map((loc) {
-              return ListTile(
-                dense: true,
-                leading: const Icon(Icons.location_on_rounded, color: Color(0xFF2D6A4F)),
-                title: Text(loc, style: TextStyle(fontWeight: FontWeight.w600, color: _kText)),
-                trailing: Icon(Icons.chevron_right_rounded, size: 18, color: _kSubtext),
-                onTap: () {
-                  final cityPart = loc.split(',').first.trim();
-                  UserService.instance.updateProfile(
-                    UserService.instance.profile.copyWith(city: cityPart),
-                  );
-                  Navigator.pop(ctx);
-                },
-              );
-            }),
-          ],
-        ),
       ),
     );
   }
