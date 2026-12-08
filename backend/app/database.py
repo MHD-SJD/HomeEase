@@ -410,9 +410,23 @@ async def init_schema():
 
     ALTER TABLE user_profiles DROP COLUMN IF EXISTS age;
     ALTER TABLE user_profiles ADD COLUMN IF NOT EXISTS emergency_contacts JSONB DEFAULT '[]'::jsonb;
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS approval_status VARCHAR(50) DEFAULT 'approved';
     ALTER TABLE users ADD COLUMN IF NOT EXISTS auth_provider VARCHAR(50) DEFAULT 'email';
     ALTER TABLE users ADD COLUMN IF NOT EXISTS social_id VARCHAR(255);
     ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_url TEXT;
+    ALTER TABLE bookings ADD COLUMN IF NOT EXISTS review_skipped BOOLEAN DEFAULT FALSE;
+    ALTER TABLE provider_profiles ADD COLUMN IF NOT EXISTS kyc_details JSONB DEFAULT '{}'::jsonb;
+
+    CREATE TABLE IF NOT EXISTS category_requests (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        category_name VARCHAR(100) NOT NULL,
+        customer_id UUID REFERENCES users(id) ON DELETE SET NULL,
+        customer_name VARCHAR(150),
+        post_id UUID REFERENCES service_requests(id) ON DELETE SET NULL,
+        status VARCHAR(50) DEFAULT 'pending',
+        created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+    );
 
     -- Performance Indexes
     CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);
