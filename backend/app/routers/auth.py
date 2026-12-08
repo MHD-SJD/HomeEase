@@ -73,11 +73,11 @@ async def register(payload: Dict[str, Any]):
     # 3. Hash password
     pw_hash = hash_password(password)
 
-    # 4. Insert into users table with approval workflow
-    # Customer and Admin are approved immediately without needing admin approval.
-    # Service Provider MUST be approved by Admin before they can log in!
-    initial_approval = "pending" if role == "service_provider" else "approved"
-    initial_active = False if role == "service_provider" else True
+    # 4. Insert into users table
+    # Newly registered Service Providers can log in immediately and complete KYC;
+    # Admin can still reject or suspend them at any time via KYC/Provider management.
+    initial_approval = "approved"
+    initial_active = True
 
     user_record = await fetch_one(
         """
@@ -230,19 +230,14 @@ async def login(payload: Dict[str, Any]):
             detail="Invalid email or password. Please verify your credentials.",
         )
 
-    approval_status = user.get("approval_status") or "approved"
-    if approval_status == "pending":
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Your registration is currently pending Administrator approval. You will receive access once approved.",
-        )
-    elif approval_status == "rejected":
+    approval_status = (user.get("approval_status") or "approved").lower()
+    if approval_status == "rejected":
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Your registration was rejected by the administration. Please contact HomeEase support.",
         )
 
-    if not user.get("is_active", True):
+    if not user.get("is_active", True) and approval_status != "pending":
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Your account has been suspended by administration. Please contact HomeEase support.",

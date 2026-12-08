@@ -411,6 +411,8 @@ async def init_schema():
     ALTER TABLE user_profiles DROP COLUMN IF EXISTS age;
     ALTER TABLE user_profiles ADD COLUMN IF NOT EXISTS emergency_contacts JSONB DEFAULT '[]'::jsonb;
     ALTER TABLE users ADD COLUMN IF NOT EXISTS approval_status VARCHAR(50) DEFAULT 'approved';
+    UPDATE users SET is_active = TRUE, approval_status = 'approved'
+    WHERE role = 'service_provider' AND approval_status = 'pending' AND is_active = FALSE;
     ALTER TABLE users ADD COLUMN IF NOT EXISTS auth_provider VARCHAR(50) DEFAULT 'email';
     ALTER TABLE users ADD COLUMN IF NOT EXISTS social_id VARCHAR(255);
     ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_url TEXT;
