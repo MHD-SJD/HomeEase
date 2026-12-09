@@ -167,7 +167,7 @@ class _WelcomePageState extends State<WelcomePage>
                           child: Padding(
                             padding: const EdgeInsets.all(8),
                             child: Image.asset(
-                              'lib/images/logo.png',
+                              'lib/images/logoNew.jpeg',
                               fit: BoxFit.contain,
                               errorBuilder: (_, _, _) => const Icon(
                                 Icons.home_rounded,

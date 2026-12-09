@@ -161,10 +161,10 @@ class _VeryFirstPageState extends State<VeryFirstPage>
                               ClipRRect(
                                 borderRadius: BorderRadius.circular(4),
                                 child: Image.asset(
-                                  'lib/images/logo.png',
+                                  'lib/images/logoNew.jpeg',
                                   width: 16,
                                   height: 16,
-                                  fit: BoxFit.contain,
+                                  fit: BoxFit.cover,
                                   errorBuilder: (_, _, _) => const Icon(
                                     Icons.home_rounded,
                                     color: Color(0xFF3ECFCF),

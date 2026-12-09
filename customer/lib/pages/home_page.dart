@@ -515,12 +515,15 @@ class _HomePageState extends State<HomePage>
                                 Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Image.asset(
-                                      'lib/images/logo.png',
-                                      width: 28,
-                                      height: 28,
-                                      fit: BoxFit.contain,
-                                      errorBuilder: (_, _, _) => const _HomeEaseLogo(size: 26, color: Colors.white),
+                                    ClipRRect(
+                                      borderRadius: BorderRadius.circular(7),
+                                      child: Image.asset(
+                                        'lib/images/logoNew.jpeg',
+                                        width: 28,
+                                        height: 28,
+                                        fit: BoxFit.cover,
+                                        errorBuilder: (_, _, _) => const _HomeEaseLogo(size: 26, color: Colors.white),
+                                      ),
                                     ),
                                     const SizedBox(width: 8),
                                     RichText(
