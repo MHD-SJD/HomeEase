@@ -6,9 +6,9 @@ import '../services/theme_service.dart';
 // ─────────────────────────────────────────────
 //  Dynamic Design tokens via ThemeService
 // ─────────────────────────────────────────────
-const _kThemeGreen  = Color(0xFF133829);
-const _kHeaderGreen = Color(0xFF2D6A4F);
-const _kLightGreen  = Color(0xFF40916C);
+const _kThemeGreen  = Color(0xFF0B132B);
+const _kHeaderGreen = Color(0xFF1C2541);
+const _kLightGreen  = Color(0xFF3A506B);
 Color get _kTextDark => ThemeService.instance.text;
 Color get _kSubtext  => ThemeService.instance.subtext;
 Color get _kCardBg   => ThemeService.instance.bg;
@@ -341,7 +341,7 @@ class _SmoothWavePainter extends CustomPainter {
       ..strokeWidth = 2.0;
 
     final ribbonPaint2 = Paint()
-      ..color = const Color(0xFF40916C).withValues(alpha: 0.35)
+      ..color = const Color(0xFF3A506B).withValues(alpha: 0.35)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 3.5;
 

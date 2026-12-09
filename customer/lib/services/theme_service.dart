@@ -55,14 +55,25 @@ class ThemeService extends ChangeNotifier {
   }
 
   // Dynamic Theme Colors getter based on current active theme
-  Color get bg => isDarkMode ? const Color(0xFF0A1F1B) : const Color(0xFFF4F7FB);
-  Color get card => isDarkMode ? const Color(0xFF132F27) : Colors.white;
-  Color get text => isDarkMode ? const Color(0xFFFFFFFF) : const Color(0xFF1A3C5E);
-  Color get subtext => isDarkMode ? const Color(0xFF9ECEBE) : const Color(0xFF8FA3B1);
-  Color get border => isDarkMode ? const Color(0xFF1C4438) : const Color(0xFFE2E8F0);
-  Color get primaryGreen => const Color(0xFF2D6A4F);
-  Color get navBg => isDarkMode ? const Color(0xFF0F261F) : const Color(0xFF1B3A2D);
-  Color get serviceCardBg => isDarkMode ? const Color(0xFF132F27) : const Color(0xFFF4F7FB);
+  // Brand Palette:
+  // #0B132B (Deep Midnight Navy), #1C2541 (Dark Slate Blue), #3A506B (Muted Steel Blue),
+  // #5BC0DE (Bright Sky Cyan), #F4D6B0 (Warm Cream Peach), #D97706 (Rich Amber Orange),
+  // #FFD35B (Soft Sunny Yellow)
+  Color get bg => isDarkMode ? const Color(0xFF0B132B) : const Color(0xFFF4F7FB);
+  Color get card => isDarkMode ? const Color(0xFF1C2541) : Colors.white;
+  Color get text => isDarkMode ? const Color(0xFFFFFFFF) : const Color(0xFF0B132B);
+  Color get subtext => isDarkMode ? const Color(0xFF9DB4CC) : const Color(0xFF5C6F84);
+  Color get border => isDarkMode ? const Color(0xFF3A506B) : const Color(0xFFE2E8F0);
+  Color get primaryGreen => const Color(0xFF1C2541);
+  Color get primaryNavy => const Color(0xFF0B132B);
+  Color get slateBlue => const Color(0xFF1C2541);
+  Color get steelBlue => const Color(0xFF3A506B);
+  Color get skyCyan => const Color(0xFF5BC0DE);
+  Color get warmPeach => const Color(0xFFF4D6B0);
+  Color get amberOrange => const Color(0xFFD97706);
+  Color get sunnyYellow => const Color(0xFFFFD35B);
+  Color get navBg => const Color(0xFF0B132B);
+  Color get serviceCardBg => isDarkMode ? const Color(0xFF1C2541) : const Color(0xFFF4F7FB);
 
   Future<void> init() async {
     try {

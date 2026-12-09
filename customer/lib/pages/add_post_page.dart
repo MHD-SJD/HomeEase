@@ -13,8 +13,8 @@ import '../validation/validators.dart';
 
 Color get _kBg          => ThemeService.instance.bg;
 Color get _kCard        => ThemeService.instance.card;
-const _kThemeGreen  = Color(0xFF1B4D3E);
-const _kHeaderGreen = Color(0xFF2D6A4F);
+const _kThemeGreen  = Color(0xFF0B132B);
+const _kHeaderGreen = Color(0xFF1C2541);
 Color get _kText        => ThemeService.instance.text;
 Color get _kSubtext     => ThemeService.instance.subtext;
 Color get _kBorder      => ThemeService.instance.border;
@@ -839,7 +839,7 @@ class _AddPostPageState extends State<AddPostPage> {
             onTap: _pickImages,
             child: CustomPaint(
               painter: _DottedBorderPainter(
-                color: const Color(0xFF2D6A4F).withValues(alpha: 0.5),
+                color: const Color(0xFF1C2541).withValues(alpha: 0.5),
                 strokeWidth: 1.5,
                 dashPattern: const [6, 4],
                 radius: 16,
@@ -849,7 +849,7 @@ class _AddPostPageState extends State<AddPostPage> {
                 height: 100,
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
                 decoration: BoxDecoration(
-                  color: ThemeService.instance.isDarkMode ? _kCard : const Color(0xFFF1F8F5),
+                  color: ThemeService.instance.isDarkMode ? _kCard : const Color(0xFFEAF4FA),
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: Column(
@@ -936,7 +936,7 @@ class _AddPostPageState extends State<AddPostPage> {
               width: 100,
               height: 100,
               decoration: BoxDecoration(
-                color: const Color(0xFFE8F1EC),
+                color: const Color(0xFFEAF4FA),
                 borderRadius: BorderRadius.circular(14),
               ),
               child: Center(

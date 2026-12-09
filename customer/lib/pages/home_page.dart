@@ -31,7 +31,13 @@ Color get _kBg => ThemeService.instance.bg;
 Color get _kCard => ThemeService.instance.card;
 Color get _kText => ThemeService.instance.text;
 Color get _kSubtext => ThemeService.instance.subtext;
-const _kHeaderGreen = Color(0xFF2D6A4F);
+const _kHeaderGreen = Color(0xFF1C2541); // Dark Slate Blue primary
+const _kNavy        = Color(0xFF0B132B); // Deep Midnight Navy
+const _kSteelBlue   = Color(0xFF3A506B); // Muted Steel Blue
+const _kSkyCyan     = Color(0xFF5BC0DE); // Bright Sky Cyan
+const _kWarmPeach   = Color(0xFFF4D6B0); // Warm Cream Peach
+const _kAmberOrange = Color(0xFFD97706); // Rich Amber Orange
+const _kSunnyYellow = Color(0xFFFFD35B); // Soft Sunny Yellow
 
 // ─────────────────────────────────────────────
 //  HomePage Widget
@@ -156,7 +162,7 @@ class _HomePageState extends State<HomePage>
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: isDark ? const Color(0xFF1C4438) : const Color(0xFFE2E8F0),
+                  color: isDark ? const Color(0xFF3A506B) : const Color(0xFFE2E8F0),
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -176,12 +182,12 @@ class _HomePageState extends State<HomePage>
                 width: 42,
                 height: 42,
                 decoration: BoxDecoration(
-                  color: const Color(0xFF2D6A4F).withValues(alpha: 0.12),
+                  color: _kAmberOrange.withValues(alpha: 0.14),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: const Icon(
                   Icons.post_add_rounded,
-                  color: Color(0xFF2D6A4F),
+                  color: _kAmberOrange,
                 ),
               ),
               title: Text(
@@ -313,7 +319,7 @@ class _HomePageState extends State<HomePage>
             _buildHeader(),
             Expanded(
               child: RefreshIndicator(
-                color: const Color(0xFF144D37),
+                color: _kAmberOrange,
                 onRefresh: () async {
                   await Future.wait([
                     BookingService.instance.fetchBookings(),
@@ -362,7 +368,7 @@ class _HomePageState extends State<HomePage>
   Widget _buildHeader() {
     return Container(
       decoration: const BoxDecoration(
-        color: Color(0xFF144D37),
+        color: _kNavy,
         borderRadius: BorderRadius.only(
           bottomLeft: Radius.circular(28),
           bottomRight: Radius.circular(28),
@@ -371,16 +377,20 @@ class _HomePageState extends State<HomePage>
       clipBehavior: Clip.antiAlias,
       child: Stack(
         children: [
-          // Background modern house image
+          // Background modern house image (scaled slightly to trim white letterbox bars cleanly)
           Positioned.fill(
-            child: Image.asset(
-              'lib/images/homeease_header_background.png',
-              fit: BoxFit.cover,
+            child: Transform.scale(
+              scale: 1.56,
               alignment: Alignment.centerRight,
-              errorBuilder: (_, _, _) => const SizedBox.shrink(),
+              child: Image.asset(
+                'lib/images/banner2.jpeg',
+                fit: BoxFit.cover,
+                alignment: const Alignment(0.85, 0.0),
+                errorBuilder: (_, _, _) => const SizedBox.shrink(),
+              ),
             ),
           ),
-          // Subtle green gradient overlay on the left to ensure high contrast & clarity
+          // Subtle Deep Midnight Navy gradient on the left so header text stays crisp
           Positioned.fill(
             child: DecoratedBox(
               decoration: BoxDecoration(
@@ -388,11 +398,30 @@ class _HomePageState extends State<HomePage>
                   begin: Alignment.centerLeft,
                   end: Alignment.centerRight,
                   colors: [
-                    const Color(0xFF0F3E2C).withValues(alpha: 0.88),
-                    const Color(0xFF0F3E2C).withValues(alpha: 0.50),
+                    _kNavy.withValues(alpha: 0.78),
+                    _kHeaderGreen.withValues(alpha: 0.35),
                     Colors.transparent,
                   ],
-                  stops: const [0.0, 0.55, 1.0],
+                  stops: const [0.0, 0.45, 1.0],
+                ),
+              ),
+            ),
+          ),
+          // Subtle Warm Amber bottom-right decorative ribbon matching brand mockup
+          Positioned(
+            bottom: 0,
+            right: 0,
+            left: 0,
+            height: 6,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    Colors.transparent,
+                    _kAmberOrange.withValues(alpha: 0.75),
+                    _kAmberOrange,
+                  ],
+                  stops: const [0.55, 0.80, 1.0],
                 ),
               ),
             ),
@@ -424,7 +453,11 @@ class _HomePageState extends State<HomePage>
                                   height: 42,
                                   decoration: BoxDecoration(
                                     shape: BoxShape.circle,
-                                    color: Colors.white.withValues(alpha: 0.16),
+                                    color: _kHeaderGreen.withValues(alpha: 0.75),
+                                    border: Border.all(
+                                      color: _kSkyCyan.withValues(alpha: 0.45),
+                                      width: 1.2,
+                                    ),
                                   ),
                                   alignment: Alignment.center,
                                   child: const Icon(
@@ -435,25 +468,29 @@ class _HomePageState extends State<HomePage>
                                 ),
                                 if (unread > 0)
                                   Positioned(
-                                    top: 0,
-                                    right: 0,
+                                    top: -1,
+                                    right: -1,
                                     child: Container(
                                       padding: const EdgeInsets.all(2.5),
                                       constraints: const BoxConstraints(
-                                        minWidth: 17,
-                                        minHeight: 17,
+                                        minWidth: 18,
+                                        minHeight: 18,
                                       ),
                                       decoration: const BoxDecoration(
-                                        color: Color(0xFFE53935),
+                                        gradient: LinearGradient(
+                                          colors: [_kSunnyYellow, _kAmberOrange],
+                                          begin: Alignment.topLeft,
+                                          end: Alignment.bottomRight,
+                                        ),
                                         shape: BoxShape.circle,
                                       ),
                                       alignment: Alignment.center,
                                       child: Text(
                                         unread > 99 ? '99+' : '$unread',
                                         style: const TextStyle(
-                                          color: Colors.white,
+                                          color: _kNavy,
                                           fontSize: 10,
-                                          fontWeight: FontWeight.w800,
+                                          fontWeight: FontWeight.w900,
                                           height: 1.0,
                                         ),
                                       ),
@@ -486,13 +523,23 @@ class _HomePageState extends State<HomePage>
                                       errorBuilder: (_, _, _) => const _HomeEaseLogo(size: 26, color: Colors.white),
                                     ),
                                     const SizedBox(width: 8),
-                                    const Text(
-                                      'HomeEase',
-                                      style: TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 22,
-                                        fontWeight: FontWeight.w800,
-                                        letterSpacing: -0.3,
+                                    RichText(
+                                      text: const TextSpan(
+                                        style: TextStyle(
+                                          fontSize: 22,
+                                          fontWeight: FontWeight.w800,
+                                          letterSpacing: -0.3,
+                                        ),
+                                        children: [
+                                          TextSpan(
+                                            text: 'Home',
+                                            style: TextStyle(color: Colors.white),
+                                          ),
+                                          TextSpan(
+                                            text: 'Ease',
+                                            style: TextStyle(color: _kSkyCyan),
+                                          ),
+                                        ],
                                       ),
                                     ),
                                   ],
@@ -501,7 +548,7 @@ class _HomePageState extends State<HomePage>
                                 Text(
                                   'Home Services at Your Doorstep'.tr,
                                   style: const TextStyle(
-                                    color: Color(0xFFBCE3CA),
+                                    color: Color(0xFFB8D4E8),
                                     fontSize: 12,
                                     fontWeight: FontWeight.w500,
                                     letterSpacing: 0.1,
@@ -529,10 +576,10 @@ class _HomePageState extends State<HomePage>
                                     vertical: 6,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: Colors.white.withValues(alpha: 0.18),
+                                    color: _kSteelBlue.withValues(alpha: 0.65),
                                     borderRadius: BorderRadius.circular(18),
                                     border: Border.all(
-                                      color: Colors.white.withValues(alpha: 0.25),
+                                      color: _kSkyCyan.withValues(alpha: 0.35),
                                     ),
                                   ),
                                   child: Row(
@@ -576,16 +623,16 @@ class _HomePageState extends State<HomePage>
                                   height: 38,
                                   decoration: BoxDecoration(
                                     shape: BoxShape.circle,
-                                    color: Colors.black.withValues(alpha: 0.25),
+                                    color: _kNavy.withValues(alpha: 0.85),
                                     border: Border.all(
-                                      color: isDark ? const Color(0xFFFACC15) : const Color(0xFF86EFAC),
+                                      color: isDark ? _kSunnyYellow : _kSteelBlue,
                                       width: 1.6,
                                     ),
                                   ),
                                   alignment: Alignment.center,
                                   child: Icon(
                                     isDark ? Icons.light_mode_rounded : Icons.nightlight_round,
-                                    color: const Color(0xFFFDE047),
+                                    color: _kSunnyYellow,
                                     size: 19,
                                   ),
                                 ),
@@ -734,12 +781,13 @@ class _HomePageState extends State<HomePage>
         child: Container(
           height: 155,
           decoration: BoxDecoration(
+            color: _kNavy,
             borderRadius: BorderRadius.circular(20),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.06),
+                color: _kNavy.withValues(alpha: 0.16),
                 blurRadius: 14,
-                offset: const Offset(0, 4),
+                offset: const Offset(0, 5),
               ),
             ],
           ),
@@ -755,10 +803,37 @@ class _HomePageState extends State<HomePage>
                 errorBuilder: (_, _, _) => Container(
                   decoration: const BoxDecoration(
                     gradient: LinearGradient(
-                      colors: [
-                        Color(0xFFD6F5EC),
-                        Color(0xFFE8F8F5),
-                      ],
+                      colors: [_kNavy, _kHeaderGreen, _kSteelBlue],
+                    ),
+                  ),
+                ),
+              ),
+              // Deep Midnight Navy -> Dark Slate Blue left-to-right overlay matching mockup
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.centerLeft,
+                    end: Alignment.centerRight,
+                    colors: [
+                      _kNavy,
+                      _kHeaderGreen.withValues(alpha: 0.94),
+                      _kSteelBlue.withValues(alpha: 0.58),
+                      Colors.transparent,
+                    ],
+                    stops: const [0.0, 0.38, 0.62, 0.85],
+                  ),
+                ),
+              ),
+              // Accent Amber Orange bottom-right corner ribbon
+              const Positioned(
+                bottom: 0,
+                right: 0,
+                width: 90,
+                height: 6,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [_kSunnyYellow, _kAmberOrange],
                     ),
                   ),
                 ),
@@ -775,20 +850,27 @@ class _HomePageState extends State<HomePage>
                         style: TextStyle(
                           fontFamily: 'Inter',
                           fontSize: 17,
-                          height: 1.2,
-                          color: Color(0xFF0F2D1F),
+                          height: 1.22,
+                          color: Colors.white,
                           fontWeight: FontWeight.w900,
                           letterSpacing: -0.3,
                         ),
                         children: [
                           TextSpan(
                             text: 'Reliable\nHome Services\n',
-                            style: TextStyle(color: Color(0xFF0F2D1F)),
+                            style: TextStyle(color: Colors.white),
                           ),
                           TextSpan(
-                            text: 'for a Better Home',
+                            text: 'for a ',
                             style: TextStyle(
-                              color: Color(0xFF1B6B4A),
+                              color: Color(0xFFD6E6F2),
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          TextSpan(
+                            text: 'Better Home',
+                            style: TextStyle(
+                              color: _kSunnyYellow,
                               fontWeight: FontWeight.w800,
                             ),
                           ),
@@ -796,16 +878,20 @@ class _HomePageState extends State<HomePage>
                       ),
                     ),
                     const SizedBox(height: 12),
-                    // "Book a Service ->" Pill Button
+                    // "Book a Service ->" Rich Amber Orange Pill Button
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF144D37),
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFFF59E0B), _kAmberOrange],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
                         borderRadius: BorderRadius.circular(24),
                         boxShadow: [
                           BoxShadow(
-                            color: const Color(0xFF144D37).withValues(alpha: 0.35),
-                            blurRadius: 8,
+                            color: _kAmberOrange.withValues(alpha: 0.40),
+                            blurRadius: 10,
                             offset: const Offset(0, 3),
                           ),
                         ],
@@ -901,7 +987,7 @@ class _HomePageState extends State<HomePage>
                           width: 8,
                           height: 8,
                           decoration: const BoxDecoration(
-                            color: Color(0xFF2E7D45),
+                            color: Color(0xFF3A506B),
                             shape: BoxShape.circle,
                           ),
                         ),
@@ -970,6 +1056,7 @@ class _HomePageState extends State<HomePage>
               _sectionHeader(
                 'Care Requests & Posts'.tr,
                 posts.isEmpty ? 'Add Post'.tr : '${'Add Post'.tr} (${posts.length})',
+                actionColorOverride: _kAmberOrange,
                 onTap: () => Navigator.pushNamed(context, AppRoutes.addPost),
               ),
               const SizedBox(height: 14),
@@ -983,11 +1070,15 @@ class _HomePageState extends State<HomePage>
                       width: double.infinity,
                       padding: const EdgeInsets.all(18),
                       decoration: BoxDecoration(
-                        color: _kCard,
+                        color: ThemeService.instance.isDarkMode
+                            ? _kCard
+                            : const Color(0xFFFFF8EE),
                         borderRadius: BorderRadius.circular(20),
                         border: Border.all(
-                          color: _kHeaderGreen.withValues(alpha: 0.22),
-                          width: 1.2,
+                          color: ThemeService.instance.isDarkMode
+                              ? _kWarmPeach.withValues(alpha: 0.3)
+                              : _kWarmPeach,
+                          width: 1.3,
                         ),
                         boxShadow: [
                           BoxShadow(
@@ -1002,12 +1093,14 @@ class _HomePageState extends State<HomePage>
                           Container(
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
-                              color: _kHeaderGreen.withValues(alpha: 0.1),
-                              borderRadius: BorderRadius.circular(16),
+                              color: ThemeService.instance.isDarkMode
+                                  ? _kAmberOrange.withValues(alpha: 0.2)
+                                  : _kWarmPeach,
+                              shape: BoxShape.circle,
                             ),
                             child: const Icon(
                               Icons.post_add_rounded,
-                              color: _kHeaderGreen,
+                              color: _kAmberOrange,
                               size: 26,
                             ),
                           ),
@@ -1036,14 +1129,18 @@ class _HomePageState extends State<HomePage>
                             ),
                           ),
                           Container(
-                            padding: const EdgeInsets.all(6),
+                            padding: const EdgeInsets.all(8),
                             decoration: BoxDecoration(
-                              color: _kHeaderGreen.withValues(alpha: 0.1),
+                              color: ThemeService.instance.isDarkMode
+                                  ? _kAmberOrange.withValues(alpha: 0.22)
+                                  : _kWarmPeach,
                               shape: BoxShape.circle,
                             ),
-                            child: const Icon(
+                            child: Icon(
                               Icons.add_rounded,
-                              color: _kHeaderGreen,
+                              color: ThemeService.instance.isDarkMode
+                                  ? _kSunnyYellow
+                                  : _kNavy,
                               size: 20,
                             ),
                           ),
@@ -1180,9 +1277,15 @@ class _HomePageState extends State<HomePage>
     );
   }
 
-  Widget _sectionHeader(String title, String action, {VoidCallback? onTap}) {
+  Widget _sectionHeader(
+    String title,
+    String action, {
+    VoidCallback? onTap,
+    Color? actionColorOverride,
+  }) {
     final isDark = ThemeService.instance.isDarkMode;
-    final actionColor = isDark ? const Color(0xFF52B788) : _kHeaderGreen;
+    final actionColor =
+        actionColorOverride ?? (isDark ? _kSkyCyan : _kSteelBlue);
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -1204,7 +1307,7 @@ class _HomePageState extends State<HomePage>
               style: TextStyle(
                 color: actionColor,
                 fontSize: 13,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ),
@@ -1225,13 +1328,13 @@ class _BookingTile extends StatelessWidget {
   Widget build(BuildContext context) {
     Color statusColor;
     if (booking.status == 'Requested') {
-      statusColor = const Color(0xFFE09000);
+      statusColor = _kAmberOrange;
     } else if (booking.status == 'Confirmed') {
-      statusColor = const Color(0xFF2D6A4F);
+      statusColor = _kSteelBlue;
     } else if (booking.status == 'Cancelled') {
       statusColor = Colors.redAccent;
     } else {
-      statusColor = const Color(0xFF2BAAAA);
+      statusColor = _kSkyCyan;
     }
 
     return Container(
@@ -1385,7 +1488,7 @@ class _PostCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
             color: isAccepted
-                ? const Color(0xFF52B788)
+                ? const Color(0xFF5BC0DE)
                 : const Color(0xFFEAEFF5),
             width: isAccepted ? 1.5 : 1.2,
           ),
@@ -1437,16 +1540,16 @@ class _PostCard extends StatelessWidget {
                   ),
                   decoration: BoxDecoration(
                     color: isAccepted
-                        ? const Color(0xFFE9F5EC)
-                        : const Color(0xFFE8F5E9),
+                        ? const Color(0xFFEAF4FA)
+                        : const Color(0xFFEAF4FA),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
                     isAccepted ? 'Booked' : 'Open',
                     style: TextStyle(
                       color: isAccepted
-                          ? const Color(0xFF1B5E20)
-                          : const Color(0xFF2E7D45),
+                          ? const Color(0xFF1C2541)
+                          : const Color(0xFF3A506B),
                       fontSize: 10,
                       fontWeight: FontWeight.w700,
                     ),

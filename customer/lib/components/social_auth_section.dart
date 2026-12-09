@@ -86,7 +86,7 @@ class _SocialAuthSectionState extends State<SocialAuthSection> {
             ),
           ],
         ),
-        backgroundColor: const Color(0xFF2D6A4F),
+        backgroundColor: const Color(0xFF1C2541),
         behavior: SnackBarBehavior.floating,
         duration: const Duration(seconds: 2),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -257,7 +257,7 @@ class _SocialAuthSectionState extends State<SocialAuthSection> {
                     height: 20,
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
-                      valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF2D6A4F)),
+                      valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF1C2541)),
                     ),
                   )
                 : Row(

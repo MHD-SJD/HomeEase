@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import '../services/post_service.dart';
 import '../services/theme_service.dart';
 
-const Color _kHeaderGreen = Color(0xFF2D6A4F);
-const Color _kMint = Color(0xFF52B788);
+const Color _kHeaderGreen = Color(0xFF1C2541);
+const Color _kMint = Color(0xFF5BC0DE);
 Color get _kCard => ThemeService.instance.card;
 Color get _kText => ThemeService.instance.text;
 Color get _kSubtext => ThemeService.instance.subtext;
@@ -356,7 +356,7 @@ class _QuotationsSheetState extends State<_QuotationsSheet> {
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               color: isAccepted
-                  ? (ThemeService.instance.isDarkMode ? _kHeaderGreen.withValues(alpha: 0.25) : const Color(0xFFE9F5EC))
+                  ? (ThemeService.instance.isDarkMode ? _kHeaderGreen.withValues(alpha: 0.25) : const Color(0xFFEAF4FA))
                   : _kCard,
               borderRadius: BorderRadius.circular(16),
               border: Border.all(

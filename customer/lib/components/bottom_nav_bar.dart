@@ -7,9 +7,11 @@ import 'package:flutter/material.dart';
 //  The navbar and green "+" button have a dedicated gap so they never touch.
 // ─────────────────────────────────────────────────────────────────────────────
 
-const _kPillColor       = Color(0xFF1B3A2D);
-const _kPlusGreenTop    = Color(0xFF38B27E); // vibrant fresh green
-const _kPlusGreenBottom = Color(0xFF2D6A4F); // deep theme green
+const _kPillColor       = Color(0xFF0B132B); // Deep Midnight Navy
+const _kPlusAmberTop    = Color(0xFFF59E0B); // Warm Amber highlight
+const _kPlusAmberBottom = Color(0xFFD97706); // Rich Amber Orange
+const _kBubbleSkyTop    = Color(0xFFD4F1FA); // Soft Bright Sky Cyan tint
+const _kBubbleSkyBottom = Color(0xFFA7E3F5); // Bright Sky Cyan tint
 const _kBubbleSize      = 52.0;
 const _kPillTop         = 14.0;
 const _kPillHeight      = 64.0;
@@ -102,17 +104,17 @@ class _WaterDropNavBarState extends State<WaterDropNavBar> {
                         height: _kBubbleSize,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          gradient: RadialGradient(
+                          gradient: const RadialGradient(
                             colors: [
-                              Colors.white.withValues(alpha: 0.96),
-                              Colors.white.withValues(alpha: 0.82),
+                              _kBubbleSkyTop,
+                              _kBubbleSkyBottom,
                             ],
-                            center: const Alignment(-0.3, -0.4),
+                            center: Alignment(-0.3, -0.4),
                             radius: 0.85,
                           ),
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.white.withValues(alpha: 0.35),
+                              color: const Color(0xFF5BC0DE).withValues(alpha: 0.35),
                               blurRadius: 12,
                               spreadRadius: 1,
                             ),
@@ -175,7 +177,7 @@ class _WaterDropNavBarState extends State<WaterDropNavBar> {
                       ),
                     ),
 
-                    // ── 4. Green "+" Button Floating Inside the Notch ─────────
+                    // ── 4. Rich Amber Orange "+" Button Floating Inside the Notch ──
                     Positioned(
                       top: 4,
                       child: GestureDetector(
@@ -195,15 +197,15 @@ class _WaterDropNavBarState extends State<WaterDropNavBar> {
                               shape: BoxShape.circle,
                               gradient: const LinearGradient(
                                 colors: [
-                                  _kPlusGreenTop,
-                                  _kPlusGreenBottom,
+                                  _kPlusAmberTop,
+                                  _kPlusAmberBottom,
                                 ],
                                 begin: Alignment.topLeft,
                                 end: Alignment.bottomRight,
                               ),
                               boxShadow: [
                                 BoxShadow(
-                                  color: _kPlusGreenBottom.withValues(alpha: 0.45),
+                                  color: _kPlusAmberBottom.withValues(alpha: 0.45),
                                   blurRadius: 14,
                                   offset: const Offset(0, 5),
                                 ),

@@ -11,9 +11,9 @@ Color get _kCard        => ThemeService.instance.card;
 Color get _kText        => ThemeService.instance.text;
 Color get _kSubtext     => ThemeService.instance.subtext;
 Color get _kBorder      => ThemeService.instance.border;
-const _kHeaderGreen = Color(0xFF2D6A4F);
-const _kThemeGreen  = Color(0xFF1B4D3E);
-const _kMint        = Color(0xFF3ED8B4);
+const _kHeaderGreen = Color(0xFF1C2541);
+const _kThemeGreen  = Color(0xFF0B132B);
+const _kMint        = Color(0xFF5BC0DE);
 const _kRed         = Color(0xFFE53935);
 
 class InboxPage extends StatefulWidget {

@@ -119,7 +119,7 @@ class _SosSafetySheetState extends State<SosSafetySheet> {
   // ── 1. If NO Provider is currently booked ──────────────────────────
   Widget _buildNoActiveBookingView() {
     final t = ThemeService.instance;
-    final accentGreen = t.isDarkMode ? const Color(0xFF52B788) : const Color(0xFF2D6A4F);
+    final accentGreen = t.isDarkMode ? const Color(0xFF5BC0DE) : const Color(0xFF1C2541);
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -136,10 +136,10 @@ class _SosSafetySheetState extends State<SosSafetySheet> {
         Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: t.isDarkMode ? const Color(0xFFE09000).withValues(alpha: 0.2) : const Color(0xFFFFF4E4),
+            color: t.isDarkMode ? const Color(0xFFD97706).withValues(alpha: 0.2) : const Color(0xFFFFF4E4),
             shape: BoxShape.circle,
           ),
-          child: const Icon(Icons.shield_outlined, color: Color(0xFFE09000), size: 36),
+          child: const Icon(Icons.shield_outlined, color: Color(0xFFD97706), size: 36),
         ),
         const SizedBox(height: 14),
         Text(
@@ -182,7 +182,7 @@ class _SosSafetySheetState extends State<SosSafetySheet> {
                   Navigator.pushNamed(context, AppRoutes.peoples);
                 },
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF2D6A4F),
+                  backgroundColor: const Color(0xFF1C2541),
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 12),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
@@ -204,7 +204,7 @@ class _SosSafetySheetState extends State<SosSafetySheet> {
   ) {
     final t = ThemeService.instance;
     final isDark = t.isDarkMode;
-    final accentGreen = isDark ? const Color(0xFF52B788) : const Color(0xFF2D6A4F);
+    final accentGreen = isDark ? const Color(0xFF5BC0DE) : const Color(0xFF1C2541);
     final locationText = booking.location.isNotEmpty
         ? booking.location
         : (user.fullAddress.isNotEmpty ? user.fullAddress : 'Current Location');
@@ -309,7 +309,7 @@ class _SosSafetySheetState extends State<SosSafetySheet> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF2E7D45).withValues(alpha: 0.2),
+                      color: const Color(0xFF3A506B).withValues(alpha: 0.2),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(

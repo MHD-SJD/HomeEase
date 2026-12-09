@@ -22,7 +22,7 @@ class LanguageSelectionModal extends StatelessWidget {
     final cardColor = ThemeService.instance.card;
     final textColor = ThemeService.instance.text;
     final subtextColor = ThemeService.instance.subtext;
-    final primaryColor = isDark ? const Color(0xFF52B788) : const Color(0xFF2D6A4F);
+    final primaryColor = isDark ? const Color(0xFF5BC0DE) : const Color(0xFF1C2541);
 
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
@@ -40,7 +40,7 @@ class LanguageSelectionModal extends StatelessWidget {
               width: 44,
               height: 4,
               decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF1C4438) : Colors.grey.shade300,
+                color: isDark ? const Color(0xFF3A506B) : Colors.grey.shade300,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -91,7 +91,7 @@ class LanguageSelectionModal extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 16),
-          Divider(height: 1, color: isDark ? const Color(0xFF1C4438) : const Color(0xFFE2E8F0)),
+          Divider(height: 1, color: isDark ? const Color(0xFF3A506B) : const Color(0xFFE2E8F0)),
           const SizedBox(height: 12),
 
           ...AppLanguage.values.map((lang) {
@@ -134,12 +134,12 @@ class LanguageSelectionModal extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: isSelected
                         ? primaryColor.withValues(alpha: isDark ? 0.2 : 0.1)
-                        : (isDark ? const Color(0xFF0F261F) : const Color(0xFFF8FAFC)),
+                        : (isDark ? const Color(0xFF0B132B) : const Color(0xFFF8FAFC)),
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(
                       color: isSelected
                           ? primaryColor
-                          : (isDark ? const Color(0xFF1C4438) : const Color(0xFFE2E8F0)),
+                          : (isDark ? const Color(0xFF3A506B) : const Color(0xFFE2E8F0)),
                       width: isSelected ? 1.8 : 1.0,
                     ),
                   ),

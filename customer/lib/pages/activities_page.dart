@@ -68,7 +68,7 @@ class ActivitiesPage extends StatefulWidget {
 }
 
 class _ActivitiesPageState extends State<ActivitiesPage> {
-  static const _kHeaderGreen = Color(0xFF2D6A4F);
+  static const _kHeaderGreen = Color(0xFF1C2541);
   static const _kGold = Color(0xFFF59E0B);
 
   final TextEditingController _searchController = TextEditingController();

@@ -109,7 +109,7 @@ class _SosLiveEmergencyPageState extends State<SosLiveEmergencyPage>
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
           title: Row(
             children: [
-              const Icon(Icons.shield_outlined, color: Color(0xFF2E7D45), size: 28),
+              const Icon(Icons.shield_outlined, color: Color(0xFF3A506B), size: 28),
               const SizedBox(width: 10),
               Text(
                 'I Am Safe',
@@ -134,14 +134,14 @@ class _SosLiveEmergencyPageState extends State<SosLiveEmergencyPage>
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
                     content: const Text('✓ SOS Alert Deactivated. Safe status broadcasted.'),
-                    backgroundColor: const Color(0xFF2D6A4F),
+                    backgroundColor: const Color(0xFF1C2541),
                     behavior: SnackBarBehavior.floating,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                   ),
                 );
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF2D6A4F),
+                backgroundColor: const Color(0xFF1C2541),
                 foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               ),

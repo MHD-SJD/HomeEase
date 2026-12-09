@@ -24,7 +24,7 @@ class RateProviderSheet extends StatefulWidget {
 }
 
 class _RateProviderSheetState extends State<RateProviderSheet> {
-  static const _kHeaderGreen = Color(0xFF2D6A4F);
+  static const _kHeaderGreen = Color(0xFF1C2541);
   static const _kGold = Color(0xFFF59E0B);
 
   double _rating = 5.0;

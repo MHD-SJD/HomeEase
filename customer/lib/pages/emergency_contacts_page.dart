@@ -49,7 +49,7 @@ class _EmergencyContactsPageState extends State<EmergencyContactsPage> {
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
           title: Row(
             children: [
-              const Icon(Icons.person_add_alt_1_rounded, color: Color(0xFF2D6A4F), size: 24),
+              const Icon(Icons.person_add_alt_1_rounded, color: Color(0xFF1C2541), size: 24),
               const SizedBox(width: 8),
               Text(
                 'Add Emergency Contact',
@@ -132,13 +132,13 @@ class _EmergencyContactsPageState extends State<EmergencyContactsPage> {
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
                     content: Text('Emergency contact saved successfully.'),
-                    backgroundColor: Color(0xFF2D6A4F),
+                    backgroundColor: Color(0xFF1C2541),
                     behavior: SnackBarBehavior.floating,
                   ),
                 );
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF2D6A4F),
+                backgroundColor: const Color(0xFF1C2541),
                 foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               ),
@@ -177,7 +177,7 @@ class _EmergencyContactsPageState extends State<EmergencyContactsPage> {
           ),
           floatingActionButton: FloatingActionButton.extended(
             onPressed: _showAddDialog,
-            backgroundColor: const Color(0xFF2D6A4F),
+            backgroundColor: const Color(0xFF1C2541),
             foregroundColor: Colors.white,
             icon: const Icon(Icons.person_add_rounded),
             label: const Text('Add Contact', style: TextStyle(fontWeight: FontWeight.bold)),
@@ -189,9 +189,9 @@ class _EmergencyContactsPageState extends State<EmergencyContactsPage> {
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: isDark ? t.card : const Color(0xFFE8F5E9),
+                  color: isDark ? t.card : const Color(0xFFEAF4FA),
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: isDark ? t.border : const Color(0xFFC8E6C9)),
+                  border: Border.all(color: isDark ? t.border : const Color(0xFFB8D8EB)),
                 ),
                 child: Row(
                   children: [
@@ -201,7 +201,7 @@ class _EmergencyContactsPageState extends State<EmergencyContactsPage> {
                         color: isDark ? t.bg : Colors.white,
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(Icons.shield_rounded, color: Color(0xFF2E7D45), size: 24),
+                      child: const Icon(Icons.shield_rounded, color: Color(0xFF3A506B), size: 24),
                     ),
                     const SizedBox(width: 14),
                     Expanded(
@@ -210,12 +210,12 @@ class _EmergencyContactsPageState extends State<EmergencyContactsPage> {
                         children: [
                           Text(
                             'SOS Safety Shield Active',
-                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: isDark ? const Color(0xFF52B788) : const Color(0xFF1B5E20)),
+                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: isDark ? const Color(0xFF5BC0DE) : const Color(0xFF1C2541)),
                           ),
                           const SizedBox(height: 4),
                           Text(
                             'When SOS is pressed, your live address and on-site technician info will be dispatched to these contacts via emergency SMS.',
-                            style: TextStyle(fontSize: 11, color: isDark ? t.subtext : const Color(0xFF2E7D45), height: 1.3),
+                            style: TextStyle(fontSize: 11, color: isDark ? t.subtext : const Color(0xFF3A506B), height: 1.3),
                           ),
                         ],
                       ),

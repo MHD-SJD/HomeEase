@@ -8,10 +8,10 @@ import 'services/theme_service.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await ApiClient.instance.init();
+  await ApiClient.instance.init();  
   await LanguageService.instance.init();
   await ThemeService.instance.init();
-  runApp(const CareConnectApp());
+  runApp(const CareConnectApp());  // runthe flutter application
 }
 
 class CareConnectApp extends StatelessWidget {
@@ -33,7 +33,9 @@ class CareConnectApp extends StatelessWidget {
           theme: ThemeData(
             brightness: Brightness.light,
             colorScheme: ColorScheme.fromSeed(
-              seedColor: const Color(0xFF2D6A4F),
+              seedColor: const Color(0xFF1C2541),
+              primary: const Color(0xFF1C2541),
+              secondary: const Color(0xFFD97706),
               brightness: Brightness.light,
             ),
             scaffoldBackgroundColor: const Color(0xFFF4F7FB),
@@ -44,12 +46,14 @@ class CareConnectApp extends StatelessWidget {
           darkTheme: ThemeData(
             brightness: Brightness.dark,
             colorScheme: ColorScheme.fromSeed(
-              seedColor: const Color(0xFF2D6A4F),
+              seedColor: const Color(0xFF5BC0DE),
+              primary: const Color(0xFF5BC0DE),
+              secondary: const Color(0xFFD97706),
               brightness: Brightness.dark,
-              surface: const Color(0xFF132F27),
+              surface: const Color(0xFF1C2541),
             ),
-            scaffoldBackgroundColor: const Color(0xFF0A1F1B),
-            cardColor: const Color(0xFF132F27),
+            scaffoldBackgroundColor: const Color(0xFF0B132B),
+            cardColor: const Color(0xFF1C2541),
             fontFamily: 'Roboto',
             useMaterial3: true,
           ),

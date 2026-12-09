@@ -12,9 +12,9 @@ Color get _kCard        => ThemeService.instance.card;
 Color get _kText        => ThemeService.instance.text;
 Color get _kSubtext     => ThemeService.instance.subtext;
 Color get _kBorder      => ThemeService.instance.border;
-const _kHeaderGreen = Color(0xFF2D6A4F);
-const _kGreenActive = Color(0xFF2E7D45);
-const _kAmber       = Color(0xFFE09000);
+const _kHeaderGreen = Color(0xFF1C2541);
+const _kGreenActive = Color(0xFF3A506B);
+const _kAmber       = Color(0xFFD97706);
 const _kTeal        = Color(0xFF2BAAAA);
 
 class MonthlyCalendarPage extends StatefulWidget {
@@ -476,7 +476,7 @@ class _MonthlyCalendarPageState extends State<MonthlyCalendarPage>
       statusFg = _kAmber;
       statusIcon = Icons.pending_actions_rounded;
     } else if (booking.status == 'Confirmed') {
-      statusBg = const Color(0xFFE9F5EC);
+      statusBg = const Color(0xFFEAF4FA);
       statusFg = _kGreenActive;
       statusIcon = Icons.event_available_rounded;
     } else {
@@ -662,13 +662,13 @@ class _MonthlyCalendarPageState extends State<MonthlyCalendarPage>
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFE9F5EC),
+                  color: const Color(0xFFEAF4FA),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: const Text(
                   'Care Post',
                   style: TextStyle(
-                    color: Color(0xFF2E7D45),
+                    color: Color(0xFF3A506B),
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
                   ),

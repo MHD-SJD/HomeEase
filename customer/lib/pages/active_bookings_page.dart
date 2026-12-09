@@ -13,9 +13,9 @@ Color get _kCard        => ThemeService.instance.card;
 Color get _kText        => ThemeService.instance.text;
 Color get _kSubtext     => ThemeService.instance.subtext;
 Color get _kBorder      => ThemeService.instance.border;
-const _kHeaderGreen = Color(0xFF2D6A4F);
-const _kGreenActive = Color(0xFF2E7D45);
-const _kAmber       = Color(0xFFE09000);
+const _kHeaderGreen = Color(0xFF1C2541);
+const _kGreenActive = Color(0xFF3A506B);
+const _kAmber       = Color(0xFFD97706);
 const _kTeal        = Color(0xFF2BAAAA);
 
 class ActiveBookingsPage extends StatefulWidget {
@@ -376,11 +376,11 @@ class _ActiveBookingsPageState extends State<ActiveBookingsPage>
       statusFg = const Color(0xFF1E56A0);
       statusIcon = Icons.request_quote_rounded;
     } else if (item.status == 'Confirmed') {
-      statusBg = const Color(0xFFE9F5EC);
+      statusBg = const Color(0xFFEAF4FA);
       statusFg = _kGreenActive;
       statusIcon = Icons.event_available_rounded;
     } else if (item.status == 'Completed') {
-      statusBg = const Color(0xFFE9F5EC);
+      statusBg = const Color(0xFFEAF4FA);
       statusFg = _kGreenActive;
       statusIcon = Icons.task_alt_rounded;
     } else if (item.status == 'Cancelled' || item.status == 'Rejected') {

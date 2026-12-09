@@ -10,7 +10,7 @@ import '../validation/validators.dart';
 // ─────────────────────────────────────────────
 Color get _kBg          => ThemeService.instance.bg;
 Color get _kCard        => ThemeService.instance.card;
-const _kHeaderGreen = Color(0xFF2D6A4F);
+const _kHeaderGreen = Color(0xFF1C2541);
 Color get _kText        => ThemeService.instance.text;
 Color get _kSubtext     => ThemeService.instance.subtext;
 Color get _kBorder      => ThemeService.instance.border;
@@ -131,7 +131,7 @@ class _SignupPageState extends State<SignupPage>
               builder: (ctx) => AlertDialog(
                 backgroundColor: _kCard,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                icon: const Icon(Icons.mark_email_read_rounded, size: 48, color: Color(0xFF2D6A4F)),
+                icon: const Icon(Icons.mark_email_read_rounded, size: 48, color: Color(0xFF1C2541)),
                 title: const Text('Registration Submitted', style: TextStyle(fontWeight: FontWeight.bold)),
                 content: Text(msg),
                 actions: [
@@ -140,7 +140,7 @@ class _SignupPageState extends State<SignupPage>
                       Navigator.pop(ctx);
                       Navigator.pushReplacementNamed(context, AppRoutes.login);
                     },
-                    child: const Text('OK, Proceed to Login', style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF2D6A4F))),
+                    child: const Text('OK, Proceed to Login', style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF1C2541))),
                   ),
                 ],
               ),
@@ -414,7 +414,7 @@ class _SignupPageState extends State<SignupPage>
     return Container(
       decoration: const BoxDecoration(
         gradient: LinearGradient(
-          colors: [Color(0xFF1B4D3E), _kHeaderGreen, Color(0xFF40916C)],
+          colors: [Color(0xFF0B132B), _kHeaderGreen, Color(0xFF3A506B)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -498,7 +498,7 @@ class _SignupPageState extends State<SignupPage>
 
   // ── Member Badge ──────────────────────────────────────────
   Widget _buildMemberBadge() {
-    final accent = ThemeService.instance.isDarkMode ? const Color(0xFF52B788) : _kHeaderGreen;
+    final accent = ThemeService.instance.isDarkMode ? const Color(0xFF5BC0DE) : _kHeaderGreen;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
