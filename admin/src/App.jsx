@@ -96,6 +96,7 @@ export default function App() {
 
 
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [connectionError, setConnectionError] = useState(null);
 
 
 
@@ -116,6 +117,13 @@ export default function App() {
     setIsRefreshing(true);
 
     try {
+
+      const health = await AdminApi.checkConnection();
+      if (!health.ok) {
+        setConnectionError(health);
+        return;
+      }
+      setConnectionError(null);
 
       const [
         liveStats,
@@ -861,6 +869,26 @@ export default function App() {
         {/* Dynamic View Body */}
 
         <main className="flex-1 overflow-y-auto">
+
+          {connectionError && (
+            <div className="mx-6 mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="font-semibold">
+                  Backend server unreachable ({connectionError.message})
+                </p>
+                <p className="text-xs text-red-700 mt-0.5 break-all">
+                  API URL: <code className="font-mono">{connectionError.url}</code> — Check that your Railway backend is running and update <code className="font-mono">admin/.env</code> if the Railway domain changed.
+                </p>
+              </div>
+              <button
+                onClick={fetchBackendData}
+                disabled={isRefreshing}
+                className="px-3 py-1.5 rounded-lg bg-red-600 text-white text-xs font-semibold hover:bg-red-700 disabled:opacity-50"
+              >
+                {isRefreshing ? 'Retrying...' : 'Retry'}
+              </button>
+            </div>
+          )}
 
           {activeTab === 'dashboard' && (
 

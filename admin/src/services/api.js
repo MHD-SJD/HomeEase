@@ -1,9 +1,33 @@
 // HomeEase Admin Web API Client
 // Connects React Dashboard directly to the FastAPI Backend (supports VITE_API_BASE_URL for Railway)
 
-const API_BASE = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api/v1/admin').replace(/\/+$/, '');
+export const API_BASE = (
+  import.meta.env.VITE_API_BASE_URL ||
+  'https://homeease-production-f7439074.up.railway.app/api/v1/admin'
+).replace(/\/+$/, '');
 
 export const AdminApi = {
+  async checkConnection() {
+    try {
+      const res = await fetch(`${API_BASE}/dashboard/stats`);
+      if (res.ok) return { ok: true, status: res.status, url: API_BASE };
+      let detail = `HTTP ${res.status}`;
+      try {
+        const body = await res.json();
+        if (body?.message) detail = `HTTP ${res.status} — ${body.message}`;
+        else if (body?.detail) detail = `HTTP ${res.status} — ${body.detail}`;
+      } catch (_) {}
+      return { ok: false, status: res.status, message: detail, url: API_BASE };
+    } catch (e) {
+      return {
+        ok: false,
+        status: 0,
+        message: e?.message || 'Unable to reach backend server',
+        url: API_BASE,
+      };
+    }
+  },
+
   // 1. Dashboard live overview stats
   async getDashboardStats() {
     try {
