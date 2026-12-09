@@ -37,7 +37,7 @@ class _KycIntroPageState extends State<KycIntroPage> {
     final hasDraft = status == KycStatus.draft;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF6F9F7),
+      backgroundColor: const Color(0xFFF4F7FB),
       appBar: AppBar(
         title: const Text(
           'Identity Verification',

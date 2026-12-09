@@ -418,6 +418,10 @@ async def init_schema():
     ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_url TEXT;
     ALTER TABLE bookings ADD COLUMN IF NOT EXISTS review_skipped BOOLEAN DEFAULT FALSE;
     ALTER TABLE provider_profiles ADD COLUMN IF NOT EXISTS kyc_details JSONB DEFAULT '{}'::jsonb;
+    UPDATE provider_profiles
+    SET headline = TRIM(category) || ' Specialist'
+    WHERE LOWER(COALESCE(headline, '')) = 'certified plumber specialist'
+      AND LOWER(TRIM(COALESCE(category, ''))) NOT IN ('plumber', 'plumbing', '');
 
     CREATE TABLE IF NOT EXISTS category_requests (
         id UUID PRIMARY KEY DEFAULT gen_random_uuid(),

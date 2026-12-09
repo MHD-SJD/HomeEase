@@ -441,7 +441,7 @@ class _DayCalendarSchedulePageState extends State<DayCalendarSchedulePage> {
     switch (order.status) {
       case OrderStatus.accepted:
         cardBg = const Color(0xFFF0FDF4); // Soft mint/green
-        borderColor = const Color(0xFF86EFAC);
+        borderColor = const Color(0xFF5BC0DE);
         accentColor = AppColors.primaryGreen;
         break;
       case OrderStatus.inProgress:

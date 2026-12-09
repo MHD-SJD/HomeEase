@@ -791,7 +791,7 @@ class _QuickBookingAlertDialogState extends State<QuickBookingAlertDialog> {
                           decoration: BoxDecoration(
                             color: const Color(0xFFF0FDF4),
                             borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: const Color(0xFFBBF7D0)),
+                            border: Border.all(color: const Color(0xFFF4D6B0)),
                           ),
                           child: Row(
                             children: [
@@ -818,7 +818,7 @@ class _QuickBookingAlertDialogState extends State<QuickBookingAlertDialog> {
                                       'Guaranteed Quick Booking Fee',
                                       style: TextStyle(
                                         fontSize: 11,
-                                        color: Color(0xFF15803D),
+                                        color: Color(0xFF1C2541),
                                         fontWeight: FontWeight.w600,
                                       ),
                                     ),
@@ -827,7 +827,7 @@ class _QuickBookingAlertDialogState extends State<QuickBookingAlertDialog> {
                                       style: const TextStyle(
                                         fontSize: 17,
                                         fontWeight: FontWeight.w900,
-                                        color: Color(0xFF166534),
+                                        color: Color(0xFF1C2541),
                                       ),
                                     ),
                                   ],
@@ -839,7 +839,7 @@ class _QuickBookingAlertDialogState extends State<QuickBookingAlertDialog> {
                                   vertical: 4,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFDCFCE7),
+                                  color: const Color(0xFFFFF4E0),
                                   borderRadius: BorderRadius.circular(6),
                                 ),
                                 child: const Text(
@@ -847,7 +847,7 @@ class _QuickBookingAlertDialogState extends State<QuickBookingAlertDialog> {
                                   style: TextStyle(
                                     fontSize: 10.5,
                                     fontWeight: FontWeight.bold,
-                                    color: Color(0xFF15803D),
+                                    color: Color(0xFF1C2541),
                                   ),
                                 ),
                               ),

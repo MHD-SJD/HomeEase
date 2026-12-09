@@ -49,12 +49,14 @@ class MyApp extends StatelessWidget {
           ),
           theme: ThemeData(
             useMaterial3: true,
-            primaryColor: AppColors.primaryGreen,
-            scaffoldBackgroundColor: const Color(0xFFF6F9F7),
+            primaryColor: AppColors.slateBlue,
+            scaffoldBackgroundColor: AppColors.surfaceBg,
             colorScheme: ColorScheme.fromSeed(
-              seedColor: AppColors.primaryGreen,
-              primary: AppColors.primaryGreen,
-              secondary: AppColors.softSage,
+              seedColor: AppColors.slateBlue,
+              primary: AppColors.slateBlue,
+              secondary: AppColors.skyCyan,
+              tertiary: AppColors.amberOrange,
+              surface: Colors.white,
               brightness: Brightness.light,
             ),
             inputDecorationTheme: InputDecorationTheme(

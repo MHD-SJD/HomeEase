@@ -87,7 +87,7 @@ class _LoginPageState extends State<LoginPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAF9),
+      backgroundColor: const Color(0xFFF4F7FB),
       body: Stack(
         children: [
           // Ambient decorative background glow
@@ -183,37 +183,38 @@ class _LoginPageState extends State<LoginPage> {
                         ),
                         const SizedBox(height: 24),
 
-                        // Modern Hero Brand Icon
+                        // Modern Hero Brand Logo (HomeEaseSP Navy/Cyan/Amber)
                         Center(
                           child: Container(
-                            width: 84,
-                            height: 84,
+                            width: 88,
+                            height: 88,
+                            clipBehavior: Clip.antiAlias,
                             decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                colors: [AppColors.lightMint, Colors.white],
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                              ),
-                              shape: BoxShape.circle,
+                              color: AppColors.primaryNavy,
+                              borderRadius: BorderRadius.circular(24),
                               border: Border.all(
-                                color: const Color(0xFFBBF7D0),
+                                color: AppColors.skyCyan.withValues(alpha: 0.45),
                                 width: 2,
                               ),
                               boxShadow: [
                                 BoxShadow(
-                                  color: AppColors.primaryGreen.withValues(
-                                    alpha: 0.12,
+                                  color: AppColors.primaryNavy.withValues(
+                                    alpha: 0.22,
                                   ),
                                   blurRadius: 18,
                                   offset: const Offset(0, 6),
                                 ),
                               ],
                             ),
-                            child: const Center(
-                              child: Icon(
-                                Icons.home_repair_service_rounded,
-                                size: 40,
-                                color: AppColors.primaryGreen,
+                            child: Image.asset(
+                              'lib/Assets/images/logo_sp.png',
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, _, _) => const Center(
+                                child: Icon(
+                                  Icons.home_repair_service_rounded,
+                                  size: 40,
+                                  color: AppColors.skyCyan,
+                                ),
                               ),
                             ),
                           ),

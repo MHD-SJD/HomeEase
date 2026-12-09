@@ -487,14 +487,11 @@ class _PeoplesPageState extends State<PeoplesPage>
       final selLower = _selectedCategory.toLowerCase().trim();
       final selCanonLower = selectedCanonical.toLowerCase().trim();
       final catLower = c.category.toLowerCase().trim();
-      final catCanonLower = _detectCategory(c.role, c.category).toLowerCase().trim();
-      final roleLower = c.role.toLowerCase().trim();
+      final catCanonLower = _detectCategory('', c.category).toLowerCase().trim();
       final matchesCategory = _selectedCategory == 'All' ||
           catLower == selLower ||
           catLower == selCanonLower ||
-          catCanonLower == selCanonLower ||
-          roleLower.contains(selLower) ||
-          (selCanonLower != 'other' && roleLower.contains(selCanonLower));
+          catCanonLower == selCanonLower;
       final matchesSearch = _searchQuery.isEmpty ||
           c.name.toLowerCase().contains(_searchQuery.toLowerCase()) ||
           c.role.toLowerCase().contains(_searchQuery.toLowerCase()) ||

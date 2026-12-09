@@ -87,7 +87,7 @@ class QuickBookingService extends ChangeNotifier {
 
   Color get urgencyColor {
     final secs = remainingSeconds;
-    if (secs > 180) return const Color(0xFF16A34A); // Green (> 3 mins)
+    if (secs > 180) return const Color(0xFFD97706); // Green (> 3 mins)
     if (secs > 60) return const Color(0xFFD97706); // Amber (1 - 3 mins)
     return const Color(0xFFDC2626); // Red (< 1 min emergency!)
   }

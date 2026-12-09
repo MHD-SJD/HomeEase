@@ -352,7 +352,7 @@ class _DocumentUploadCardState extends State<DocumentUploadCard> {
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
                                 decoration: BoxDecoration(
-                                  color: Colors.green.shade50,
+                                  color: const Color(0xFFEAF6FA),
                                   borderRadius: BorderRadius.circular(4),
                                 ),
                                 child: Text(
@@ -360,7 +360,7 @@ class _DocumentUploadCardState extends State<DocumentUploadCard> {
                                   style: TextStyle(
                                     fontSize: 10,
                                     fontWeight: FontWeight.bold,
-                                    color: Colors.green.shade800,
+                                    color: const Color(0xFF1C2541),
                                   ),
                                 ),
                               ),

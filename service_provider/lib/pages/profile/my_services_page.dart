@@ -69,7 +69,7 @@ class _MyServicesPageState extends State<MyServicesPage> {
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
               gradient: const LinearGradient(
-                colors: [Color(0xFF008C68), AppColors.deepEvergreen],
+                colors: [Color(0xFF3A506B), AppColors.deepEvergreen],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
@@ -359,7 +359,7 @@ class _MyServicesPageState extends State<MyServicesPage> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: const Color(0xFFE1EBE5), width: 1.2),
+        border: Border.all(color: const Color(0xFFE2E8F0), width: 1.2),
         boxShadow: [
           BoxShadow(
             color: AppColors.deepEvergreen.withValues(alpha: 0.06),
@@ -381,7 +381,7 @@ class _MyServicesPageState extends State<MyServicesPage> {
                 ),
                 child: const Icon(
                   Icons.home_repair_service_outlined,
-                  color: Color(0xFF078563),
+                  color: Color(0xFF3A506B),
                   size: 23,
                 ),
               ),
@@ -392,7 +392,7 @@ class _MyServicesPageState extends State<MyServicesPage> {
                   style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    color: Color(0xFF688176),
+                    color: Color(0xFF5C6F84),
                   ),
                 ),
               ),
@@ -413,7 +413,7 @@ class _MyServicesPageState extends State<MyServicesPage> {
                     fontSize: 10,
                     fontWeight: FontWeight.w700,
                     color: service.isActive
-                        ? const Color(0xFF138252)
+                        ? const Color(0xFF1C2541)
                         : const Color(0xFF77847D),
                   ),
                 ),
@@ -444,7 +444,7 @@ class _MyServicesPageState extends State<MyServicesPage> {
                     service.pricingType,
                     style: const TextStyle(
                       fontSize: 11,
-                      color: Color(0xFF688176),
+                      color: Color(0xFF5C6F84),
                     ),
                   ),
                 ),
@@ -454,7 +454,7 @@ class _MyServicesPageState extends State<MyServicesPage> {
                     style: const TextStyle(
                       fontSize: 21,
                       fontWeight: FontWeight.w800,
-                      color: Color(0xFF087655),
+                      color: Color(0xFF1C2541),
                     ),
                   ),
                 ),
@@ -615,7 +615,7 @@ class _MyServicesPageState extends State<MyServicesPage> {
                 decoration: BoxDecoration(
                   color: const Color(0xFFF0FDF4),
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFFBBF7D0)),
+                  border: Border.all(color: const Color(0xFFF4D6B0)),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -623,7 +623,7 @@ class _MyServicesPageState extends State<MyServicesPage> {
                     const Icon(
                       Icons.task_alt,
                       size: 12,
-                      color: Color(0xFF16A34A),
+                      color: Color(0xFFD97706),
                     ),
                     const SizedBox(width: 3),
                     Text(
@@ -631,7 +631,7 @@ class _MyServicesPageState extends State<MyServicesPage> {
                       style: const TextStyle(
                         fontSize: 10.5,
                         fontWeight: FontWeight.bold,
-                        color: Color(0xFF15803D),
+                        color: Color(0xFF1C2541),
                       ),
                     ),
                   ],
@@ -723,7 +723,7 @@ class _MyServicesPageState extends State<MyServicesPage> {
             Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: const Color(0xFFF5F8F6),
+                color: const Color(0xFFF4F7FB),
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(color: Colors.grey.shade200),
               ),
@@ -844,7 +844,7 @@ class _MyServicesPageState extends State<MyServicesPage> {
                       size: 22,
                       color: service.isActive
                           ? Colors.orange.shade700
-                          : Colors.green.shade700,
+                          : const Color(0xFF1C2541),
                     ),
                     tooltip: service.isActive
                         ? 'Pause Service'

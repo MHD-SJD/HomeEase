@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -48,6 +47,8 @@ class ApiClient {
   static const String _kRefreshTokenKey = 'homeease_refresh_token';
 
   static const String _envBaseUrl = String.fromEnvironment('API_BASE_URL');
+  static const String _productionBaseUrl =
+      'https://homeease-production-f7439074.up.railway.app/api/v1';
 
   String _baseUrl = _defaultBaseUrl();
   String? _accessToken;
@@ -58,15 +59,7 @@ class ApiClient {
     if (_envBaseUrl.isNotEmpty) {
       return _envBaseUrl.replaceAll(RegExp(r'/+$'), '');
     }
-    if (kIsWeb) {
-      return 'http://127.0.0.1:8000/api/v1';
-    }
-    try {
-      if (Platform.isAndroid) {
-        return 'http://10.0.2.2:8000/api/v1';
-      }
-    } catch (_) {}
-    return 'http://127.0.0.1:8000/api/v1';
+    return _productionBaseUrl;
   }
 
   String get baseUrl => _baseUrl;

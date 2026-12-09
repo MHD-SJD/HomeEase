@@ -287,7 +287,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
     }
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF6F9F7),
+      backgroundColor: const Color(0xFFF4F7FB),
       appBar: AppBar(
         title: const Text('Change Password'),
         backgroundColor: AppColors.primaryGreen,

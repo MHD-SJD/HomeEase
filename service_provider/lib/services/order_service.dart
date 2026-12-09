@@ -396,8 +396,24 @@ class OrderService extends ChangeNotifier {
       }
 
       if (rawList != null) {
+        final seenIds = <String>{};
         _orders = rawList
             .whereType<Map<String, dynamic>>()
+            .where((raw) {
+              // Exclude public marketplace posts (ORD-...) from provider bookings;
+              // accepted posts already have a real booking row (BK-...) in PostgreSQL,
+              // while marketplace posts are handled separately by CustomerJobPostService.
+              final orderNum = (raw['orderNumber'] ?? '').toString().trim();
+              final isDirect = raw['isDirectBooking'] == true;
+              if (!isDirect && orderNum.startsWith('ORD-')) {
+                return false;
+              }
+              final id = (raw['id'] ?? raw['_id'] ?? '').toString().trim();
+              if (id.isNotEmpty && !seenIds.add(id)) {
+                return false;
+              }
+              return true;
+            })
             .map(CustomerOrder.fromJson)
             .toList();
       }

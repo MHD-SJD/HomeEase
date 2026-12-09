@@ -230,7 +230,7 @@ class _WarrantyGeneratorPageState extends State<WarrantyGeneratorPage> {
               decoration: BoxDecoration(
                 color: const Color(0xFFF0FDF4),
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: const Color(0xFFBBF7D0)),
+                border: Border.all(color: const Color(0xFFF4D6B0)),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -299,7 +299,7 @@ class _WarrantyGeneratorPageState extends State<WarrantyGeneratorPage> {
     final expiryDate = _calculateExpiryDate();
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAF9),
+      backgroundColor: const Color(0xFFF4F7FB),
       appBar: AppBar(
         title: Text(
           widget.isCompletingJob
@@ -324,7 +324,7 @@ class _WarrantyGeneratorPageState extends State<WarrantyGeneratorPage> {
                 decoration: BoxDecoration(
                   color: AppColors.lightMint,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFFBBF7D0)),
+                  border: Border.all(color: const Color(0xFFF4D6B0)),
                 ),
                 child: Row(
                   children: [
@@ -533,7 +533,7 @@ class _WarrantyGeneratorPageState extends State<WarrantyGeneratorPage> {
                                   color: const Color(0xFFF0FDF4),
                                   borderRadius: BorderRadius.circular(10),
                                   border: Border.all(
-                                    color: const Color(0xFFBBF7D0),
+                                    color: const Color(0xFFF4D6B0),
                                   ),
                                 ),
                                 child: Row(
@@ -953,10 +953,10 @@ class _WarrantyGeneratorPageState extends State<WarrantyGeneratorPage> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFF10B981), width: 1.8),
+        border: Border.all(color: const Color(0xFFD97706), width: 1.8),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF10B981).withValues(alpha: 0.12),
+            color: const Color(0xFFD97706).withValues(alpha: 0.12),
             blurRadius: 14,
             offset: const Offset(0, 4),
           ),
@@ -981,7 +981,7 @@ class _WarrantyGeneratorPageState extends State<WarrantyGeneratorPage> {
                   children: const [
                     Icon(
                       Icons.verified_rounded,
-                      color: Color(0xFF4ADE80),
+                      color: Color(0xFFFFD35B),
                       size: 22,
                     ),
                     SizedBox(width: 8),

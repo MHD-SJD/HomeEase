@@ -116,7 +116,7 @@ class _SignupPageState extends State<SignupPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAF9),
+      backgroundColor: const Color(0xFFF4F7FB),
       body: Stack(
         children: [
           // Ambient decorative background glow
@@ -225,7 +225,7 @@ class _SignupPageState extends State<SignupPage> {
                               ),
                               shape: BoxShape.circle,
                               border: Border.all(
-                                color: const Color(0xFFBBF7D0),
+                                color: const Color(0xFFF4D6B0),
                                 width: 2,
                               ),
                               boxShadow: [

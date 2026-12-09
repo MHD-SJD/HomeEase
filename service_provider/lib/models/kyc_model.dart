@@ -72,7 +72,7 @@ extension KycStatusExtension on KycStatus {
       case KycStatus.actionRequired:
         return const Color(0xFFEF4444); // Red/Orange
       case KycStatus.approved:
-        return const Color(0xFF10B981); // Emerald Green
+        return const Color(0xFFD97706); // Emerald Green
       case KycStatus.rejected:
         return const Color(0xFFDC2626); // Dark Red
     }

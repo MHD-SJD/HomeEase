@@ -157,12 +157,12 @@ class _TopUpWalletModalState extends State<TopUpWalletModal> {
               width: 68,
               height: 68,
               decoration: const BoxDecoration(
-                color: Color(0xFFD1FAE5),
+                color: Color(0xFFEAF6FA),
                 shape: BoxShape.circle,
               ),
               child: const Icon(
                 Icons.check_circle_rounded,
-                color: Color(0xFF10B981),
+                color: Color(0xFFD97706),
                 size: 42,
               ),
             ),
@@ -430,7 +430,7 @@ class _TopUpWalletModalState extends State<TopUpWalletModal> {
                           id: 'card',
                           title: 'Bank Card',
                           icon: Icons.credit_card_rounded,
-                          accentColor: const Color(0xFF10B981),
+                          accentColor: const Color(0xFFD97706),
                         ),
                       ),
                     ],
@@ -680,7 +680,7 @@ class _TopUpWalletModalState extends State<TopUpWalletModal> {
       decoration: BoxDecoration(
         color: const Color(0xFFF0FDF4),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFBBF7D0)),
+        border: Border.all(color: const Color(0xFFF4D6B0)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -690,7 +690,7 @@ class _TopUpWalletModalState extends State<TopUpWalletModal> {
               Container(
                 padding: const EdgeInsets.all(6),
                 decoration: const BoxDecoration(
-                  color: Color(0xFF10B981),
+                  color: Color(0xFFD97706),
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(Icons.credit_card_rounded, color: Colors.white, size: 16),
@@ -701,7 +701,7 @@ class _TopUpWalletModalState extends State<TopUpWalletModal> {
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.bold,
-                  color: Color(0xFF166534),
+                  color: Color(0xFF1C2541),
                 ),
               ),
               const Spacer(),

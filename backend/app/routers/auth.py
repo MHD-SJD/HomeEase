@@ -98,8 +98,10 @@ async def register(payload: Dict[str, Any]):
 
     # 5. Initialize Role-specific profile
     if role == "service_provider":
-        category = payload.get("category") or payload.get("service") or "Plumber"
-        headline = payload.get("headline") or f"Certified {category} Specialist"
+        category = (payload.get("category") or payload.get("service") or "General").strip()
+        headline = payload.get("headline") or (
+            f"{category} Specialist" if category.lower() != "general" else "Home Service Provider"
+        )
         await execute(
             """
             INSERT INTO provider_profiles (

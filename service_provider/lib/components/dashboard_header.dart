@@ -38,11 +38,11 @@ class DashboardHeader extends StatelessWidget {
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF009B69), Color(0xFF005444), Color(0xFF073B32)],
+          colors: [Color(0xFF0B132B), Color(0xFF1C2541), Color(0xFF3A506B)],
         ),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF005444).withValues(alpha: .18),
+            color: const Color(0xFF0B132B).withValues(alpha: .22),
             blurRadius: 20,
             offset: const Offset(0, 8),
           ),
@@ -56,9 +56,9 @@ class DashboardHeader extends StatelessWidget {
             child: Container(
               width: 310,
               height: 130,
-              decoration: const BoxDecoration(
-                color: Color(0xFFD9EFE5),
-                borderRadius: BorderRadius.all(Radius.elliptical(180, 75)),
+              decoration: BoxDecoration(
+                color: const Color(0xFF5BC0DE).withValues(alpha: 0.14),
+                borderRadius: const BorderRadius.all(Radius.elliptical(180, 75)),
               ),
             ),
           ),
@@ -72,13 +72,13 @@ class DashboardHeader extends StatelessWidget {
                       children: [
                         CircleAvatar(
                           radius: 24,
-                          backgroundColor: const Color(0xFFD8F8E4),
+                          backgroundColor: const Color(0xFFEAF6FA),
                           child: Text(
                             name.isEmpty
                                 ? 'P'
                                 : name.substring(0, 1).toUpperCase(),
                             style: const TextStyle(
-                              color: Color(0xFF087957),
+                              color: Color(0xFF0B132B),
                               fontSize: 23,
                               fontWeight: FontWeight.w700,
                             ),
@@ -93,7 +93,7 @@ class DashboardHeader extends StatelessWidget {
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
                               color: online
-                                  ? const Color(0xFF2DE47C)
+                                  ? const Color(0xFF5BC0DE)
                                   : Colors.grey,
                               border: Border.all(color: Colors.white, width: 2),
                             ),
@@ -132,7 +132,7 @@ class DashboardHeader extends StatelessWidget {
                                 const SizedBox(width: 4),
                                 const Icon(
                                   Icons.verified_rounded,
-                                  color: Color(0xFF2DE47C),
+                                  color: Color(0xFF5BC0DE),
                                   size: 16,
                                 ),
                               ],
@@ -153,7 +153,7 @@ class DashboardHeader extends StatelessWidget {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
-                                color: Color(0xFFD9F3E7),
+                                color: Color(0xFFF4D6B0),
                                 fontSize: 10.5,
                                 fontWeight: FontWeight.w600,
                               ),
@@ -220,7 +220,7 @@ class DashboardHeader extends StatelessWidget {
                                   Icons.circle,
                                   size: 8,
                                   color: online
-                                      ? const Color(0xFF2DE47C)
+                                      ? const Color(0xFFFFD35B)
                                       : Colors.white54,
                                 ),
                                 const SizedBox(width: 8),
@@ -244,7 +244,7 @@ class DashboardHeader extends StatelessWidget {
                       Switch(
                         value: immediate,
                         onChanged: onImmediateChanged,
-                        activeTrackColor: const Color(0xFF22C55E),
+                        activeTrackColor: const Color(0xFFD97706),
                         activeThumbColor: Colors.white,
                         inactiveTrackColor: Colors.white24,
                         inactiveThumbColor: Colors.white,

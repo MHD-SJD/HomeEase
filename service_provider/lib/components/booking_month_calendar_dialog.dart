@@ -251,7 +251,7 @@ class _BookingMonthCalendarDialogState
                   decoration: BoxDecoration(
                     color: const Color(0xFFE8F5E9),
                     borderRadius: BorderRadius.circular(4),
-                    border: Border.all(color: const Color(0xFFA5D6A7)),
+                    border: Border.all(color: const Color(0xFF5BC0DE)),
                   ),
                 ),
                 const SizedBox(width: 6),
@@ -259,7 +259,7 @@ class _BookingMonthCalendarDialogState
                   'Busy',
                   style: TextStyle(
                     fontSize: 12,
-                    color: Color(0xFF1B5E20),
+                    color: Color(0xFF0B132B),
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -270,7 +270,7 @@ class _BookingMonthCalendarDialogState
                   width: 14,
                   height: 14,
                   decoration: BoxDecoration(
-                    color: const Color(0xFF1B4332),
+                    color: const Color(0xFF0B132B),
                     borderRadius: BorderRadius.circular(4),
                   ),
                 ),
@@ -279,7 +279,7 @@ class _BookingMonthCalendarDialogState
                   'Selected',
                   style: TextStyle(
                     fontSize: 12,
-                    color: Color(0xFF1B4332),
+                    color: Color(0xFF0B132B),
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -337,13 +337,13 @@ class _DayTile extends StatelessWidget {
     Border? border;
 
     if (isSelected) {
-      bgColor = const Color(0xFF1B4332); // Dark green selected
+      bgColor = const Color(0xFF0B132B); // Dark green selected
       textColor = Colors.white;
       border = null;
     } else if (hasJobs) {
       bgColor = const Color(0xFFE8F5E9); // Light mint green (Busy with bookings)
-      textColor = const Color(0xFF1B5E20); // Darker green font
-      border = Border.all(color: const Color(0xFFA5D6A7), width: 1.2);
+      textColor = const Color(0xFF0B132B); // Darker green font
+      border = Border.all(color: const Color(0xFF5BC0DE), width: 1.2);
     } else {
       bgColor = const Color(0xFFF8FAFC); // Free day
       textColor = Colors.grey.shade600;
@@ -363,7 +363,7 @@ class _DayTile extends StatelessWidget {
             boxShadow: isSelected
                 ? [
                     BoxShadow(
-                      color: const Color(0xFF1B4332).withValues(alpha: 0.3),
+                      color: const Color(0xFF0B132B).withValues(alpha: 0.3),
                       blurRadius: 4,
                       offset: const Offset(0, 2),
                     ),
@@ -391,7 +391,7 @@ class _DayTile extends StatelessWidget {
                     width: 5,
                     height: 5,
                     decoration: const BoxDecoration(
-                      color: Color(0xFF16A34A),
+                      color: Color(0xFFD97706),
                       shape: BoxShape.circle,
                     ),
                   ),

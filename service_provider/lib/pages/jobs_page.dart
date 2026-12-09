@@ -340,9 +340,9 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFDCFCE7),
+                      color: const Color(0xFFFFF4E0),
                       borderRadius: BorderRadius.circular(6),
-                      border: Border.all(color: const Color(0xFF86EFAC)),
+                      border: Border.all(color: const Color(0xFF5BC0DE)),
                     ),
                     child: Text(
                       q.isApproved
@@ -353,7 +353,7 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
                       style: const TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.bold,
-                        color: Color(0xFF15803D),
+                        color: Color(0xFF1C2541),
                       ),
                     ),
                   ),
@@ -365,7 +365,7 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
                 decoration: BoxDecoration(
                   color: const Color(0xFFF0FDF4),
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFFBBF7D0)),
+                  border: Border.all(color: const Color(0xFFF4D6B0)),
                 ),
                 child: Wrap(
                   spacing: 20,
@@ -378,7 +378,7 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
                           'Proposed Rate',
                           style: TextStyle(
                             fontSize: 11,
-                            color: Color(0xFF166534),
+                            color: Color(0xFF1C2541),
                           ),
                         ),
                         Text(
@@ -386,7 +386,7 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
                           style: const TextStyle(
                             fontSize: 22,
                             fontWeight: FontWeight.bold,
-                            color: Color(0xFF14532D),
+                            color: Color(0xFF0B132B),
                           ),
                         ),
                       ],
@@ -399,14 +399,14 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
                           style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
-                            color: Color(0xFF166534),
+                            color: Color(0xFF1C2541),
                           ),
                         ),
                         Text(
                           'Warranty: ${q.warrantyMonths} Months',
                           style: const TextStyle(
                             fontSize: 11,
-                            color: Color(0xFF166534),
+                            color: Color(0xFF1C2541),
                           ),
                         ),
                       ],
@@ -557,7 +557,7 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
                 padding: const EdgeInsets.all(18),
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
-                    colors: [Color(0xFF008C68), AppColors.deepEvergreen],
+                    colors: [Color(0xFF3A506B), AppColors.deepEvergreen],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
@@ -675,11 +675,11 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
                   ),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(16),
-                    borderSide: const BorderSide(color: Color(0xFFE1EBE5)),
+                    borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(16),
-                    borderSide: const BorderSide(color: Color(0xFFE1EBE5)),
+                    borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
                   ),
                 ),
               ),
@@ -719,7 +719,7 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
                         side: BorderSide(
                           color: isSelected
                               ? AppColors.primaryGreen
-                              : const Color(0xFFE1EBE5),
+                              : const Color(0xFFE2E8F0),
                         ),
                       ),
                     );
@@ -961,7 +961,7 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
             border: Border.all(
               color: selected
                   ? AppColors.primaryGreen
-                  : const Color(0xFFE1EBE5),
+                  : const Color(0xFFE2E8F0),
             ),
           ),
           child: Column(
@@ -1090,7 +1090,7 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
                   border: Border.all(
                     color: selected
                         ? AppColors.darkForest
-                        : const Color(0xFFE1EBE5),
+                        : const Color(0xFFE2E8F0),
                   ),
                 ),
                 child: Text(
@@ -1117,7 +1117,7 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
-        side: const BorderSide(color: Color(0xFFE1EBE5)),
+        side: const BorderSide(color: Color(0xFFE2E8F0)),
       ),
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -1428,7 +1428,7 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: const Color(0xFFE1EBE5)),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
             ),
             child: Row(
               children: [
@@ -1450,7 +1450,7 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
                   label: 'Personal',
                   count: personalCount,
                   color: AppColors.primaryGreen,
-                  bg: const Color(0xFFE6F5EE),
+                  bg: const Color(0xFFEAF6FA),
                 ),
               ],
             ),
@@ -1488,7 +1488,7 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
                       side: BorderSide(
                         color: selected
                             ? AppColors.deepEvergreen
-                            : const Color(0xFFDCE7E0),
+                            : const Color(0xFFCBD5E1),
                       ),
                     ),
                   );
@@ -1497,7 +1497,7 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
                   height: 20,
                   width: 1,
                   margin: const EdgeInsets.symmetric(horizontal: 6),
-                  color: const Color(0xFFDCE7E0),
+                  color: const Color(0xFFCBD5E1),
                 ),
                 ...['All', 'Pending', 'Active', 'Completed', 'Declined'].map((
                   st,
@@ -1523,7 +1523,7 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
                       side: BorderSide(
                         color: selected
                             ? AppColors.primaryGreen
-                            : const Color(0xFFDCE7E0),
+                            : const Color(0xFFCBD5E1),
                       ),
                     ),
                   );
@@ -1538,7 +1538,7 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: const Color(0xFFE5EEE8)),
+                border: Border.all(color: const Color(0xFFE2E8F0)),
               ),
               child: Column(
                 children: [
@@ -1643,7 +1643,7 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
           ),
           OrderStatus.accepted => (
             const Color(0xFFE0F6EA),
-            const Color(0xFF138252),
+            const Color(0xFF1C2541),
             'Accepted',
           ),
           OrderStatus.inProgress => (
@@ -1668,8 +1668,8 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
             ? const Color(0xFFF3C685)
             : order.status == OrderStatus.accepted ||
                   order.status == OrderStatus.inProgress
-            ? const Color(0xFFC5E5D6)
-            : const Color(0xFFE4EDE7);
+            ? const Color(0xFF93C5FD)
+            : const Color(0xFFE2E8F0);
 
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
@@ -1701,7 +1701,7 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
                   decoration: BoxDecoration(
                     color: isQuick
                         ? const Color(0xFFFFF3DD)
-                        : const Color(0xFFE6F5EE),
+                        : const Color(0xFFEAF6FA),
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Row(
@@ -1795,7 +1795,7 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
                   radius: 22,
                   backgroundColor: isQuick
                       ? const Color(0xFFFFF0D4)
-                      : const Color(0xFFE3F3EB),
+                      : const Color(0xFFEAF6FA),
                   child: Text(
                     order.clientName.isNotEmpty
                         ? order.clientName[0].toUpperCase()
@@ -1870,9 +1870,9 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
                 return Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF6FAF8),
+                    color: const Color(0xFFF4F7FB),
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: const Color(0xFFE8F0EC)),
+                    border: Border.all(color: const Color(0xFFE2E8F0)),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -1933,7 +1933,7 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
                       if (isExpanded) ...[
                         const Padding(
                           padding: EdgeInsets.symmetric(vertical: 8),
-                          child: Divider(height: 1, color: Color(0xFFE1EAE5)),
+                          child: Divider(height: 1, color: Color(0xFFE2E8F0)),
                         ),
                         _jobInfo(
                           Icons.location_on_outlined,
@@ -2098,7 +2098,7 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
                 child: OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(
                     foregroundColor: AppColors.primaryGreen,
-                    side: const BorderSide(color: Color(0xFFC5E5D6)),
+                    side: const BorderSide(color: Color(0xFF93C5FD)),
                     padding: const EdgeInsets.symmetric(vertical: 11),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
@@ -2267,7 +2267,7 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: const Color(0xFFE5EEE8)),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
         boxShadow: [
           BoxShadow(
             color: AppColors.deepEvergreen.withValues(alpha: 0.06),
@@ -2285,7 +2285,7 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
               children: [
                 CircleAvatar(
                   radius: 21,
-                  backgroundColor: const Color(0xFFE3F3EB),
+                  backgroundColor: const Color(0xFFEAF6FA),
                   child: Text(
                     post.customerName.isNotEmpty ? post.customerName[0] : 'C',
                     style: const TextStyle(
@@ -2316,7 +2316,7 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           fontSize: 10,
-                          color: Color(0xFF7D8E85),
+                          color: Color(0xFF5C6F84),
                         ),
                       ),
                     ],
@@ -2352,7 +2352,7 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
                       color: post.isCustomerSelectedProvider
                           ? const Color(0xFF1E56A0)
                           : post.isQuoteSent
-                          ? const Color(0xFF138252)
+                          ? const Color(0xFF1C2541)
                           : const Color(0xFFAF6B13),
                     ),
                   ),
@@ -2400,7 +2400,7 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
                     child: Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF5F8F6),
+                        color: const Color(0xFFF4F7FB),
                         borderRadius: BorderRadius.circular(16),
                       ),
                       child: Column(
@@ -2412,7 +2412,7 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
                                 child: _jobInfo(
                                   Icons.calendar_today_outlined,
                                   '${post.preferredDate} • ${post.preferredTime}',
-                                  const Color(0xFF557468),
+                                  const Color(0xFF3A506B),
                                 ),
                               ),
                               const SizedBox(width: 8),
@@ -2464,7 +2464,7 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
                               padding: EdgeInsets.symmetric(vertical: 8),
                               child: Divider(
                                 height: 1,
-                                color: Color(0xFFE1EAE5),
+                                color: Color(0xFFE2E8F0),
                               ),
                             ),
                             Row(
@@ -2472,7 +2472,7 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
                                 const Icon(
                                   Icons.payments_outlined,
                                   size: 17,
-                                  color: Color(0xFF008D65),
+                                  color: Color(0xFF3A506B),
                                 ),
                                 const SizedBox(width: 8),
                                 const Expanded(
@@ -2480,7 +2480,7 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
                                     'Target budget',
                                     style: TextStyle(
                                       fontSize: 11,
-                                      color: Color(0xFF688176),
+                                      color: Color(0xFF5C6F84),
                                     ),
                                   ),
                                 ),
@@ -2490,7 +2490,7 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
                                     style: const TextStyle(
                                       fontSize: 15,
                                       fontWeight: FontWeight.w800,
-                                      color: Color(0xFF087655),
+                                      color: Color(0xFF1C2541),
                                     ),
                                   ),
                                 ),
@@ -2502,13 +2502,13 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
                               padding: EdgeInsets.symmetric(vertical: 8),
                               child: Divider(
                                 height: 1,
-                                color: Color(0xFFE1EAE5),
+                                color: Color(0xFFE2E8F0),
                               ),
                             ),
                             _jobInfo(
                               Icons.location_on_outlined,
                               post.address,
-                              const Color(0xFF557468),
+                              const Color(0xFF3A506B),
                             ),
                             if (post.description.trim().isNotEmpty) ...[
                               const SizedBox(height: 8),

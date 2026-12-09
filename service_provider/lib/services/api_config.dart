@@ -1,6 +1,3 @@
-import 'dart:io' show Platform;
-import 'package:flutter/foundation.dart';
-
 /// Central API Configuration for the Service Provider App.
 class ApiConfig {
   /// Strict live PostgreSQL Backend mode by default (`false`).
@@ -10,22 +7,21 @@ class ApiConfig {
   );
 
   static const String _envBaseUrl = String.fromEnvironment('API_BASE_URL');
+  static const String _productionBaseUrl =
+      'https://homeease-production-f7439074.up.railway.app/api/v1';
 
-  /// Base URL of the backend REST API (automatically handles Android emulator 10.0.2.2 vs desktop/web 127.0.0.1).
+  /// Base URL of the backend REST API.
+  /// Defaults to the live Railway production backend so APKs work on any phone
+  /// out of the box (override anytime with --dart-define=API_BASE_URL=...).
   static String get baseUrl {
-    if (_envBaseUrl.isNotEmpty) return _envBaseUrl;
-    if (!kIsWeb) {
-      try {
-        if (Platform.isAndroid) {
-          return 'http://10.0.2.2:8000/api';
-        }
-      } catch (_) {}
+    if (_envBaseUrl.isNotEmpty) {
+      return _envBaseUrl.replaceAll(RegExp(r'/+$'), '');
     }
-    return 'http://127.0.0.1:8000/api';
+    return _productionBaseUrl;
   }
 
-  /// Request timeout duration.
-  static const Duration timeout = Duration(seconds: 15);
+  /// Request timeout duration (handles mobile data & Railway cold starts).
+  static const Duration timeout = Duration(seconds: 35);
 
   /// Strict live API responses from PostgreSQL (`false`).
   static bool enableMockFallback = false;

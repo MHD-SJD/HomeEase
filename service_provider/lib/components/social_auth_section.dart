@@ -374,7 +374,7 @@ class _GoogleLogoPainter extends CustomPainter {
     final double h = size.height;
 
     final paintBlue = Paint()..color = const Color(0xFF4285F4)..style = PaintingStyle.fill;
-    final paintGreen = Paint()..color = const Color(0xFF34A853)..style = PaintingStyle.fill;
+    final paintGreen = Paint()..color = const Color(0xFF5BC0DE)..style = PaintingStyle.fill;
     final paintYellow = Paint()..color = const Color(0xFFFBBC05)..style = PaintingStyle.fill;
     final paintRed = Paint()..color = const Color(0xFFEA4335)..style = PaintingStyle.fill;
 

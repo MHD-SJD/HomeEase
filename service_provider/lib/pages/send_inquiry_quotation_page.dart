@@ -703,12 +703,12 @@ class _SendInquiryQuotationPageState extends State<SendInquiryQuotationPage> {
                           decoration: BoxDecoration(
                             color: _proposeAlternativeSchedule
                                 ? const Color(0xFFFEF3C7)
-                                : const Color(0xFFDCFCE7),
+                                : const Color(0xFFFFF4E0),
                             borderRadius: BorderRadius.circular(6),
                             border: Border.all(
                               color: _proposeAlternativeSchedule
                                   ? const Color(0xFFFCD34D)
-                                  : const Color(0xFF86EFAC),
+                                  : const Color(0xFF5BC0DE),
                             ),
                           ),
                           child: Row(
@@ -721,7 +721,7 @@ class _SendInquiryQuotationPageState extends State<SendInquiryQuotationPage> {
                                 size: 11,
                                 color: _proposeAlternativeSchedule
                                     ? const Color(0xFFB45309)
-                                    : const Color(0xFF16A34A),
+                                    : const Color(0xFFD97706),
                               ),
                               const SizedBox(width: 3),
                               Text(
@@ -733,7 +733,7 @@ class _SendInquiryQuotationPageState extends State<SendInquiryQuotationPage> {
                                   fontWeight: FontWeight.bold,
                                   color: _proposeAlternativeSchedule
                                       ? const Color(0xFF92400E)
-                                      : const Color(0xFF15803D),
+                                      : const Color(0xFF1C2541),
                                 ),
                               ),
                             ],
@@ -1099,7 +1099,7 @@ class _SendInquiryQuotationPageState extends State<SendInquiryQuotationPage> {
                           decoration: BoxDecoration(
                             color: const Color(0xFFF0FDF4),
                             borderRadius: BorderRadius.circular(6),
-                            border: Border.all(color: const Color(0xFFBBF7D0)),
+                            border: Border.all(color: const Color(0xFFF4D6B0)),
                           ),
                           child: const Row(
                             mainAxisSize: MainAxisSize.min,
@@ -1107,7 +1107,7 @@ class _SendInquiryQuotationPageState extends State<SendInquiryQuotationPage> {
                               Icon(
                                 Icons.lock_rounded,
                                 size: 11,
-                                color: Color(0xFF16A34A),
+                                color: Color(0xFFD97706),
                               ),
                               SizedBox(width: 3),
                               Text(
@@ -1115,7 +1115,7 @@ class _SendInquiryQuotationPageState extends State<SendInquiryQuotationPage> {
                                 style: TextStyle(
                                   fontSize: 10,
                                   fontWeight: FontWeight.bold,
-                                  color: Color(0xFF15803D),
+                                  color: Color(0xFF1C2541),
                                 ),
                               ),
                             ],
@@ -1294,7 +1294,7 @@ class _SendInquiryQuotationPageState extends State<SendInquiryQuotationPage> {
                           decoration: BoxDecoration(
                             color: const Color(0xFFF0FDF4),
                             borderRadius: BorderRadius.circular(6),
-                            border: Border.all(color: const Color(0xFF86EFAC)),
+                            border: Border.all(color: const Color(0xFF5BC0DE)),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
@@ -1302,7 +1302,7 @@ class _SendInquiryQuotationPageState extends State<SendInquiryQuotationPage> {
                               const Icon(
                                 Icons.verified_rounded,
                                 size: 12,
-                                color: Color(0xFF16A34A),
+                                color: Color(0xFFD97706),
                               ),
                               const SizedBox(width: 4),
                               Text(
@@ -1310,7 +1310,7 @@ class _SendInquiryQuotationPageState extends State<SendInquiryQuotationPage> {
                                 style: const TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w600,
-                                  color: Color(0xFF15803D),
+                                  color: Color(0xFF1C2541),
                                 ),
                               ),
                             ],

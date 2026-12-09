@@ -505,7 +505,7 @@ async def get_kyc_status(current_user: Dict[str, Any] = Depends(get_current_onbo
             "coverageAreas": [prov.get("city") or "Colombo", prov.get("district") or "Colombo"],
         },
         "skills": {
-            "selectedCategories": [prov.get("category") or "Plumber"],
+            "selectedCategories": [prov.get("category")] if prov.get("category") and prov.get("category").lower() != "general" else [],
             "yearsOfExperience": years_label,
             "specializations": specs if specs else [prov.get("headline") or "Home Service"],
             "bio": prov.get("bio") or prov.get("headline") or "",
@@ -571,8 +571,8 @@ async def _save_kyc_payload(payload: Dict[str, Any], current_user: Dict[str, Any
             phone or current_user.get("phone"),
             email,
             nic,
-            f"Certified {category or 'Home Service'} Specialist",
-            category or "Plumber",
+            f"{category} Specialist" if category else "Home Service Provider",
+            category or "General",
             city or "Colombo",
             district or "Colombo",
         )
@@ -599,6 +599,10 @@ async def _save_kyc_payload(payload: Dict[str, Any], current_user: Dict[str, Any
             city = COALESCE($5, city),
             district = COALESCE($6, district),
             category = COALESCE($7, category),
+            headline = CASE
+                WHEN $7 IS NOT NULL AND TRIM($7) <> '' THEN TRIM($7) || ' Specialist'
+                ELSE headline
+            END,
             specializations = COALESCE($8, specializations),
             bio = COALESCE($9, bio),
             years_of_experience = COALESCE($10, years_of_experience),
@@ -607,6 +611,7 @@ async def _save_kyc_payload(payload: Dict[str, Any], current_user: Dict[str, Any
             bank_account_name = COALESCE($13, bank_account_name),
             bank_branch = COALESCE($14, bank_branch),
             kyc_data = $15::jsonb,
+            kyc_details = $15::jsonb,
             verification_status = CASE
                 WHEN $16 THEN 'Pending Verification'
                 WHEN verification_status IN ('Not Started', 'Draft') THEN 'Draft'

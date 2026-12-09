@@ -171,7 +171,7 @@ class _ProviderReportsPageState extends State<ProviderReportsPage> {
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
             gradient: const LinearGradient(
-              colors: [Color(0xFF008F69), AppColors.deepEvergreen],
+              colors: [Color(0xFF3A506B), AppColors.deepEvergreen],
             ),
             borderRadius: BorderRadius.circular(24),
           ),

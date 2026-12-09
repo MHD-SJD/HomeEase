@@ -897,7 +897,7 @@ class _CreateServicePostPageState extends State<CreateServicePostPage> {
                                     const Icon(
                                       Icons.task_alt_rounded,
                                       size: 18,
-                                      color: Color(0xFF16A34A),
+                                      color: Color(0xFFD97706),
                                     ),
                                     const SizedBox(width: 8),
                                     Text(
@@ -1202,7 +1202,7 @@ class _CreateServicePostPageState extends State<CreateServicePostPage> {
                               color: const Color(0xFFF0FDF4),
                               borderRadius: BorderRadius.circular(10),
                               border: Border.all(
-                                color: const Color(0xFFBBF7D0),
+                                color: const Color(0xFFF4D6B0),
                               ),
                             ),
                             child: Row(
@@ -1240,7 +1240,7 @@ class _CreateServicePostPageState extends State<CreateServicePostPage> {
                                         'Verified via Account Verification Documents',
                                         style: TextStyle(
                                           fontSize: 10.5,
-                                          color: Color(0xFF16A34A),
+                                          color: Color(0xFFD97706),
                                           fontWeight: FontWeight.w500,
                                         ),
                                       ),
@@ -1254,10 +1254,10 @@ class _CreateServicePostPageState extends State<CreateServicePostPage> {
                                     vertical: 3,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFFDCFCE7),
+                                    color: const Color(0xFFFFF4E0),
                                     borderRadius: BorderRadius.circular(6),
                                     border: Border.all(
-                                      color: const Color(0xFF86EFAC),
+                                      color: const Color(0xFF5BC0DE),
                                     ),
                                   ),
                                   child: const Row(
@@ -1266,7 +1266,7 @@ class _CreateServicePostPageState extends State<CreateServicePostPage> {
                                       Icon(
                                         Icons.verified_rounded,
                                         size: 12,
-                                        color: Color(0xFF16A34A),
+                                        color: Color(0xFFD97706),
                                       ),
                                       SizedBox(width: 3),
                                       Text(
@@ -1274,7 +1274,7 @@ class _CreateServicePostPageState extends State<CreateServicePostPage> {
                                         style: TextStyle(
                                           fontSize: 10,
                                           fontWeight: FontWeight.bold,
-                                          color: Color(0xFF15803D),
+                                          color: Color(0xFF1C2541),
                                         ),
                                       ),
                                     ],
@@ -1486,10 +1486,10 @@ class _CreateServicePostPageState extends State<CreateServicePostPage> {
                                         vertical: 2,
                                       ),
                                       decoration: BoxDecoration(
-                                        color: const Color(0xFFDCFCE7),
+                                        color: const Color(0xFFFFF4E0),
                                         borderRadius: BorderRadius.circular(4),
                                         border: Border.all(
-                                          color: const Color(0xFF86EFAC),
+                                          color: const Color(0xFF5BC0DE),
                                         ),
                                       ),
                                       child: const Row(
@@ -1498,7 +1498,7 @@ class _CreateServicePostPageState extends State<CreateServicePostPage> {
                                           Icon(
                                             Icons.check_circle_rounded,
                                             size: 11,
-                                            color: Color(0xFF16A34A),
+                                            color: Color(0xFFD97706),
                                           ),
                                           SizedBox(width: 3),
                                           Text(
@@ -1506,7 +1506,7 @@ class _CreateServicePostPageState extends State<CreateServicePostPage> {
                                             style: TextStyle(
                                               fontSize: 9.5,
                                               fontWeight: FontWeight.bold,
-                                              color: Color(0xFF15803D),
+                                              color: Color(0xFF1C2541),
                                             ),
                                           ),
                                         ],

@@ -110,13 +110,13 @@ class WalletTransaction {
         } else if (method.toLowerCase().contains('reload')) {
           return const Color(0xFF0284C7);
         }
-        return const Color(0xFF10B981);
+        return const Color(0xFFD97706);
       case WalletTxnType.serviceFee:
         return const Color(0xFFEF4444);
       case WalletTxnType.payout:
         return const Color(0xFF6366F1);
       case WalletTxnType.jobEarning:
-        return const Color(0xFF10B981);
+        return const Color(0xFFD97706);
     }
   }
 }

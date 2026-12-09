@@ -107,7 +107,7 @@ class KycDevStatusSheet extends StatelessWidget {
                     style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
                   ),
                   trailing: isCurrent
-                      ? const Icon(Icons.check_circle_rounded, color: Colors.green, size: 18)
+                      ? const Icon(Icons.check_circle_rounded, color: Color(0xFF1C2541), size: 18)
                       : const Icon(Icons.chevron_right_rounded, size: 18, color: Colors.grey),
                   onTap: () {
                     kycService.setDevStatus(st);

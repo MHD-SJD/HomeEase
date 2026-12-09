@@ -812,12 +812,12 @@ class _RequestsPageState extends State<RequestsPage> {
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                       decoration: BoxDecoration(
                         color: _isSkillsMatchedOnly
-                            ? const Color(0xFFDCFCE7)
+                            ? const Color(0xFFFFF4E0)
                             : AppColors.lightMint,
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
                           color: _isSkillsMatchedOnly
-                              ? const Color(0xFF86EFAC)
+                              ? const Color(0xFF5BC0DE)
                               : AppColors.softSage,
                         ),
                       ),
@@ -827,7 +827,7 @@ class _RequestsPageState extends State<RequestsPage> {
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
                           color: _isSkillsMatchedOnly
-                              ? const Color(0xFF15803D)
+                              ? const Color(0xFF1C2541)
                               : AppColors.deepEvergreen,
                         ),
                       ),
@@ -1012,7 +1012,7 @@ class _RequestsPageState extends State<RequestsPage> {
         children: [
           Row(
             children: [
-              const Icon(Icons.verified_user_rounded, size: 14, color: Color(0xFF16A34A)),
+              const Icon(Icons.verified_user_rounded, size: 14, color: Color(0xFFD97706)),
               const SizedBox(width: 6),
               const Expanded(
                 child: Text(
@@ -1020,7 +1020,7 @@ class _RequestsPageState extends State<RequestsPage> {
                   style: TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w600,
-                    color: Color(0xFF166534),
+                    color: Color(0xFF1C2541),
                   ),
                 ),
               ),
@@ -1036,7 +1036,7 @@ class _RequestsPageState extends State<RequestsPage> {
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFF15803D),
+                    color: Color(0xFF1C2541),
                     decoration: TextDecoration.underline,
                   ),
                 ),
@@ -1055,12 +1055,12 @@ class _RequestsPageState extends State<RequestsPage> {
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                     decoration: BoxDecoration(
                       color: _selectedSkillFilter == null
-                          ? const Color(0xFF15803D)
+                          ? const Color(0xFF1C2541)
                           : const Color(0xFFF1F5F9),
                       borderRadius: BorderRadius.circular(20),
                       border: Border.all(
                         color: _selectedSkillFilter == null
-                            ? const Color(0xFF15803D)
+                            ? const Color(0xFF1C2541)
                             : const Color(0xFFCBD5E1),
                       ),
                     ),
@@ -1085,11 +1085,11 @@ class _RequestsPageState extends State<RequestsPage> {
                       margin: const EdgeInsets.only(right: 6),
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                       decoration: BoxDecoration(
-                        color: isSel ? const Color(0xFF15803D) : Colors.white,
+                        color: isSel ? const Color(0xFF1C2541) : Colors.white,
                         borderRadius: BorderRadius.circular(20),
                         border: Border.all(
                           color: isSel
-                              ? const Color(0xFF15803D)
+                              ? const Color(0xFF1C2541)
                               : const Color(0xFFCBD5E1),
                         ),
                       ),
@@ -1103,7 +1103,7 @@ class _RequestsPageState extends State<RequestsPage> {
                                     ? Icons.electrical_services_rounded
                                     : Icons.handyman_rounded,
                             size: 13,
-                            color: isSel ? Colors.white : const Color(0xFF166534),
+                            color: isSel ? Colors.white : const Color(0xFF1C2541),
                           ),
                           const SizedBox(width: 4),
                           Text(
@@ -1481,7 +1481,7 @@ class _RequestsPageState extends State<RequestsPage> {
     final filteredOrders = _getFilteredAndSortedOrders();
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF6F9F7),
+      backgroundColor: const Color(0xFFF4F7FB),
       body: Column(
         children: [
           _buildHeader(),

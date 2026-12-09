@@ -53,7 +53,7 @@ class _MyPersonalDetailsPageState extends State<MyPersonalDetailsPage> {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: const Color(0xFFE3EDE7)),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
               boxShadow: [
                 BoxShadow(
                   color: Colors.black.withValues(alpha: 0.03),
@@ -336,7 +336,7 @@ class _MyPersonalDetailsPageState extends State<MyPersonalDetailsPage> {
     }
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF6F9F7),
+      backgroundColor: const Color(0xFFF4F7FB),
       appBar: AppBar(
         title: const Text('My Personal Details'),
         backgroundColor: AppColors.primaryGreen,
@@ -363,7 +363,7 @@ class _MyPersonalDetailsPageState extends State<MyPersonalDetailsPage> {
         border: Border.all(
           color: expanded
               ? AppColors.primaryGreen.withValues(alpha: 0.35)
-              : const Color(0xFFE3EDE7),
+              : const Color(0xFFE2E8F0),
         ),
         boxShadow: [
           BoxShadow(
@@ -454,7 +454,7 @@ class _MyPersonalDetailsPageState extends State<MyPersonalDetailsPage> {
             ),
           ),
           if (expanded) ...[
-            const Divider(height: 1, color: Color(0xFFEAEFEA)),
+            const Divider(height: 1, color: Color(0xFFE2E8F0)),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
               child: Column(

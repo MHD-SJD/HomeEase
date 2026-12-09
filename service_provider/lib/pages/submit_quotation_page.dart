@@ -113,7 +113,7 @@ class _SubmitQuotationPageState extends State<SubmitQuotationPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAF9),
+      backgroundColor: const Color(0xFFF4F7FB),
       appBar: AppBar(
         title: const Text('Submit Quotation'),
         backgroundColor: AppColors.primaryGreen,

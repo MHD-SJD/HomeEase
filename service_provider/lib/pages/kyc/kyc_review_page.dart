@@ -84,7 +84,7 @@ class _KycReviewPageState extends State<KycReviewPage> {
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text('Verification details submitted and saved for review!'),
-        backgroundColor: Colors.green,
+        backgroundColor: Color(0xFF1C2541),
         duration: Duration(seconds: 2),
       ),
     );
@@ -107,7 +107,7 @@ class _KycReviewPageState extends State<KycReviewPage> {
     final bank = data.bank;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF6F9F7),
+      backgroundColor: const Color(0xFFF4F7FB),
       appBar: AppBar(
         title: const Text('Review Application', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
         backgroundColor: Colors.white,

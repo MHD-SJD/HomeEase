@@ -454,7 +454,7 @@ class _MyJobsPageState extends State<MyJobsPage> {
               Expanded(
                 child: _buildMetricTile(
                   icon: Icons.check_circle_rounded,
-                  iconColor: const Color(0xFF4ADE80),
+                  iconColor: const Color(0xFFFFD35B),
                   count: '$_totalCompletedCount Jobs',
                   label: 'Completed',
                   value: 'LKR ${_totalEarnings.toStringAsFixed(2)}',
@@ -1619,7 +1619,7 @@ class _MyJobsPageState extends State<MyJobsPage> {
                             style: TextStyle(
                               fontWeight: FontWeight.w500,
                               fontSize: 12,
-                              color: Colors.green,
+                              color: Color(0xFF1C2541),
                             ),
                           ),
                         ],

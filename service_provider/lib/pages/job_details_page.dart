@@ -584,7 +584,7 @@ class _JobDetailsPageState extends State<JobDetailsPage> {
                   decoration: BoxDecoration(
                     color: const Color(0xFFF0FDF4),
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: const Color(0xFFBBF7D0)),
+                    border: Border.all(color: const Color(0xFFF4D6B0)),
                   ),
                   child: Column(
                     children: [
@@ -799,7 +799,7 @@ class _JobDetailsPageState extends State<JobDetailsPage> {
     final status = _currentOrder.status;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAF9),
+      backgroundColor: const Color(0xFFF4F7FB),
       appBar: AppBar(
         title: Text('Job #${_currentOrder.id}'),
         backgroundColor: AppColors.primaryGreen,
@@ -977,7 +977,7 @@ class _JobDetailsPageState extends State<JobDetailsPage> {
               border: Border.all(
                 color: expanded
                     ? AppColors.primaryGreen.withValues(alpha: 0.35)
-                    : const Color(0xFFE5EEE8),
+                    : const Color(0xFFE2E8F0),
               ),
               boxShadow: [
                 BoxShadow(
@@ -1346,7 +1346,7 @@ class _JobDetailsPageState extends State<JobDetailsPage> {
                   ),
                   child: const Icon(
                     Icons.radar_rounded,
-                    color: Color(0xFF5EEAD4),
+                    color: Color(0xFF5BC0DE),
                     size: 22,
                   ),
                 ),
@@ -1548,11 +1548,11 @@ class _JobDetailsPageState extends State<JobDetailsPage> {
                     width: 10,
                     height: 10,
                     decoration: BoxDecoration(
-                      color: const Color(0xFF4ADE80),
+                      color: const Color(0xFFFFD35B),
                       shape: BoxShape.circle,
                       boxShadow: [
                         BoxShadow(
-                          color: const Color(0xFF4ADE80).withValues(alpha: 0.8),
+                          color: const Color(0xFFFFD35B).withValues(alpha: 0.8),
                           blurRadius: 8,
                           spreadRadius: 2,
                         ),
@@ -1608,7 +1608,7 @@ class _JobDetailsPageState extends State<JobDetailsPage> {
               children: [
                 const Icon(
                   Icons.timer_outlined,
-                  color: Color(0xFF4ADE80),
+                  color: Color(0xFFFFD35B),
                   size: 30,
                 ),
                 const SizedBox(width: 12),
@@ -1647,7 +1647,7 @@ class _JobDetailsPageState extends State<JobDetailsPage> {
       decoration: BoxDecoration(
         color: const Color(0xFFF0FDF4),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFBBF7D0)),
+        border: Border.all(color: const Color(0xFFF4D6B0)),
       ),
       child: Row(
         children: [
@@ -1740,7 +1740,7 @@ class _JobDetailsPageState extends State<JobDetailsPage> {
                 decoration: BoxDecoration(
                   color: const Color(0xFFF0FDF4),
                   shape: BoxShape.circle,
-                  border: Border.all(color: const Color(0xFFBBF7D0)),
+                  border: Border.all(color: const Color(0xFFF4D6B0)),
                 ),
                 child: IconButton(
                   icon: const Icon(
@@ -1883,7 +1883,7 @@ class _JobDetailsPageState extends State<JobDetailsPage> {
                 decoration: BoxDecoration(
                   color: const Color(0xFFF0FDF4),
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: const Color(0xFFBBF7D0)),
+                  border: Border.all(color: const Color(0xFFF4D6B0)),
                 ),
                 child: Text(
                   _currentOrder.amount,
@@ -2061,7 +2061,7 @@ class _JobDetailsPageState extends State<JobDetailsPage> {
               borderRadius: BorderRadius.circular(10),
               border: Border.all(
                 color: hasBeforePhoto
-                    ? const Color(0xFFBBF7D0)
+                    ? const Color(0xFFF4D6B0)
                     : Colors.orange.shade200,
               ),
             ),
@@ -2478,7 +2478,7 @@ class _JobDetailsPageState extends State<JobDetailsPage> {
                   decoration: BoxDecoration(
                     color: const Color(0xFFF0FDF4),
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: const Color(0xFFDCFCE7)),
+                    border: Border.all(color: const Color(0xFFFFF4E0)),
                   ),
                   child: Row(
                     children: [
@@ -2766,7 +2766,7 @@ class _JobDetailsPageState extends State<JobDetailsPage> {
         height: 54,
         child: ElevatedButton.icon(
           style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFF16A34A),
+            backgroundColor: const Color(0xFFD97706),
             foregroundColor: Colors.white,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),

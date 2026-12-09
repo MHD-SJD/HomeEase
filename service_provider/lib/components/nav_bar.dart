@@ -52,7 +52,7 @@ class CustomBottomNavBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final items = _items;
     final selectedIndex = currentIndex.clamp(0, items.length - 1);
-    const inactiveColor = Color(0xFF53656D);
+    const inactiveColor = Color(0xFF9DB4CC);
     const duration = Duration(milliseconds: 280);
 
     return SafeArea(
@@ -61,14 +61,16 @@ class CustomBottomNavBar extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
         child: DecoratedBox(
           decoration: BoxDecoration(
-            color: const Color(0xFFF8FAFA),
+            color: AppColors.primaryNavy,
             borderRadius: BorderRadius.circular(36),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.9)),
+            border: Border.all(
+              color: AppColors.steelBlue.withValues(alpha: 0.45),
+            ),
             boxShadow: [
               BoxShadow(
-                color: AppColors.darkForest.withValues(alpha: 0.09),
+                color: AppColors.primaryNavy.withValues(alpha: 0.28),
                 blurRadius: 24,
-                offset: const Offset(0, 7),
+                offset: const Offset(0, 8),
               ),
             ],
           ),
@@ -91,23 +93,14 @@ class CustomBottomNavBar extends StatelessWidget {
                         child: DecoratedBox(
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(28),
-                            gradient: const LinearGradient(
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                              colors: [
-                                Color(0xFF00B878),
-                                Color(0xFF14604C),
-                                AppColors.richForest,
-                              ],
-                              stops: [0, 0.48, 1],
-                            ),
+                            color: const Color(0xFFD6F1F8),
                             boxShadow: [
                               BoxShadow(
-                                color: AppColors.primaryGreen.withValues(
-                                  alpha: 0.28,
+                                color: AppColors.skyCyan.withValues(
+                                  alpha: 0.25,
                                 ),
                                 blurRadius: 10,
-                                offset: const Offset(0, 4),
+                                offset: const Offset(0, 3),
                               ),
                             ],
                           ),
@@ -118,7 +111,7 @@ class CustomBottomNavBar extends StatelessWidget {
                           final item = items[index];
                           final isSelected = index == selectedIndex;
                           final color = isSelected
-                              ? Colors.white
+                              ? AppColors.primaryNavy
                               : inactiveColor;
                           return Expanded(
                             child: Semantics(

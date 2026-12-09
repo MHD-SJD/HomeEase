@@ -138,7 +138,7 @@ class _WelcomePageState extends State<WelcomePage> {
                         child: ClipPath(
                           clipper: ModernLayeredWaveClipper(),
                           child: Container(
-                            color: const Color(0xFF1E4E3D),
+                            color: AppColors.primaryNavy,
                           ),
                         ),
                       ),
@@ -155,7 +155,7 @@ class _WelcomePageState extends State<WelcomePage> {
                                 alignment: Alignment.topCenter,
                                 errorBuilder: (context, error, stackTrace) {
                                   return Container(
-                                    color: const Color(0xFF235B47),
+                                    color: AppColors.slateBlue,
                                     child: const Center(
                                       child: Icon(Icons.handyman_rounded, size: 70, color: Colors.white70),
                                     ),
@@ -322,7 +322,7 @@ class _WelcomePageState extends State<WelcomePage> {
                                         width: isSelected ? 26 : 8,
                                         height: 8,
                                         decoration: BoxDecoration(
-                                          color: isSelected ? const Color(0xFF265D48) : const Color(0xFFE2E8F0),
+                                          color: isSelected ? const Color(0xFF1C2541) : const Color(0xFFE2E8F0),
                                           borderRadius: BorderRadius.circular(4),
                                         ),
                                       );
@@ -333,7 +333,7 @@ class _WelcomePageState extends State<WelcomePage> {
                                   ElevatedButton(
                                     onPressed: _nextPage,
                                     style: ElevatedButton.styleFrom(
-                                      backgroundColor: const Color(0xFF265D48),
+                                      backgroundColor: const Color(0xFF1C2541),
                                       foregroundColor: Colors.white,
                                       shape: const CircleBorder(),
                                       padding: const EdgeInsets.all(16),
@@ -352,7 +352,7 @@ class _WelcomePageState extends State<WelcomePage> {
                                       Expanded(
                                         child: ElevatedButton(
                                           style: ElevatedButton.styleFrom(
-                                            backgroundColor: const Color(0xFF265D48),
+                                            backgroundColor: const Color(0xFF1C2541),
                                             foregroundColor: Colors.white,
                                             padding: const EdgeInsets.symmetric(vertical: 14),
                                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -371,8 +371,8 @@ class _WelcomePageState extends State<WelcomePage> {
                                       Expanded(
                                         child: OutlinedButton(
                                           style: OutlinedButton.styleFrom(
-                                            foregroundColor: const Color(0xFF265D48),
-                                            side: const BorderSide(color: Color(0xFF265D48), width: 1.5),
+                                            foregroundColor: const Color(0xFF1C2541),
+                                            side: const BorderSide(color: Color(0xFF1C2541), width: 1.5),
                                             padding: const EdgeInsets.symmetric(vertical: 14),
                                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                                           ),
@@ -433,7 +433,7 @@ class _WelcomePageState extends State<WelcomePage> {
                   children: const [
                     Icon(
                       Icons.home_repair_service_rounded,
-                      color: Color(0xFF4ADE80),
+                      color: Color(0xFFFFD35B),
                       size: 16,
                     ),
                     SizedBox(width: 6),

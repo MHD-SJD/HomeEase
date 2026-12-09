@@ -444,8 +444,8 @@ class _HomePageState extends State<HomePage> {
                       value: '$_totalJobs',
                       subtitle: 'Delivered orders',
                       icon: Icons.task_alt_rounded,
-                      iconColor: const Color(0xFF16A34A),
-                      iconBgColor: const Color(0xFFDCFCE7),
+                      iconColor: const Color(0xFFD97706),
+                      iconBgColor: const Color(0xFFFFF4E0),
                       onTap: () {
                         Navigator.push(
                           context,
@@ -468,7 +468,7 @@ class _HomePageState extends State<HomePage> {
                       subtitle: 'Payout balance',
                       icon: Icons.account_balance_wallet_rounded,
                       iconColor: AppColors.deepEvergreen,
-                      iconBgColor: const Color(0xFFD1FAE5),
+                      iconBgColor: const Color(0xFFEAF6FA),
                       onTap: () {
                         setState(() {
                           _currentIndex = 2;
@@ -535,7 +535,7 @@ class _HomePageState extends State<HomePage> {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: const Color(0xFFE5EEE8)),
+                  border: Border.all(color: const Color(0xFFE2E8F0)),
                   boxShadow: [
                     BoxShadow(
                       color: AppColors.deepEvergreen.withValues(alpha: 0.04),
@@ -629,7 +629,7 @@ class _HomePageState extends State<HomePage> {
                     ),
                     if (_showInquiriesOnHome) ...[
                       const SizedBox(height: 12),
-                      const Divider(height: 1, color: Color(0xFFEAEFEA)),
+                      const Divider(height: 1, color: Color(0xFFE2E8F0)),
                       const SizedBox(height: 12),
                       // Filter Chips (All, Pending, Quoted)
                       SingleChildScrollView(
@@ -741,7 +741,7 @@ class _HomePageState extends State<HomePage> {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: const Color(0xFFE5EEE8)),
+          border: Border.all(color: const Color(0xFFE2E8F0)),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withValues(alpha: 0.03),
@@ -1078,7 +1078,7 @@ class _HomePageState extends State<HomePage> {
                   style: const TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFF15803D),
+                    color: Color(0xFF1C2541),
                   ),
                 ),
               ),
@@ -1147,7 +1147,7 @@ class _HomePageState extends State<HomePage> {
                 decoration: BoxDecoration(
                   color: const Color(0xFFF0FDF4),
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFFBBF7D0)),
+                  border: Border.all(color: const Color(0xFFF4D6B0)),
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -1156,7 +1156,7 @@ class _HomePageState extends State<HomePage> {
                       children: [
                         const Icon(
                           Icons.check_circle_rounded,
-                          color: Color(0xFF16A34A),
+                          color: Color(0xFFD97706),
                           size: 18,
                         ),
                         const SizedBox(width: 8),
@@ -1165,7 +1165,7 @@ class _HomePageState extends State<HomePage> {
                           style: const TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.bold,
-                            color: Color(0xFF15803D),
+                            color: Color(0xFF1C2541),
                           ),
                         ),
                       ],
@@ -1177,13 +1177,13 @@ class _HomePageState extends State<HomePage> {
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
-                            color: Color(0xFF15803D),
+                            color: Color(0xFF1C2541),
                           ),
                         ),
                         Icon(
                           Icons.chevron_right,
                           size: 18,
-                          color: Color(0xFF15803D),
+                          color: Color(0xFF1C2541),
                         ),
                       ],
                     ),
@@ -1209,8 +1209,8 @@ class _HomePageState extends State<HomePage> {
         text = '⚡ Needs Quote';
         break;
       case InquiryStatus.quoted:
-        bg = const Color(0xFFDCFCE7);
-        fg = const Color(0xFF15803D);
+        bg = const Color(0xFFFFF4E0);
+        fg = const Color(0xFF1C2541);
         text = 'Quotation Sent';
         break;
       case InquiryStatus.declined:
@@ -1394,7 +1394,7 @@ class _HomePageState extends State<HomePage> {
                     vertical: 3,
                   ),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFDCFCE7),
+                    color: const Color(0xFFFFF4E0),
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: const Text(
@@ -1402,7 +1402,7 @@ class _HomePageState extends State<HomePage> {
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.bold,
-                      color: Color(0xFF15803D),
+                      color: Color(0xFF1C2541),
                     ),
                   ),
                 ),
@@ -1697,7 +1697,7 @@ class _HomePageState extends State<HomePage> {
                           'Guaranteed Fee',
                           style: TextStyle(
                             fontSize: 10,
-                            color: Color(0xFF15803D),
+                            color: Color(0xFF1C2541),
                             fontWeight: FontWeight.bold,
                           ),
                         ),
@@ -1706,7 +1706,7 @@ class _HomePageState extends State<HomePage> {
                           style: const TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w900,
-                            color: Color(0xFF166534),
+                            color: Color(0xFF1C2541),
                           ),
                         ),
                       ],
@@ -1800,7 +1800,7 @@ class _HomePageState extends State<HomePage> {
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: status == KycStatus.approved
-              ? const Color(0xFF10B981)
+              ? const Color(0xFFD97706)
               : status.color.withValues(alpha: 0.4),
           width: status == KycStatus.approved ? 1.5 : 1.2,
         ),
@@ -1854,7 +1854,7 @@ class _HomePageState extends State<HomePage> {
                             const Icon(
                               Icons.verified_rounded,
                               size: 14,
-                              color: Color(0xFF10B981),
+                              color: Color(0xFFD97706),
                             ),
                           ],
                         ],
@@ -2292,7 +2292,7 @@ class _HomePageState extends State<HomePage> {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: const Color(0xFFE1EBE5)),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
             ),
             child: Row(
               children: [
@@ -2869,7 +2869,7 @@ class _HomePageState extends State<HomePage> {
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
               gradient: const LinearGradient(
-                colors: [Color(0xFF0B2B26), Color(0xFF163832)],
+                colors: [Color(0xFF0B132B), Color(0xFF1C2541)],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
@@ -2922,7 +2922,7 @@ class _HomePageState extends State<HomePage> {
                         vertical: 4,
                       ),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF10B981).withValues(alpha: 0.22),
+                        color: const Color(0xFFD97706).withValues(alpha: 0.22),
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: const Row(
@@ -2930,14 +2930,14 @@ class _HomePageState extends State<HomePage> {
                         children: [
                           Icon(
                             Icons.check_circle_rounded,
-                            color: Color(0xFF34D399),
+                            color: Color(0xFF5BC0DE),
                             size: 12,
                           ),
                           SizedBox(width: 4),
                           Text(
                             'Active',
                             style: TextStyle(
-                              color: Color(0xFF34D399),
+                              color: Color(0xFF5BC0DE),
                               fontSize: 10.5,
                               fontWeight: FontWeight.bold,
                             ),
@@ -2989,8 +2989,8 @@ class _HomePageState extends State<HomePage> {
                       ),
                     ),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.lightMint,
-                      foregroundColor: AppColors.deepEvergreen,
+                      backgroundColor: AppColors.amberOrange,
+                      foregroundColor: Colors.white,
                       elevation: 0,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
@@ -3011,7 +3011,7 @@ class _HomePageState extends State<HomePage> {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: const Color(0xFFE3EDE7)),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
               boxShadow: [
                 BoxShadow(
                   color: Colors.black.withValues(alpha: 0.03),
@@ -3132,7 +3132,7 @@ class _HomePageState extends State<HomePage> {
                         child: Container(
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFF6FAF8),
+                            color: const Color(0xFFF4F7FB),
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Column(
@@ -3212,7 +3212,7 @@ class _HomePageState extends State<HomePage> {
                           title: 'Bank Card',
                           subtitle: 'Visa / MC',
                           icon: Icons.credit_card_rounded,
-                          color: const Color(0xFF10B981),
+                          color: const Color(0xFFD97706),
                           onTap: () => TopUpWalletModal.show(
                             context,
                             initialMethod: 'card',
@@ -3473,7 +3473,7 @@ class _HomePageState extends State<HomePage> {
                       fontWeight: FontWeight.bold,
                       fontSize: 15,
                       color: txn.isCredit
-                          ? const Color(0xFF10B981)
+                          ? const Color(0xFFD97706)
                           : const Color(0xFFEF4444),
                     ),
                   ),
@@ -3485,7 +3485,7 @@ class _HomePageState extends State<HomePage> {
                     ),
                     decoration: BoxDecoration(
                       color: txn.status == 'Completed'
-                          ? const Color(0xFFD1FAE5)
+                          ? const Color(0xFFEAF6FA)
                           : const Color(0xFFFEF3C7),
                       borderRadius: BorderRadius.circular(6),
                     ),
@@ -3495,7 +3495,7 @@ class _HomePageState extends State<HomePage> {
                         fontSize: 9,
                         fontWeight: FontWeight.bold,
                         color: txn.status == 'Completed'
-                            ? const Color(0xFF065F46)
+                            ? const Color(0xFF1C2541)
                             : const Color(0xFF92400E),
                       ),
                     ),
@@ -3732,10 +3732,10 @@ class _QuickActionCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFE8F0EC)),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF163D31).withValues(alpha: .05),
+            color: const Color(0xFF0B132B).withValues(alpha: .05),
             blurRadius: 12,
             offset: const Offset(0, 4),
           ),
@@ -3766,7 +3766,7 @@ class _QuickActionCard extends StatelessWidget {
                     const Icon(
                       Icons.chevron_right_rounded,
                       size: 18,
-                      color: Color(0xFF94A39B),
+                      color: Color(0xFF94A3B8),
                     ),
                   ],
                 ),
@@ -3778,7 +3778,7 @@ class _QuickActionCard extends StatelessWidget {
                   style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF34433E),
+                    color: Color(0xFF1C2541),
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -3791,7 +3791,7 @@ class _QuickActionCard extends StatelessWidget {
                       fontSize: 22,
                       height: 1.1,
                       fontWeight: FontWeight.w800,
-                      color: Color(0xFF142820),
+                      color: Color(0xFF0B132B),
                     ),
                   ),
                 ),
@@ -3802,7 +3802,7 @@ class _QuickActionCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontSize: 11,
-                    color: Color(0xFF6C7C75),
+                    color: Color(0xFF5C6F84),
                   ),
                 ),
               ],

@@ -134,7 +134,7 @@ class _OrderListDetailPageState extends State<OrderListDetailPage> {
     final orders = _filteredOrders;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF6F9F7),
+      backgroundColor: const Color(0xFFF4F7FB),
       appBar: AppBar(
         title: Text(
           _pageTitle,
@@ -264,7 +264,7 @@ class _OrderListDetailPageState extends State<OrderListDetailPage> {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: const Color(0xFFE1ECE5)),
+                border: Border.all(color: const Color(0xFFE2E8F0)),
               ),
               child: TextField(
                 controller: _searchController,
@@ -343,7 +343,7 @@ class _OrderListDetailPageState extends State<OrderListDetailPage> {
         border: Border.all(
           color: isExpanded
               ? AppColors.primaryGreen.withValues(alpha: 0.35)
-              : const Color(0xFFE3EDE7),
+              : const Color(0xFFE2E8F0),
           width: 1.1,
         ),
         boxShadow: [
@@ -459,7 +459,7 @@ class _OrderListDetailPageState extends State<OrderListDetailPage> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
             decoration: BoxDecoration(
-              color: const Color(0xFFF5F9F7),
+              color: const Color(0xFFF4F7FB),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Row(
@@ -490,9 +490,9 @@ class _OrderListDetailPageState extends State<OrderListDetailPage> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: const Color(0xFFFAFDFB),
+                color: const Color(0xFFF8FAFC),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFE8F0EC)),
+                border: Border.all(color: const Color(0xFFE2E8F0)),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -651,8 +651,8 @@ class _OrderListDetailPageState extends State<OrderListDetailPage> {
         'In Progress',
       ),
       OrderStatus.completed => (
-        const Color(0xFFDCFCE7),
-        const Color(0xFF15803D),
+        const Color(0xFFFFF4E0),
+        const Color(0xFF1C2541),
         'Completed',
       ),
       OrderStatus.declined => (
@@ -726,7 +726,7 @@ class _OrderListDetailPageState extends State<OrderListDetailPage> {
             side: BorderSide(
               color: isSelected
                   ? AppColors.primaryGreen
-                  : const Color(0xFFDCE7E0),
+                  : const Color(0xFFCBD5E1),
             ),
             onSelected: (_) {
               setState(() => _selectedTimePeriod = item['key'] as String);

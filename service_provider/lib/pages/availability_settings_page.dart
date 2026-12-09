@@ -138,7 +138,7 @@ class _AvailabilitySettingsPageState extends State<AvailabilitySettingsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAF9),
+      backgroundColor: const Color(0xFFF4F7FB),
       appBar: AppBar(
         title: const Text('Availability & Schedule'),
         backgroundColor: AppColors.primaryGreen,
@@ -217,7 +217,7 @@ class _AvailabilitySettingsPageState extends State<AvailabilitySettingsPage> {
                       _orderService.toggleOnlineStatus(val);
                     },
                     activeThumbColor: Colors.white,
-                    activeTrackColor: const Color(0xFF4ADE80),
+                    activeTrackColor: const Color(0xFFFFD35B),
                   ),
                 ],
               ),

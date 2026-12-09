@@ -126,7 +126,7 @@ class _VerifiedProfilePageState extends State<VerifiedProfilePage> {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(28),
-              border: Border.all(color: const Color(0xFFE1ECE5)),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
               boxShadow: [
                 BoxShadow(
                   color: AppColors.deepEvergreen.withValues(alpha: .08),
@@ -145,9 +145,9 @@ class _VerifiedProfilePageState extends State<VerifiedProfilePage> {
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                       colors: [
-                        Color(0xFF008B69),
-                        Color(0xFF06463C),
-                        Color(0xFF082E29),
+                        Color(0xFF3A506B),
+                        Color(0xFF1C2541),
+                        Color(0xFF0B132B),
                       ],
                     ),
                   ),
@@ -163,13 +163,13 @@ class _VerifiedProfilePageState extends State<VerifiedProfilePage> {
                                 fontSize: 10,
                                 letterSpacing: 1.8,
                                 fontWeight: FontWeight.w600,
-                                color: Color(0xFFAEDCCA),
+                                color: Color(0xFF5BC0DE),
                               ),
                             ),
                           ),
                           Icon(
                             status.icon,
-                            color: const Color(0xFF8CEBC5),
+                            color: const Color(0xFF5BC0DE),
                             size: 20,
                           ),
                         ],
@@ -195,7 +195,7 @@ class _VerifiedProfilePageState extends State<VerifiedProfilePage> {
                                     child: Container(
                                       width: 64,
                                       height: 64,
-                                      color: const Color(0xFFDAF6E7),
+                                      color: const Color(0xFFEAF6FA),
                                       child: _isUploadingAvatar
                                           ? const Center(
                                               child: SizedBox(
@@ -204,7 +204,7 @@ class _VerifiedProfilePageState extends State<VerifiedProfilePage> {
                                                 child:
                                                     CircularProgressIndicator(
                                                       strokeWidth: 2.5,
-                                                      color: Color(0xFF08624C),
+                                                      color: Color(0xFF1C2541),
                                                     ),
                                               ),
                                             )
@@ -226,7 +226,7 @@ class _VerifiedProfilePageState extends State<VerifiedProfilePage> {
                                                   style: const TextStyle(
                                                     fontSize: 30,
                                                     fontWeight: FontWeight.w700,
-                                                    color: Color(0xFF08624C),
+                                                    color: Color(0xFF1C2541),
                                                   ),
                                                 ),
                                               ),
@@ -241,7 +241,7 @@ class _VerifiedProfilePageState extends State<VerifiedProfilePage> {
                                                 style: const TextStyle(
                                                   fontSize: 30,
                                                   fontWeight: FontWeight.w700,
-                                                  color: Color(0xFF08624C),
+                                                  color: Color(0xFF1C2541),
                                                 ),
                                               ),
                                             ),
@@ -266,7 +266,7 @@ class _VerifiedProfilePageState extends State<VerifiedProfilePage> {
                                   child: const Icon(
                                     Icons.camera_alt_rounded,
                                     size: 13,
-                                    color: Color(0xFF08624C),
+                                    color: Color(0xFF1C2541),
                                   ),
                                 ),
                               ],
@@ -295,7 +295,7 @@ class _VerifiedProfilePageState extends State<VerifiedProfilePage> {
                                       : skills.businessName,
                                   style: const TextStyle(
                                     fontSize: 12,
-                                    color: Color(0xFFB7DCD0),
+                                    color: Color(0xFFF4D6B0),
                                   ),
                                 ),
                               ],
@@ -326,7 +326,7 @@ class _VerifiedProfilePageState extends State<VerifiedProfilePage> {
                               Icon(
                                 status.icon,
                                 size: 17,
-                                color: const Color(0xFF91E9C6),
+                                color: const Color(0xFF5BC0DE),
                               ),
                               const SizedBox(width: 8),
                               Expanded(
@@ -361,13 +361,13 @@ class _VerifiedProfilePageState extends State<VerifiedProfilePage> {
                       Container(
                         padding: const EdgeInsets.all(8),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFE7F6EE),
+                          color: const Color(0xFFEAF6FA),
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: const Icon(
                           Icons.verified_user_rounded,
                           size: 20,
-                          color: Color(0xFF078561),
+                          color: Color(0xFF3A506B),
                         ),
                       ),
                       const SizedBox(width: 10),
@@ -376,7 +376,7 @@ class _VerifiedProfilePageState extends State<VerifiedProfilePage> {
                           'Partner status',
                           style: TextStyle(
                             fontSize: 12,
-                            color: Color(0xFF6B8176),
+                            color: Color(0xFF5C6F84),
                           ),
                         ),
                       ),
@@ -388,7 +388,7 @@ class _VerifiedProfilePageState extends State<VerifiedProfilePage> {
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
                           color: status == KycStatus.approved
-                              ? const Color(0xFF087655)
+                              ? const Color(0xFF1C2541)
                               : const Color(0xFFD97706),
                         ),
                       ),
@@ -446,7 +446,7 @@ class _VerifiedProfilePageState extends State<VerifiedProfilePage> {
                 'Personal info, address, trade skills & bank payout details',
             icon: Icons.badge_outlined,
             iconColor: AppColors.deepEvergreen,
-            iconBgColor: const Color(0xFFDCFCE7),
+            iconBgColor: const Color(0xFFFFF4E0),
             onTap: () {
               Navigator.push(
                 context,
@@ -494,7 +494,7 @@ class _VerifiedProfilePageState extends State<VerifiedProfilePage> {
     }
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF6F9F7),
+      backgroundColor: const Color(0xFFF4F7FB),
       appBar: AppBar(
         title: const Text(
           'Provider Profile',
@@ -533,7 +533,7 @@ class _VerifiedProfilePageState extends State<VerifiedProfilePage> {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 19),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: const Color(0xFFE3EDE7)),
+            border: Border.all(color: const Color(0xFFE2E8F0)),
           ),
           child: Row(
             children: [

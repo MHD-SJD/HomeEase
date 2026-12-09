@@ -277,21 +277,21 @@ class ServiceRequestCard extends StatelessWidget {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFDCFCE7),
+                            color: const Color(0xFFFFF4E0),
                             borderRadius: BorderRadius.circular(6),
-                            border: Border.all(color: const Color(0xFF86EFAC)),
+                            border: Border.all(color: const Color(0xFF5BC0DE)),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(Icons.stars_rounded, size: 12, color: Color(0xFF15803D)),
+                              const Icon(Icons.stars_rounded, size: 12, color: Color(0xFF1C2541)),
                               const SizedBox(width: 4),
                               Text(
                                 matchedSkillLabel != null ? 'Matches Skill: $matchedSkillLabel' : 'Matches Your Registered Skill',
                                 style: const TextStyle(
                                   fontSize: 10,
                                   fontWeight: FontWeight.w700,
-                                  color: Color(0xFF15803D),
+                                  color: Color(0xFF1C2541),
                                 ),
                               ),
                             ],
