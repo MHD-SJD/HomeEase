@@ -69,7 +69,7 @@ class _VeryFirstPageState extends State<VeryFirstPage>
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.of(context).size;
-    final heroHeight = size.height * 0.60;
+    final heroHeight = size.height * 0.62;
 
     return AnimatedBuilder(
       animation: ThemeService.instance,
@@ -88,11 +88,11 @@ class _VeryFirstPageState extends State<VeryFirstPage>
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  // Hero Team Image
+                  // Hero Team Image (frontImage.jpeg)
                   Image.asset(
-                    'lib/images/team.png',
+                    'lib/images/frontImage.jpeg',
                     fit: BoxFit.cover,
-                    alignment: const Alignment(0, -0.2),
+                    alignment: const Alignment(0, -0.32),
                     errorBuilder: (context, error, stackTrace) {
                       return Container(
                         decoration: const BoxDecoration(
@@ -113,12 +113,12 @@ class _VeryFirstPageState extends State<VeryFirstPage>
                     },
                   ),
 
-                  // Soft Gradient Vignette at Bottom
+                  // Soft Midnight Navy Vignette at Bottom (subtle so ribbons stay visible)
                   Positioned(
                     bottom: 0,
                     left: 0,
                     right: 0,
-                    height: 80,
+                    height: 48,
                     child: Container(
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
@@ -126,8 +126,8 @@ class _VeryFirstPageState extends State<VeryFirstPage>
                           end: Alignment.bottomCenter,
                           colors: [
                             Colors.transparent,
-                            _kThemeGreen.withValues(alpha: 0.6),
-                            _kThemeGreen,
+                            _kThemeGreen.withValues(alpha: 0.45),
+                            _kThemeGreen.withValues(alpha: 0.85),
                           ],
                         ),
                       ),
@@ -139,7 +139,7 @@ class _VeryFirstPageState extends State<VeryFirstPage>
                     painter: _SmoothWavePainter(),
                   ),
 
-                  // Top CareConnect Pill Badge
+                  // Top HomeEase Pill Badge
                   SafeArea(
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
@@ -148,38 +148,48 @@ class _VeryFirstPageState extends State<VeryFirstPage>
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
                           decoration: BoxDecoration(
-                            color: Colors.black.withValues(alpha: 0.32),
+                            color: const Color(0xFF0B132B).withValues(alpha: 0.58),
                             borderRadius: BorderRadius.circular(20),
                             border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.25),
-                              width: 1,
+                              color: const Color(0xFF5BC0DE).withValues(alpha: 0.45),
+                              width: 1.1,
                             ),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               ClipRRect(
-                                borderRadius: BorderRadius.circular(4),
+                                borderRadius: BorderRadius.circular(5),
                                 child: Image.asset(
                                   'lib/images/logoNew.jpeg',
-                                  width: 16,
-                                  height: 16,
+                                  width: 18,
+                                  height: 18,
                                   fit: BoxFit.cover,
                                   errorBuilder: (_, _, _) => const Icon(
                                     Icons.home_rounded,
-                                    color: Color(0xFF3ECFCF),
+                                    color: Color(0xFF5BC0DE),
                                     size: 16,
                                   ),
                                 ),
                               ),
-                              const SizedBox(width: 6),
-                              const Text(
-                                'Home Ease',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: 0.4,
+                              const SizedBox(width: 7),
+                              RichText(
+                                text: const TextSpan(
+                                  style: TextStyle(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: 0.3,
+                                  ),
+                                  children: [
+                                    TextSpan(
+                                      text: 'Home',
+                                      style: TextStyle(color: Colors.white),
+                                    ),
+                                    TextSpan(
+                                      text: 'Ease',
+                                      style: TextStyle(color: Color(0xFF5BC0DE)),
+                                    ),
+                                  ],
                                 ),
                               ),
                             ],
@@ -234,7 +244,7 @@ class _VeryFirstPageState extends State<VeryFirstPage>
 
                         const SizedBox(height: 32),
 
-                        // Continue Action (Text + Circular Arrow Button)
+                        // Continue Action (Text + Rich Amber Orange Circular Arrow Button)
                         Align(
                           alignment: Alignment.centerRight,
                           child: GestureDetector(
@@ -243,10 +253,10 @@ class _VeryFirstPageState extends State<VeryFirstPage>
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Text(
+                                Text(
                                   'Continue',
                                   style: TextStyle(
-                                    color: _kHeaderGreen,
+                                    color: _kTextDark,
                                     fontSize: 16,
                                     fontWeight: FontWeight.w800,
                                     letterSpacing: 0.2,
@@ -254,16 +264,20 @@ class _VeryFirstPageState extends State<VeryFirstPage>
                                 ),
                                 const SizedBox(width: 12),
                                 Container(
-                                  width: 48,
-                                  height: 48,
+                                  width: 50,
+                                  height: 50,
                                   decoration: BoxDecoration(
-                                    color: _kHeaderGreen,
+                                    gradient: const LinearGradient(
+                                      colors: [Color(0xFFF59E0B), Color(0xFFD97706)],
+                                      begin: Alignment.topLeft,
+                                      end: Alignment.bottomRight,
+                                    ),
                                     shape: BoxShape.circle,
                                     boxShadow: [
                                       BoxShadow(
-                                        color: _kHeaderGreen.withValues(alpha: 0.35),
-                                        blurRadius: 12,
-                                        offset: const Offset(0, 4),
+                                        color: const Color(0xFFD97706).withValues(alpha: 0.40),
+                                        blurRadius: 14,
+                                        offset: const Offset(0, 5),
                                       ),
                                     ],
                                   ),
