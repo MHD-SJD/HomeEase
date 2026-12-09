@@ -19,7 +19,7 @@ Color get _kCard    => ThemeService.instance.card;
 Color get _kPrimary => ThemeService.instance.text;
 Color get _kText    => ThemeService.instance.text;
 Color get _kSubtext => ThemeService.instance.subtext;
-const _kHeaderGreen = Color(0xFF2D6A4F);
+const _kHeaderGreen = Color(0xFF1C2541);
 const _kRed         = Color(0xFFE53935);
 
 class ProfilePage extends StatefulWidget {
@@ -85,7 +85,7 @@ class _ProfilePageState extends State<ProfilePage>
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: const Text('Profile photo saved to database!'),
-          backgroundColor: const Color(0xFF2D6A4F),
+          backgroundColor: const Color(0xFF1C2541),
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         ),
@@ -494,7 +494,7 @@ class _ProfilePageState extends State<ProfilePage>
           const SizedBox(width: 12),
           Expanded(child: _ProfileStatCard('$confirmed', 'Confirmed', Icons.check_circle_outline_rounded, const Color(0xFF2BAAAA), const Color(0xFFE8F8F8))),
           const SizedBox(width: 12),
-          Expanded(child: _ProfileStatCard('$requested', 'Pending', Icons.pending_actions_rounded, const Color(0xFFE09000), const Color(0xFFFFF4E4))),
+          Expanded(child: _ProfileStatCard('$requested', 'Pending', Icons.pending_actions_rounded, const Color(0xFFD97706), const Color(0xFFFFF4E4))),
         ],
       ),
     );
@@ -540,16 +540,16 @@ class _ProfilePageState extends State<ProfilePage>
             ),
             _MenuItem(
               icon: Icons.palette_outlined,
-              iconColor: const Color(0xFF2D6A4F),
-              iconBg: const Color(0xFFE8F5E9),
+              iconColor: const Color(0xFF1C2541),
+              iconBg: const Color(0xFFEAF4FA),
               title: 'Appearance',
               subtitle: ThemeService.instance.currentTheme.label,
               onTap: () => AppearanceSelectionModal.show(context),
             ),
             _SwitchMenuItem(
               icon: Icons.lock_outline_rounded,
-              iconColor: const Color(0xFF2E7D45),
-              iconBg: const Color(0xFFE9F5EC),
+              iconColor: const Color(0xFF3A506B),
+              iconBg: const Color(0xFFEAF4FA),
               title: 'App Lock',
               subtitle: isAppLockOn
                   ? '6-digit security PIN is active'
@@ -594,7 +594,7 @@ class _ProfilePageState extends State<ProfilePage>
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFE9F5EC),
+                    color: const Color(0xFFEAF4FA),
                     borderRadius: BorderRadius.circular(14),
                   ),
                   child: const Icon(Icons.lock_rounded, color: _kHeaderGreen, size: 24),

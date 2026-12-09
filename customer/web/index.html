@@ -11,17 +11,17 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="apple-mobile-web-app-title" content="Home Ease">
-  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png?v=2">
 
   <!-- Favicon -->
-  <link rel="icon" type="image/png" href="favicon.png"/>
+  <link rel="icon" type="image/png" href="favicon.png?v=2"/>
 
   <title>Home Ease</title>
   <link rel="manifest" href="manifest.json">
 
   <style>
     body {
-      background-color: #143D2F;
+      background-color: #0B132B;
       margin: 0;
       padding: 0;
     }
@@ -30,44 +30,72 @@
       flex-direction: column;
       justify-content: center;
       align-items: center;
+      gap: 22px;
       position: fixed;
       top: 0;
       left: 0;
       right: 0;
       bottom: 0;
-      background: linear-gradient(180deg, #143D2F 0%, #1B4D3E 50%, #0F3326 100%);
+      background-color: #0B132B;
+      background: radial-gradient(circle at 50% 44%, #1C2541 0%, #0B132B 70%);
       z-index: 9999;
       transition: opacity 0.4s ease-out;
     }
     .loading-logo {
-      width: 96px;
-      height: 96px;
-      border-radius: 24px;
+      width: 108px;
+      height: 108px;
+      border-radius: 26px;
       background: #ffffff;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.25);
+      border: 2px solid rgba(91, 192, 222, 0.4);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45), 0 0 28px rgba(91, 192, 222, 0.22);
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 8px;
+      overflow: hidden;
       box-sizing: border-box;
       animation: pulse 1.6s infinite ease-in-out;
     }
     .loading-logo img {
       width: 100%;
       height: 100%;
-      object-fit: contain;
+      object-fit: cover;
+      transform: scale(1.06);
+    }
+    .loading-bar {
+      width: 112px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(58, 80, 107, 0.5);
+      overflow: hidden;
+      position: relative;
+    }
+    .loading-bar::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: -45%;
+      width: 45%;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #5BC0DE 0%, #FFD35B 55%, #D97706 100%);
+      animation: slide 1.3s infinite ease-in-out;
     }
     @keyframes pulse {
-      0%, 100% { transform: scale(1); opacity: 0.95; }
+      0%, 100% { transform: scale(1); opacity: 0.96; }
       50% { transform: scale(1.05); opacity: 1; }
+    }
+    @keyframes slide {
+      0% { left: -45%; }
+      100% { left: 100%; }
     }
   </style>
 </head>
 <body>
   <div id="loading">
     <div class="loading-logo">
-      <img src="favicon.png" alt="HomeEase Logo" />
+      <img src="favicon.png?v=2" alt="HomeEase Logo" />
     </div>
+    <div class="loading-bar"></div>
   </div>
 
   <script>

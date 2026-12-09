@@ -57,7 +57,7 @@ class _AuthFlowPageState extends State<AuthFlowPage> {
     final bool isDarkBottom = _currentPage == 1;
 
     return Scaffold(
-      backgroundColor: isDarkBottom ? const Color(0xFF1B4D3E) : Colors.white,
+      backgroundColor: isDarkBottom ? const Color(0xFF0B132B) : Colors.white,
       body: Stack(
         children: [
           // ── 1. Swipeable / Navigable 2 Onboarding Pages ──
@@ -105,10 +105,10 @@ class _AuthFlowPageState extends State<AuthFlowPage> {
                   child: AuthPageIndicator(
                     activeIndex: _currentPage,
                     itemCount: 2,
-                    activeColor: isDarkBottom ? Colors.white : const Color(0xFF2D6A4F),
+                    activeColor: isDarkBottom ? Colors.white : const Color(0xFF1C2541),
                     inactiveColor: isDarkBottom
                         ? Colors.white.withValues(alpha: 0.35)
-                        : const Color(0xFF2D6A4F).withValues(alpha: 0.25),
+                        : const Color(0xFF1C2541).withValues(alpha: 0.25),
                     onTap: _goToPage,
                   ),
                 ),

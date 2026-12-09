@@ -16,8 +16,8 @@ Color get _kPrimary     => ThemeService.instance.text;
 Color get _kText        => ThemeService.instance.text;
 Color get _kSubtext     => ThemeService.instance.subtext;
 Color get _kBorder      => ThemeService.instance.border;
-const _kHeaderGreen = Color(0xFF2D6A4F);
-const _kGreenActive = Color(0xFF2E7D45);
+const _kHeaderGreen = Color(0xFF1C2541);
+const _kGreenActive = Color(0xFF3A506B);
 
 // ─────────────────────────────────────────────
 //  Static Schedule Data Model
@@ -645,13 +645,13 @@ class _LiveBookingCard extends StatelessWidget {
 
     switch (booking.status) {
       case 'Provider Quoted':
-        statusBg = const Color(0xFFE9F5EC);
+        statusBg = const Color(0xFFEAF4FA);
         statusFg = _kGreenActive;
         statusIcon = Icons.request_quote_rounded;
         break;
       case 'Confirmed':
       case 'Completed':
-        statusBg = const Color(0xFFE9F5EC);
+        statusBg = const Color(0xFFEAF4FA);
         statusFg = _kGreenActive;
         statusIcon = Icons.check_circle_rounded;
         break;
@@ -811,7 +811,7 @@ class _LiveBookingCard extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                     decoration: BoxDecoration(
                       color: booking.status == 'Provider Quoted'
-                          ? const Color(0xFFE9F5EC)
+                          ? const Color(0xFFEAF4FA)
                           : const Color(0xFFF3F8F5),
                       borderRadius: BorderRadius.circular(10),
                       border: Border.all(
@@ -973,7 +973,7 @@ class _ScheduleCard extends StatelessWidget {
                     if (item.isCompleted)
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                        decoration: BoxDecoration(color: const Color(0xFFE9F5EC), borderRadius: BorderRadius.circular(8)),
+                        decoration: BoxDecoration(color: const Color(0xFFEAF4FA), borderRadius: BorderRadius.circular(8)),
                         child: const Text('Completed', style: TextStyle(color: _kGreenActive, fontSize: 10, fontWeight: FontWeight.w700)),
                       ),
                   ],
@@ -1100,13 +1100,13 @@ class _PostCardTile extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
-                color: const Color(0xFFE9F5EC),
+                color: const Color(0xFFEAF4FA),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text(
                 post.status == 'accepted' ? 'Booked' : 'Quotes',
                 style: const TextStyle(
-                  color: Color(0xFF2E7D45),
+                  color: Color(0xFF3A506B),
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
                 ),

@@ -5,10 +5,10 @@ import '../routes/app_routes.dart';
 // ─────────────────────────────────────────────
 //  Design tokens
 // ─────────────────────────────────────────────
-const _kThemeGreen  = Color(0xFF0E382A);
-const _kHeaderGreen = Color(0xFF1B4D3E);
-const _kAccentGreen = Color(0xFF78E08F); // Bright mint/lime green for Ease & icons
-const _kLightGreen  = Color(0xFF40916C);
+const _kThemeGreen  = Color(0xFF0B132B);
+const _kHeaderGreen = Color(0xFF0B132B);
+const _kAccentGreen = Color(0xFF5BC0DE); // Bright mint/lime green for Ease & icons
+const _kLightGreen  = Color(0xFF3A506B);
 
 class WelcomePage extends StatefulWidget {
   final bool isEmbedded;
@@ -70,7 +70,7 @@ class _WelcomePageState extends State<WelcomePage>
             child: Container(
               decoration: const BoxDecoration(
                 gradient: LinearGradient(
-                  colors: [_kThemeGreen, _kHeaderGreen, Color(0xFF0C2B20)],
+                  colors: [_kThemeGreen, _kHeaderGreen, Color(0xFF0B132B)],
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                 ),
@@ -167,7 +167,7 @@ class _WelcomePageState extends State<WelcomePage>
                           child: Padding(
                             padding: const EdgeInsets.all(8),
                             child: Image.asset(
-                              'lib/images/logo.png',
+                              'lib/images/logoNew.jpeg',
                               fit: BoxFit.contain,
                               errorBuilder: (_, _, _) => const Icon(
                                 Icons.home_rounded,

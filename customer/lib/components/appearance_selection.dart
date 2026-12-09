@@ -47,12 +47,12 @@ class AppearanceSelectionModal extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF2D6A4F).withValues(alpha: 0.12),
+                  color: const Color(0xFF1C2541).withValues(alpha: 0.12),
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
                   Icons.palette_outlined,
-                  color: Color(0xFF2D6A4F),
+                  color: Color(0xFF1C2541),
                   size: 22,
                 ),
               ),
@@ -99,12 +99,12 @@ class AppearanceSelectionModal extends StatelessWidget {
                     margin: const EdgeInsets.only(bottom: 8),
                     decoration: BoxDecoration(
                       color: isSelected
-                          ? const Color(0xFF2D6A4F).withValues(alpha: 0.08)
+                          ? const Color(0xFF1C2541).withValues(alpha: 0.08)
                           : Colors.transparent,
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(
                         color: isSelected
-                            ? const Color(0xFF2D6A4F)
+                            ? const Color(0xFF1C2541)
                             : (isDark ? Colors.grey.shade800 : Colors.grey.shade200),
                         width: isSelected ? 1.5 : 1,
                       ),
@@ -116,13 +116,13 @@ class AppearanceSelectionModal extends StatelessWidget {
                         height: 38,
                         decoration: BoxDecoration(
                           color: isSelected
-                              ? const Color(0xFF2D6A4F).withValues(alpha: 0.15)
+                              ? const Color(0xFF1C2541).withValues(alpha: 0.15)
                               : (isDark ? Colors.grey.shade800 : Colors.grey.shade100),
                           shape: BoxShape.circle,
                         ),
                         child: Icon(
                           themeOption.icon,
-                          color: isSelected ? const Color(0xFF2D6A4F) : (isDark ? Colors.grey.shade300 : const Color(0xFF1A3C5E)),
+                          color: isSelected ? const Color(0xFF1C2541) : (isDark ? Colors.grey.shade300 : const Color(0xFF1A3C5E)),
                           size: 20,
                         ),
                       ),
@@ -137,7 +137,7 @@ class AppearanceSelectionModal extends StatelessWidget {
                       trailing: isSelected
                           ? const Icon(
                               Icons.check_circle_rounded,
-                              color: Color(0xFF2D6A4F),
+                              color: Color(0xFF1C2541),
                               size: 22,
                             )
                           : null,

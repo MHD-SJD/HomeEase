@@ -8,9 +8,9 @@ import '../validation/validators.dart';
 // ─────────────────────────────────────────────
 //  Dynamic Design tokens via ThemeService
 // ─────────────────────────────────────────────
-const _kThemeGreen  = Color(0xFF1B4D3E);
-const _kHeaderGreen = Color(0xFF2D6A4F);
-const _kLightGreen  = Color(0xFF40916C);
+const _kThemeGreen  = Color(0xFF0B132B);
+const _kHeaderGreen = Color(0xFF1C2541);
+const _kLightGreen  = Color(0xFF3A506B);
 Color get _kTextDark => ThemeService.instance.text;
 Color get _kSubtext  => ThemeService.instance.subtext;
 Color get _kCardBg   => ThemeService.instance.bg;
@@ -556,7 +556,7 @@ class _TopoPatternPainter extends CustomPainter {
       ..strokeWidth = 2.0;
 
     final ribbonPaint2 = Paint()
-      ..color = const Color(0xFF40916C).withValues(alpha: 0.25)
+      ..color = const Color(0xFF3A506B).withValues(alpha: 0.25)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 3.5;
 

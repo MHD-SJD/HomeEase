@@ -12,13 +12,13 @@ import 'peoples_page.dart';
 Color get _kBg          => ThemeService.instance.bg;
 Color get _kCard        => ThemeService.instance.card;
 Color get _kPrimary     => ThemeService.instance.text;
-const _kThemeGreen  = Color(0xFF1B4D3E);
-const _kHeaderGreen = Color(0xFF2D6A4F);
-const _kGreenActive = Color(0xFF2E7D45);
+const _kThemeGreen  = Color(0xFF0B132B);
+const _kHeaderGreen = Color(0xFF1C2541);
+const _kGreenActive = Color(0xFF3A506B);
 Color get _kText        => ThemeService.instance.text;
 Color get _kSubtext     => ThemeService.instance.subtext;
 Color get _kBorder      => ThemeService.instance.border;
-const _kGold        = Color(0xFFE09000);
+const _kGold        = Color(0xFFD97706);
 
 class QuickBookingPage extends StatefulWidget {
   final String? initialCategory;
@@ -213,9 +213,9 @@ class _QuickBookingPageState extends State<QuickBookingPage> {
     final code = name.codeUnits.fold(0, (a, b) => a + b);
     final palettes = [
       [const Color(0xFF00838F), const Color(0xFF004D40)],
-      [const Color(0xFFE09000), const Color(0xFFB26B00)],
+      [const Color(0xFFD97706), const Color(0xFFB26B00)],
       [const Color(0xFFE53935), const Color(0xFFB71C1C)],
-      [const Color(0xFF2E7D45), const Color(0xFF1B4D27)],
+      [const Color(0xFF3A506B), const Color(0xFF1B4D27)],
       [const Color(0xFF6C63FF), const Color(0xFF3D35CC)],
       [const Color(0xFF8E24AA), const Color(0xFF4A148C)],
     ];
@@ -531,7 +531,7 @@ class _QuickBookingPageState extends State<QuickBookingPage> {
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                         decoration: BoxDecoration(
-                          color: isDark ? _kBg : const Color(0xFFEAF5EF),
+                          color: isDark ? _kBg : const Color(0xFFEAF4FA),
                           borderRadius: BorderRadius.circular(14),
                           border: Border.all(color: _kHeaderGreen.withValues(alpha: 0.35)),
                         ),
@@ -546,7 +546,7 @@ class _QuickBookingPageState extends State<QuickBookingPage> {
                                   Text(
                                     'Selected Service Date',
                                     style: TextStyle(
-                                      color: isDark ? const Color(0xFF52B788) : _kHeaderGreen,
+                                      color: isDark ? const Color(0xFF5BC0DE) : _kHeaderGreen,
                                       fontSize: 11,
                                       fontWeight: FontWeight.w600,
                                     ),
@@ -718,7 +718,7 @@ class _QuickBookingPageState extends State<QuickBookingPage> {
                       const SizedBox(height: 6),
                       Container(
                         decoration: BoxDecoration(
-                          color: isDark ? _kBg : const Color(0xFFF3FAF6),
+                          color: isDark ? _kBg : const Color(0xFFFFF8EE),
                           borderRadius: BorderRadius.circular(14),
                           border: Border.all(
                             color: _kHeaderGreen.withValues(alpha: 0.45),
@@ -811,19 +811,19 @@ class _QuickBookingPageState extends State<QuickBookingPage> {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                       decoration: BoxDecoration(
-                        color: isDark ? _kGreenActive.withValues(alpha: 0.16) : const Color(0xFFE8F5E9),
+                        color: isDark ? _kGreenActive.withValues(alpha: 0.16) : const Color(0xFFEAF4FA),
                         borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: isDark ? _kGreenActive.withValues(alpha: 0.4) : const Color(0xFFC8E6C9)),
+                        border: Border.all(color: isDark ? _kGreenActive.withValues(alpha: 0.4) : const Color(0xFFB8D8EB)),
                       ),
                       child: Row(
                         children: [
-                          Icon(Icons.check_circle_rounded, color: isDark ? const Color(0xFF52B788) : _kGreenActive, size: 15),
+                          Icon(Icons.check_circle_rounded, color: isDark ? const Color(0xFF5BC0DE) : _kGreenActive, size: 15),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
                               'Showing only service providers free on $_displayDate',
                               style: TextStyle(
-                                color: isDark ? const Color(0xFF52B788) : _kGreenActive,
+                                color: isDark ? const Color(0xFF5BC0DE) : _kGreenActive,
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.w700,
                               ),
@@ -984,7 +984,7 @@ class _QuickBookingPageState extends State<QuickBookingPage> {
                             color: _kCard,
                             borderRadius: BorderRadius.circular(20),
                             border: Border.all(
-                              color: isDark ? _kBorder : const Color(0xFFC8E6C9),
+                              color: isDark ? _kBorder : const Color(0xFFB8D8EB),
                               width: 1.2,
                             ),
                             boxShadow: [
@@ -1092,7 +1092,7 @@ class _QuickBookingPageState extends State<QuickBookingPage> {
                                   Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFFE8F5E9),
+                                      color: const Color(0xFFEAF4FA),
                                       borderRadius: BorderRadius.circular(10),
                                       border: Border.all(
                                         color: _kGreenActive.withValues(alpha: 0.4),
@@ -1172,7 +1172,7 @@ class _QuickBookingPageState extends State<QuickBookingPage> {
                                       Container(
                                         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
                                         decoration: BoxDecoration(
-                                          color: const Color(0xFFE8F5E9),
+                                          color: const Color(0xFFEAF4FA),
                                           borderRadius: BorderRadius.circular(6),
                                         ),
                                         child: Row(

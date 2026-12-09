@@ -7,10 +7,10 @@ import '../services/user_service.dart';
 // ─────────────────────────────────────────────
 //  Design tokens
 // ─────────────────────────────────────────────
-const _kThemeGreen  = Color(0xFF133829);
-const _kHeaderGreen = Color(0xFF2D6A4F);
-const _kLightGreen  = Color(0xFF40916C);
-const _kMint        = Color(0xFF3ED8B4);
+const _kThemeGreen  = Color(0xFF0B132B);
+const _kHeaderGreen = Color(0xFF1C2541);
+const _kLightGreen  = Color(0xFF3A506B);
+const _kMint        = Color(0xFF5BC0DE);
 
 class AppLockPage extends StatefulWidget {
   final VoidCallback? onUnlocked;
@@ -129,7 +129,7 @@ class _AppLockPageState extends State<AppLockPage>
             child: Container(
               decoration: const BoxDecoration(
                 gradient: LinearGradient(
-                  colors: [_kThemeGreen, _kHeaderGreen, Color(0xFF173D2F)],
+                  colors: [_kThemeGreen, _kHeaderGreen, Color(0xFF1C2541)],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),

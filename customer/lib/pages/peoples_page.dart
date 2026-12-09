@@ -14,9 +14,9 @@ Color get _kCard    => ThemeService.instance.card;
 Color get _kPrimary => ThemeService.instance.text;
 Color get _kText    => ThemeService.instance.text;
 Color get _kSubtext => ThemeService.instance.subtext;
-const _kHeaderGreen = Color(0xFF2D6A4F);
-const _kGold        = Color(0xFFE09000);
-const _kGreenActive = Color(0xFF2E7D45);
+const _kHeaderGreen = Color(0xFF1C2541);
+const _kGold        = Color(0xFFD97706);
+const _kGreenActive = Color(0xFF3A506B);
 
 class CaregiverPerson {
   final String? profileId;
@@ -99,7 +99,7 @@ const kCaregiversList = [
     isAvailable: true,
     tags: ['Verified', 'Pantry Cupboards', 'Door Locks'],
     avatarIcon: Icons.carpenter_rounded,
-    avatarGradient: [Color(0xFFE09000), Color(0xFFB26B00)],
+    avatarGradient: [Color(0xFFD97706), Color(0xFFB26B00)],
   ),
   CaregiverPerson(
     name: 'Sunil Weerakkody',
@@ -141,7 +141,7 @@ const kCaregiversList = [
     isAvailable: true,
     tags: ['Lawn Mowing', 'Pruning', 'Landscape'],
     avatarIcon: Icons.yard_rounded,
-    avatarGradient: [Color(0xFF2D6A4F), Color(0xFF1B4332)],
+    avatarGradient: [Color(0xFF1C2541), Color(0xFF1B4332)],
   ),
   CaregiverPerson(
     name: 'Charith Wickrama',
@@ -197,7 +197,7 @@ const kCaregiversList = [
     isAvailable: true,
     tags: ['Verified', 'RN Licensed', 'Post-Op Care'],
     avatarIcon: Icons.volunteer_activism_rounded,
-    avatarGradient: [Color(0xFF2E7D45), Color(0xFF1B4D27)],
+    avatarGradient: [Color(0xFF3A506B), Color(0xFF1B4D27)],
   ),
   CaregiverPerson(
     name: 'Pradeep Silva',
@@ -246,7 +246,22 @@ class _PeoplesPageState extends State<PeoplesPage>
 
   final TextEditingController _searchCtrl = TextEditingController();
 
-  List<String> _categories = ['All'];
+  static const List<String> _defaultCategories = [
+    'All',
+    'Plumbing',
+    'Electrical',
+    'Carpentry',
+    'Painting',
+    'Cleaning',
+    'Gardening',
+    'AC Services',
+    'Appliance Repair',
+    'Masonry & Tiling',
+    'Caregiving',
+    'Other',
+  ];
+
+  List<String> _categories = List<String>.from(_defaultCategories);
 
   List<CaregiverPerson> _liveCaregivers = [];
 
@@ -289,6 +304,12 @@ class _PeoplesPageState extends State<PeoplesPage>
           if (c.isNotEmpty && !names.any((e) => e.toLowerCase() == c.toLowerCase())) {
             names.add(c);
           }
+        }
+        // Keep default service categories if backend returned none
+        if (names.length <= 1) {
+          names
+            ..clear()
+            ..addAll(_defaultCategories);
         }
         if (mounted) {
           setState(() => _categories = names);
@@ -429,8 +450,8 @@ class _PeoplesPageState extends State<PeoplesPage>
       [const Color(0xFF2BAAAA), const Color(0xFF1A3C5E)],
       [const Color(0xFF6C63FF), const Color(0xFF3D35CC)],
       [const Color(0xFFE85D7A), const Color(0xFFCC2B50)],
-      [const Color(0xFF2D6A4F), const Color(0xFF1B4332)],
-      [const Color(0xFFE09000), const Color(0xFFB26B00)],
+      [const Color(0xFF1C2541), const Color(0xFF1B4332)],
+      [const Color(0xFFD97706), const Color(0xFFB26B00)],
     ];
     return colors[name.hashCode.abs() % colors.length];
   }
@@ -466,10 +487,12 @@ class _PeoplesPageState extends State<PeoplesPage>
       final selLower = _selectedCategory.toLowerCase().trim();
       final selCanonLower = selectedCanonical.toLowerCase().trim();
       final catLower = c.category.toLowerCase().trim();
+      final catCanonLower = _detectCategory(c.role, c.category).toLowerCase().trim();
       final roleLower = c.role.toLowerCase().trim();
       final matchesCategory = _selectedCategory == 'All' ||
           catLower == selLower ||
           catLower == selCanonLower ||
+          catCanonLower == selCanonLower ||
           roleLower.contains(selLower) ||
           (selCanonLower != 'other' && roleLower.contains(selCanonLower));
       final matchesSearch = _searchQuery.isEmpty ||
@@ -715,12 +738,13 @@ class _PeoplesPageState extends State<PeoplesPage>
         fit: StackFit.expand,
         children: [
           Image.asset(
-            'lib/images/image.png',
+            'lib/images/header1.jpeg',
             fit: BoxFit.cover,
+            alignment: const Alignment(0.35, 0.0),
             errorBuilder: (_, _, _) => Container(
               decoration: const BoxDecoration(
                 gradient: LinearGradient(
-                  colors: [Color(0xFFE8F7F2), Color(0xFFCDEFE3)],
+                  colors: [Color(0xFF0B132B), Color(0xFF1C2541)],
                 ),
               ),
             ),
@@ -738,7 +762,7 @@ class _PeoplesPageState extends State<PeoplesPage>
                     fontSize: 16.5,
                     fontWeight: FontWeight.w800,
                     height: 1.25,
-                    color: Color(0xFF143D2B),
+                    color: Colors.white,
                     letterSpacing: -0.2,
                   ),
                 ),
@@ -749,7 +773,7 @@ class _PeoplesPageState extends State<PeoplesPage>
                     fontSize: 11,
                     fontWeight: FontWeight.w500,
                     height: 1.3,
-                    color: Color(0xFF2E6B4F),
+                    color: Color(0xFFD6E6F2),
                   ),
                 ),
               ],
@@ -767,9 +791,9 @@ class _PeoplesPageState extends State<PeoplesPage>
       height: 52,
       padding: const EdgeInsets.symmetric(horizontal: 14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: _kCard,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: ThemeService.instance.border),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.03),
@@ -860,9 +884,9 @@ class _PeoplesPageState extends State<PeoplesPage>
   // ── Category filter chips ─────────────────────────────────
   Widget _buildCategoryFilter() {
     final isDark = ThemeService.instance.isDarkMode;
-    final unselectedBg = isDark ? const Color(0xFF132F27) : Colors.white;
-    final unselectedBorder = isDark ? const Color(0xFF1C4438) : const Color(0xFFE2E8F0);
-    final unselectedIconColor = isDark ? const Color(0xFF52B788) : _kHeaderGreen;
+    final unselectedBg = isDark ? const Color(0xFF1C2541) : Colors.white;
+    final unselectedBorder = isDark ? const Color(0xFF3A506B) : const Color(0xFFE2E8F0);
+    final unselectedIconColor = isDark ? const Color(0xFF5BC0DE) : _kHeaderGreen;
     final unselectedTextColor = isDark ? Colors.white : _kText;
 
     return Container(

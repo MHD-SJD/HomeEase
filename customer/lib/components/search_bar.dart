@@ -12,7 +12,7 @@ Color get _kBg => ThemeService.instance.bg;
 Color get _kCard => ThemeService.instance.card;
 Color get _kText => ThemeService.instance.text;
 Color get _kSubtext => ThemeService.instance.subtext;
-const _kHeaderGreen = Color(0xFF2D6A4F);
+const _kHeaderGreen = Color(0xFF1C2541);
 
 /// Reusable SearchBar Component that allows users to search services and displays
 /// matching caregiver/service members with live interactive results.
@@ -586,12 +586,12 @@ class _MemberSearchResultCard extends StatelessWidget {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(Icons.star_rounded, size: 13, color: Color(0xFFE09000)),
+                            const Icon(Icons.star_rounded, size: 13, color: Color(0xFFD97706)),
                             const SizedBox(width: 3),
                             Text(
                               '${member.rating}',
                               style: const TextStyle(
-                                color: Color(0xFFE09000),
+                                color: Color(0xFFD97706),
                                 fontSize: 11,
                                 fontWeight: FontWeight.w800,
                               ),

@@ -405,7 +405,7 @@ final Map<String, CategoryDetailData> kCategoryDetailsMap = {
     heroTitle: 'Repairs & Maintenance',
     heroSubtitle: 'Expert home carpentry, woodwork, door/window & structural repairs.',
     mappedCategory: 'Carpenter',
-    gradientColors: [Color(0xFFE8F5E9), Color(0xFFD4EDDA)],
+    gradientColors: [Color(0xFFEAF4FA), Color(0xFFD4EDDA)],
     borderColor: Color(0xFFC3E6CB),
     subServices: [
       SubServiceItem(
@@ -441,7 +441,7 @@ final Map<String, CategoryDetailData> kCategoryDetailsMap = {
     heroTitle: 'AC & Appliance Services',
     heroSubtitle: 'Air conditioner servicing, refrigerator & washing machine repairs.',
     mappedCategory: 'Other',
-    gradientColors: [Color(0xFFE8F5E9), Color(0xFFD4EDDA)],
+    gradientColors: [Color(0xFFEAF4FA), Color(0xFFD4EDDA)],
     borderColor: Color(0xFFC3E6CB),
     subServices: [
       SubServiceItem(
@@ -486,13 +486,13 @@ class ServiceCategoryDetailPage extends StatelessWidget {
     return AnimatedBuilder(
       animation: ThemeService.instance,
       builder: (context, _) {
-        const kDarkGreen = Color(0xFF1E5E3A);
+        const kDarkGreen = Color(0xFF1C2541);
         final isDark = ThemeService.instance.isDarkMode;
         final kBg = ThemeService.instance.bg;
         final kCard = ThemeService.instance.card;
         final kText = ThemeService.instance.text;
         final kBorder = ThemeService.instance.border;
-        final accentGreen = isDark ? const Color(0xFF52B788) : kDarkGreen;
+        final accentGreen = isDark ? const Color(0xFF5BC0DE) : kDarkGreen;
 
         final details = kCategoryDetailsMap[service.id] ??
             CategoryDetailData(
@@ -876,14 +876,14 @@ class ServiceCategoryDetailPage extends StatelessWidget {
     CareService service,
     String mappedCategory,
   ) {
-    const kDarkGreen = Color(0xFF1E5E3A);
+    const kDarkGreen = Color(0xFF1C2541);
     final isDark = ThemeService.instance.isDarkMode;
     final kCard = ThemeService.instance.card;
     final kBg = ThemeService.instance.bg;
     final kText = ThemeService.instance.text;
     final kSubtext = ThemeService.instance.subtext;
     final kBorder = ThemeService.instance.border;
-    final accentGreen = isDark ? const Color(0xFF52B788) : kDarkGreen;
+    final accentGreen = isDark ? const Color(0xFF5BC0DE) : kDarkGreen;
     final isOther = sub.title.toLowerCase() == 'other';
     final customServiceCtrl = TextEditingController();
 

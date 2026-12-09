@@ -12,8 +12,8 @@ Color get _kCard        => ThemeService.instance.card;
 Color get _kText        => ThemeService.instance.text;
 Color get _kSubtext     => ThemeService.instance.subtext;
 Color get _kBorder      => ThemeService.instance.border;
-const _kHeaderGreen = Color(0xFF2D6A4F);
-const _kGreenLight  = Color(0xFFE9F5EC);
+const _kHeaderGreen = Color(0xFF1C2541);
+const _kGreenLight  = Color(0xFFEAF4FA);
 
 class PersonalDetailsPage extends StatefulWidget {
   const PersonalDetailsPage({super.key});
@@ -122,7 +122,7 @@ class _PersonalDetailsPageState extends State<PersonalDetailsPage>
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: const Text('Profile photo saved to database!'),
-          backgroundColor: const Color(0xFF2D6A4F),
+          backgroundColor: const Color(0xFF1C2541),
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         ),
@@ -174,7 +174,7 @@ class _PersonalDetailsPageState extends State<PersonalDetailsPage>
               ),
             ],
           ),
-          backgroundColor: success ? const Color(0xFF2E7D45) : const Color(0xFFE53935),
+          backgroundColor: success ? const Color(0xFF3A506B) : const Color(0xFFE53935),
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           duration: const Duration(seconds: 2),
@@ -266,7 +266,7 @@ class _PersonalDetailsPageState extends State<PersonalDetailsPage>
                         child: _buildCardContainer(
                           title: 'Address Details',
                           icon: Icons.location_on_outlined,
-                          iconColor: const Color(0xFFE09000),
+                          iconColor: const Color(0xFFD97706),
                           iconBg: const Color(0xFFFFF4E4),
                           children: [
                             _buildInputLabel('Hometown'),
@@ -358,7 +358,7 @@ class _PersonalDetailsPageState extends State<PersonalDetailsPage>
                                   children: [
                                     Text(
                                       'HomeEase Verified Member',
-                                      style: TextStyle(color: isDark ? const Color(0xFF52B788) : _kHeaderGreen, fontSize: 13, fontWeight: FontWeight.w800),
+                                      style: TextStyle(color: isDark ? const Color(0xFF5BC0DE) : _kHeaderGreen, fontSize: 13, fontWeight: FontWeight.w800),
                                     ),
                                     const SizedBox(height: 2),
                                     Text(

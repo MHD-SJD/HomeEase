@@ -14,8 +14,8 @@ Color get _kBg => ThemeService.instance.bg;
 Color get _kCard => ThemeService.instance.card;
 Color get _kText => ThemeService.instance.text;
 Color get _kSubtext => ThemeService.instance.subtext;
-const _kHeaderGreen = Color(0xFF2D6A4F);
-const _kGreenActive = Color(0xFF2E7D45);
+const _kHeaderGreen = Color(0xFF1C2541);
+const _kGreenActive = Color(0xFF3A506B);
 
 class CaregiverDetailPage extends StatefulWidget {
   final CaregiverPerson caregiver;
@@ -309,7 +309,7 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                   height: 4,
                   decoration: BoxDecoration(
                     color: isDark
-                        ? const Color(0xFF1C4438)
+                        ? const Color(0xFF3A506B)
                         : const Color(0xFFD0D9E2),
                     borderRadius: BorderRadius.circular(10),
                   ),
@@ -357,7 +357,7 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                           padding: const EdgeInsets.all(8),
                           decoration: BoxDecoration(
                             color: isDark
-                                ? const Color(0xFF132F27)
+                                ? const Color(0xFF1C2541)
                                 : const Color(0xFFE8EEF3),
                             borderRadius: BorderRadius.circular(10),
                           ),
@@ -375,7 +375,7 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                 Divider(
                   height: 1,
                   color: isDark
-                      ? const Color(0xFF1C4438)
+                      ? const Color(0xFF3A506B)
                       : const Color(0xFFE2E8F0),
                 ),
 
@@ -420,7 +420,7 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                                 borderRadius: BorderRadius.circular(20),
                                 border: Border.all(
                                   color: isDark
-                                      ? const Color(0xFF1C4438)
+                                      ? const Color(0xFF3A506B)
                                       : Colors.transparent,
                                 ),
                                 boxShadow: [
@@ -594,9 +594,9 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                                                 : isFree
                                                 ? (isDark
                                                       ? const Color(0xFF163E32)
-                                                      : const Color(0xFFE9F5EC))
+                                                      : const Color(0xFFEAF4FA))
                                                 : (isDark
-                                                      ? const Color(0xFF0F261F)
+                                                      ? const Color(0xFF0B132B)
                                                       : const Color(
                                                           0xFFF4F7FB,
                                                         )),
@@ -609,7 +609,7 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                                                   : isFree
                                                   ? (isDark
                                                         ? const Color(
-                                                            0xFF52B788,
+                                                            0xFF5BC0DE,
                                                           )
                                                         : _kGreenActive)
                                                   : isBookedInDb
@@ -633,13 +633,13 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                                                     : isToday
                                                     ? (isDark
                                                           ? const Color(
-                                                              0xFF52B788,
+                                                              0xFF5BC0DE,
                                                             )
                                                           : _kHeaderGreen)
                                                     : isFree
                                                     ? (isDark
                                                           ? const Color(
-                                                              0xFF52B788,
+                                                              0xFF5BC0DE,
                                                             )
                                                           : _kGreenActive)
                                                     : (isDark
@@ -669,16 +669,16 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                                       _legendDot(
                                         isDark
                                             ? const Color(0xFF163E32)
-                                            : const Color(0xFFE9F5EC),
+                                            : const Color(0xFFEAF4FA),
                                         isDark
-                                            ? const Color(0xFF52B788)
+                                            ? const Color(0xFF5BC0DE)
                                             : _kGreenActive,
                                         'Free',
                                       ),
                                       const SizedBox(width: 16),
                                       _legendDot(
                                         isDark
-                                            ? const Color(0xFF0F261F)
+                                            ? const Color(0xFF0B132B)
                                             : const Color(0xFFF4F7FB),
                                         isDark
                                             ? const Color(0xFF4A685D)
@@ -772,7 +772,7 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                                           color: isPeriodSel
                                               ? _kHeaderGreen
                                               : (isDark
-                                                    ? const Color(0xFF132F27)
+                                                    ? const Color(0xFF1C2541)
                                                     : Colors.white),
                                           borderRadius: BorderRadius.circular(
                                             20,
@@ -781,7 +781,7 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                                             color: isPeriodSel
                                                 ? _kHeaderGreen
                                                 : (isDark
-                                                      ? const Color(0xFF1C4438)
+                                                      ? const Color(0xFF3A506B)
                                                       : const Color(
                                                           0xFFD8E3EC,
                                                         )),
@@ -851,14 +851,14 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                                         color: isSel
                                             ? _kHeaderGreen
                                             : (isDark
-                                                  ? const Color(0xFF132F27)
+                                                  ? const Color(0xFF1C2541)
                                                   : Colors.white),
                                         borderRadius: BorderRadius.circular(12),
                                         border: Border.all(
                                           color: isSel
                                               ? _kHeaderGreen
                                               : (isDark
-                                                    ? const Color(0xFF1C4438)
+                                                    ? const Color(0xFF3A506B)
                                                     : const Color(0xFFD8E3EC)),
                                           width: 1.5,
                                         ),
@@ -1024,7 +1024,7 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                             borderRadius: BorderRadius.circular(16),
                             border: Border.all(
                               color: isDark
-                                  ? const Color(0xFF1C4438)
+                                  ? const Color(0xFF3A506B)
                                   : const Color(0xFFD8E3EC),
                               width: 1.5,
                             ),
@@ -1474,7 +1474,7 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                                       : isToday && isFree
                                       ? _kHeaderGreen
                                       : isFree
-                                      ? const Color(0xFFE9F5EC)
+                                      ? const Color(0xFFEAF4FA)
                                       : const Color(0xFFF4F7FB),
                                   borderRadius: BorderRadius.circular(12),
                                   border: Border.all(
@@ -1521,7 +1521,7 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               _legendDot(
-                                const Color(0xFFE9F5EC),
+                                const Color(0xFFEAF4FA),
                                 _kGreenActive,
                                 'Free',
                               ),
@@ -1900,7 +1900,7 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                               const Icon(
                                 Icons.verified_rounded,
                                 size: 18,
-                                color: Color(0xFF3ED8B4),
+                                color: Color(0xFF5BC0DE),
                               ),
                             ],
                           ],
@@ -1955,7 +1955,7 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                               decoration: BoxDecoration(
                                 color:
                                     (c.isAvailable
-                                            ? const Color(0xFF3ED8B4)
+                                            ? const Color(0xFF5BC0DE)
                                             : Colors.white)
                                         .withValues(alpha: 0.25),
                                 borderRadius: BorderRadius.circular(12),
@@ -2010,14 +2010,14 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
             'Rating',
             '${rating.toStringAsFixed(1)} ⭐',
             '$reviewCount ${reviewCount == 1 ? 'review' : 'reviews'}',
-            const Color(0xFFE09000),
+            const Color(0xFFD97706),
           ),
           _buildDivider(),
           _buildMetricItem(
             'Experience',
             exp,
             verStatus.isNotEmpty ? verStatus : 'Service Pro',
-            const Color(0xFF2D6A4F),
+            const Color(0xFF1C2541),
           ),
           _buildDivider(),
           _buildMetricItem(
@@ -2341,7 +2341,7 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                   const Icon(
                     Icons.star_rounded,
                     size: 15,
-                    color: Color(0xFFE09000),
+                    color: Color(0xFFD97706),
                   ),
                   const SizedBox(width: 4),
                   Text(
