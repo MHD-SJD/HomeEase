@@ -118,7 +118,7 @@ class _PersonalDetailsPageState extends State<PersonalDetailsPage> {
     return Scaffold(
       backgroundColor: const Color(0xFFF6F9F7),
       appBar: AppBar(
-        title: const Text('KYC Verification', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+        title: const Text('Account Verification', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
         backgroundColor: Colors.white,
         elevation: 0.5,
         leading: IconButton(

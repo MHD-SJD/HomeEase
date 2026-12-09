@@ -48,6 +48,94 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
   bool _isBioExpanded = false;
   bool _isServicesExpanded = false;
   Set<String> _bookedDateStrings = {};
+  Map<String, dynamic>? _liveProvider;
+  bool _isLoadingDetails = false;
+
+  Future<void> _fetchProviderDetails() async {
+    final pid = widget.caregiver.profileId?.trim() ?? '';
+    if (pid.isEmpty) return;
+    if (mounted) setState(() => _isLoadingDetails = true);
+    try {
+      final res = await ApiClient.instance.get(
+        '/profiles/providers/$pid',
+        authenticated: false,
+      );
+      if (res.isSuccess && res.data is Map && mounted) {
+        setState(() {
+          _liveProvider = Map<String, dynamic>.from(res.data as Map);
+        });
+      }
+    } catch (_) {
+    } finally {
+      if (mounted) setState(() => _isLoadingDetails = false);
+    }
+  }
+
+  List<String> _splitDbList(dynamic raw) {
+    if (raw == null) return const [];
+    if (raw is List) {
+      return raw
+          .map((e) => e.toString().trim())
+          .where((e) => e.isNotEmpty)
+          .toList();
+    }
+    return raw
+        .toString()
+        .split(RegExp(r'[,;\n]+'))
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toList();
+  }
+
+  double _liveRating(CaregiverPerson c) {
+    final v = _liveProvider?['rating'];
+    if (v is num) return v.toDouble();
+    if (v != null) return double.tryParse(v.toString()) ?? c.rating;
+    return c.rating;
+  }
+
+  int _liveReviewCount(CaregiverPerson c) {
+    final v = _liveProvider?['review_count'];
+    if (v is int) return v;
+    if (v is num) return v.toInt();
+    if (v != null) return int.tryParse(v.toString()) ?? c.reviewsCount;
+    return c.reviewsCount;
+  }
+
+  String _liveExperienceLabel(CaregiverPerson c) {
+    final v = _liveProvider?['years_of_experience'];
+    if (v != null) {
+      final yrs = v is num ? v.toInt() : (int.tryParse(v.toString()) ?? 0);
+      return yrs > 0 ? '$yrs ${yrs == 1 ? 'yr' : 'yrs'}' : 'New';
+    }
+    return c.experience;
+  }
+
+  String _liveCategory(CaregiverPerson c) {
+    final v = (_liveProvider?['category'] ?? '').toString().trim();
+    return v.isNotEmpty ? v : c.category;
+  }
+
+  String _liveRole(CaregiverPerson c) {
+    final v = (_liveProvider?['headline'] ?? '').toString().trim();
+    return v.isNotEmpty ? v : c.role;
+  }
+
+  String _liveLocation(CaregiverPerson c) {
+    final city = (_liveProvider?['city'] ?? '').toString().trim();
+    final district = (_liveProvider?['district'] ?? '').toString().trim();
+    if (city.isNotEmpty &&
+        district.isNotEmpty &&
+        city.toLowerCase() != district.toLowerCase()) {
+      return '$city, $district';
+    }
+    if (city.isNotEmpty) return city;
+    if (district.isNotEmpty) return district;
+    return c.location;
+  }
+
+  String _liveVerificationStatus() =>
+      (_liveProvider?['verification_status'] ?? '').toString().trim();
 
   String _formatYmd(DateTime d) =>
       '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
@@ -95,6 +183,7 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
     super.initState();
     _isBooked = widget.caregiver.isRequested || widget.isRequested;
     _fetchBookedDates();
+    _fetchProviderDetails();
     SystemChrome.setSystemUIOverlayStyle(
       const SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
@@ -1801,17 +1890,24 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                                 ),
                               ),
                             ),
-                            const SizedBox(width: 6),
-                            const Icon(
-                              Icons.verified_rounded,
-                              size: 18,
-                              color: Color(0xFF3ED8B4),
-                            ),
+                            if (_liveVerificationStatus().toLowerCase() ==
+                                    'verified' ||
+                                (_liveProvider == null &&
+                                    c.tags.any(
+                                      (t) => t.toLowerCase() == 'verified',
+                                    ))) ...[
+                              const SizedBox(width: 6),
+                              const Icon(
+                                Icons.verified_rounded,
+                                size: 18,
+                                color: Color(0xFF3ED8B4),
+                              ),
+                            ],
                           ],
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          c.role,
+                          _liveRole(c),
                           style: TextStyle(
                             color: Colors.white.withValues(alpha: 0.85),
                             fontSize: 13,
@@ -1840,7 +1936,7 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                                   ),
                                   const SizedBox(width: 4),
                                   Text(
-                                    c.location,
+                                    _liveLocation(c),
                                     style: const TextStyle(
                                       color: Colors.white,
                                       fontSize: 11,
@@ -1889,6 +1985,12 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
 
   // ── Metrics Row ──────────────────────────────────
   Widget _buildMetricsRow(CaregiverPerson c) {
+    final rating = _liveRating(c);
+    final reviewCount = _liveReviewCount(c);
+    final exp = _liveExperienceLabel(c);
+    final category = _liveCategory(c);
+    final verStatus = _liveVerificationStatus();
+
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
       decoration: BoxDecoration(
@@ -1906,21 +2008,21 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
         children: [
           _buildMetricItem(
             'Rating',
-            '${c.rating} ⭐',
-            '${c.reviewsCount} reviews',
+            '${rating.toStringAsFixed(1)} ⭐',
+            '$reviewCount ${reviewCount == 1 ? 'review' : 'reviews'}',
             const Color(0xFFE09000),
           ),
           _buildDivider(),
           _buildMetricItem(
             'Experience',
-            c.experience,
-            'Verified pro',
+            exp,
+            verStatus.isNotEmpty ? verStatus : 'Service Pro',
             const Color(0xFF2D6A4F),
           ),
           _buildDivider(),
           _buildMetricItem(
             'Category',
-            c.category,
+            category,
             'Specialist',
             const Color(0xFF6C63FF),
           ),
@@ -2068,12 +2170,40 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
 
   // ── Qualifications Wrap ──────────────────────────
   Widget _buildQualificationsWrap(CaregiverPerson c) {
-    final qualifications = [
-      ...c.tags,
-      'Government Registered',
-      'Background Checked',
-      'Advanced Care Certified',
-    ];
+    if (_isLoadingDetails && _liveProvider == null) {
+      return Text(
+        'Loading qualifications...',
+        style: TextStyle(color: _kSubtext, fontSize: 13),
+      );
+    }
+
+    final seen = <String>{};
+    final qualifications = <String>[];
+    void addUnique(String item) {
+      final clean = item.trim();
+      if (clean.isEmpty) return;
+      if (seen.add(clean.toLowerCase())) {
+        qualifications.add(clean);
+      }
+    }
+
+    for (final q in _splitDbList(_liveProvider?['qualifications'])) {
+      addUnique(q);
+    }
+    if (_liveVerificationStatus().toLowerCase() == 'verified') {
+      addUnique('KYC Verified');
+    }
+    final liveTags = _splitDbList(_liveProvider?['tags']);
+    for (final t in liveTags) {
+      addUnique(t);
+    }
+
+    if (qualifications.isEmpty) {
+      return Text(
+        'No qualifications or certifications added yet.',
+        style: TextStyle(color: _kSubtext, fontSize: 13),
+      );
+    }
 
     return Wrap(
       spacing: 8,
@@ -2105,12 +2235,14 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                 color: _kHeaderGreen,
               ),
               const SizedBox(width: 6),
-              Text(
-                q,
-                style: TextStyle(
-                  color: _kText,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
+              Flexible(
+                child: Text(
+                  q,
+                  style: TextStyle(
+                    color: _kText,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
             ],
@@ -2122,6 +2254,19 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
 
   // ── Bio Card ─────────────────────────────────────
   Widget _buildBioCard(CaregiverPerson c) {
+    if (_isLoadingDetails && _liveProvider == null) {
+      return Text(
+        'Loading professional bio...',
+        style: TextStyle(color: _kSubtext, fontSize: 13),
+      );
+    }
+
+    final bio = (_liveProvider?['bio'] ?? '').toString().trim();
+    final exp = _liveExperienceLabel(c);
+    final location = _liveLocation(c);
+    final rating = _liveRating(c);
+    final reviewCount = _liveReviewCount(c);
+
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -2139,21 +2284,75 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            '${c.name} is a highly dedicated ${c.role} with ${c.experience} of hands-on experience in ${c.location} and surrounding regions. Known for exceptional attention to detail, reliability, and warm professional service.',
-            style: TextStyle(color: _kText, fontSize: 13, height: 1.5),
+            bio.isNotEmpty ? bio : 'No professional bio provided yet.',
+            style: TextStyle(
+              color: bio.isNotEmpty ? _kText : _kSubtext,
+              fontSize: 13,
+              height: 1.5,
+            ),
           ),
           const SizedBox(height: 12),
-          const Row(
+          Wrap(
+            spacing: 12,
+            runSpacing: 8,
             children: [
-              Icon(Icons.thumb_up_alt_rounded, size: 16, color: _kHeaderGreen),
-              SizedBox(width: 6),
-              Text(
-                '100% Satisfaction Rate from recent bookings',
-                style: TextStyle(
-                  color: _kHeaderGreen,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.work_outline_rounded,
+                    size: 15,
+                    color: _kHeaderGreen,
+                  ),
+                  const SizedBox(width: 5),
+                  Text(
+                    'Experience: $exp',
+                    style: const TextStyle(
+                      color: _kHeaderGreen,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+              if (location.isNotEmpty)
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.location_on_outlined,
+                      size: 15,
+                      color: _kHeaderGreen,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      location,
+                      style: TextStyle(
+                        color: _kText,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
                 ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.star_rounded,
+                    size: 15,
+                    color: Color(0xFFE09000),
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    '${rating.toStringAsFixed(1)} ($reviewCount ${reviewCount == 1 ? 'review' : 'reviews'})',
+                    style: TextStyle(
+                      color: _kText,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -2164,12 +2363,37 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
 
   // ── Services Checklist ───────────────────────────
   Widget _buildServicesList(CaregiverPerson c) {
-    final services = [
-      'Comprehensive ${c.category} Solutions',
-      'Professional Equipment & Sanitization Usage',
-      'Custom Schedule & On-Demand Booking',
-      'Health, Hygiene & Safety Protocol Compliant',
-    ];
+    if (_isLoadingDetails && _liveProvider == null) {
+      return Text(
+        'Loading services & specializations...',
+        style: TextStyle(color: _kSubtext, fontSize: 13),
+      );
+    }
+
+    final seen = <String>{};
+    final services = <String>[];
+    void addUnique(String item) {
+      final clean = item.trim();
+      if (clean.isEmpty) return;
+      if (seen.add(clean.toLowerCase())) {
+        services.add(clean);
+      }
+    }
+
+    for (final s in _splitDbList(_liveProvider?['specializations'])) {
+      addUnique(s);
+    }
+    for (final s in _splitDbList(_liveProvider?['kyc_skills'])) {
+      addUnique(s);
+    }
+    addUnique(_liveCategory(c));
+
+    if (services.isEmpty) {
+      return Text(
+        'No services or specializations listed yet.',
+        style: TextStyle(color: _kSubtext, fontSize: 13),
+      );
+    }
 
     return Container(
       padding: const EdgeInsets.all(16),

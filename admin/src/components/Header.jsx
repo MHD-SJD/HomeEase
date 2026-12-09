@@ -43,17 +43,17 @@ export default function Header({
   }, []);
 
   const tabTitles = {
-    dashboard: { title: 'Executive Overview', desc: 'HomeEase ecosystem KPIs, financial flow, and operational analytics' },
-    topups: { title: 'Provider Wallet Top-up Approvals', desc: 'Review deposit slips, verify bank transactions, and approve wallet balance credits' },
-    providers: { title: 'Service Providers & Caregivers', desc: 'Verify national IDs, police clearances, certifications, and manage account statuses' },
-    posts: { title: 'Customer Service Posts', desc: 'Reverse marketplace quotation requests and provider bids' },
-    customers: { title: 'Customer Management', desc: 'Verified households, emergency contact lists, and booking histories' },
-    bookings: { title: 'Bookings & Escrow Protection', desc: 'Real-time booking lifecycle, escrow funds custody, and auto-reassignment' },
-    sos: { title: 'In-App SOS Emergency Protection', desc: 'Real-time safety command center, GPS tracking, and emergency broadcast response' },
-    warranties: { title: 'Digital Maintenance Passports', desc: 'Digital repair warranties, parts records, and cryptographic QR verification' },
-    complaints: { title: 'Disputes & Customer Complaints', desc: 'Arbitration console for escrow hold settlement and quality dispute resolution' },
-    analytics: { title: 'Analytics & Financial Graphs', desc: 'Platform commissions, escrow volume, service category heatmaps, and growth trends' },
-    settings: { title: 'Platform Governance & Policies', desc: 'Service commission rates, escrow hold rules, and auto-reassignment thresholds' },
+    dashboard: { title: 'Dashboard', desc: 'HomeEase overview and live activity' },
+    topups: { title: 'Wallet Top-ups', desc: 'Review and approve provider wallet top-up requests' },
+    providers: { title: 'Service Providers', desc: 'Verify provider accounts and manage statuses' },
+    posts: { title: 'Customer Posts', desc: 'Customer job posts and provider quotations' },
+    customers: { title: 'Customers', desc: 'Registered customers and booking history' },
+    bookings: { title: 'Bookings', desc: 'Track and manage customer bookings' },
+    sos: { title: 'SOS Emergency', desc: 'Live safety alerts and emergency response' },
+    warranties: { title: 'Digital Warranties', desc: 'Service warranties and maintenance records' },
+    complaints: { title: 'Ratings & Feedback', desc: 'Customer ratings and service provider reviews' },
+    analytics: { title: 'Analytics & Reports', desc: 'Platform revenue, booking trends, and categories' },
+    settings: { title: 'Platform Settings', desc: 'Commission rates, top-up limits, and system rules' },
   };
 
   const currentTabInfo = tabTitles[activeTab] || { title: 'Admin Console', desc: 'HomeEase Administration' };

@@ -41,7 +41,7 @@ class _SendInquiryQuotationPageState extends State<SendInquiryQuotationPage> {
   final List<String> _attachedReviews = [];
   final List<String> _verifiedBadges = [
     'NVQ Level 4 Certified',
-    'KYC Verified Provider',
+    'Verified Provider',
     'Govt Registered Contractor',
   ];
 
@@ -1125,7 +1125,7 @@ class _SendInquiryQuotationPageState extends State<SendInquiryQuotationPage> {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Your verified credentials from KYC and completed orders are automatically sent to the customer:',
+                      'Your verified credentials and completed orders are automatically shared with the customer:',
                       style: TextStyle(
                         fontSize: 11.5,
                         color: Colors.grey.shade600,

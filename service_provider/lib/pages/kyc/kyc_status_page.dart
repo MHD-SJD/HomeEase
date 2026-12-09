@@ -3,7 +3,6 @@ import '../../models/kyc_model.dart';
 import '../../services/kyc_service.dart';
 import '../../theme/app_colors.dart';
 import '../../routers/app_routes.dart';
-import 'widgets/kyc_dev_status_sheet.dart';
 
 class KycStatusPage extends StatefulWidget {
   const KycStatusPage({super.key});
@@ -40,7 +39,7 @@ class _KycStatusPageState extends State<KycStatusPage> {
     return Scaffold(
       backgroundColor: const Color(0xFFF6F9F7),
       appBar: AppBar(
-        title: const Text('Verification Status', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+        title: const Text('Account Verification', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
         backgroundColor: Colors.white,
         elevation: 0.5,
         leading: IconButton(
@@ -49,17 +48,6 @@ class _KycStatusPageState extends State<KycStatusPage> {
             Navigator.pushReplacementNamed(context, AppRoutes.home);
           },
         ),
-        actions: [
-          TextButton.icon(
-            onPressed: () => KycDevStatusSheet.show(context),
-            icon: const Icon(Icons.tune_rounded, size: 16, color: AppColors.primaryGreen),
-            label: const Text(
-              'Switch Status',
-              style: TextStyle(color: AppColors.primaryGreen, fontWeight: FontWeight.bold, fontSize: 12),
-            ),
-          ),
-          const SizedBox(width: 8),
-        ],
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -237,58 +225,6 @@ class _KycStatusPageState extends State<KycStatusPage> {
               // Contextual Action Buttons based on state
               _buildActionButtons(context, status),
 
-              const SizedBox(height: 24),
-
-              // Developer Quick Switcher Section
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: Colors.amber.shade50.withValues(alpha: 0.6),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: Colors.amber.shade200),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Icon(Icons.developer_mode_rounded, color: Colors.amber.shade800, size: 18),
-                        const SizedBox(width: 8),
-                        Text(
-                          'Developer Quick Status Preview',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.amber.shade900,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      'Tap any chip below to simulate that specific KYC approval lifecycle state:',
-                      style: TextStyle(fontSize: 11, color: Colors.amber.shade900),
-                    ),
-                    const SizedBox(height: 10),
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      children: KycStatus.values.map((st) {
-                        final isSel = st == status;
-                        return ChoiceChip(
-                          label: Text(st.label, style: TextStyle(fontSize: 11, color: isSel ? Colors.white : AppColors.darkForest)),
-                          selected: isSel,
-                          selectedColor: st.color,
-                          onSelected: (_) {
-                            _kycService.setDevStatus(st);
-                          },
-                        );
-                      }).toList(),
-                    ),
-                  ],
-                ),
-              ),
-
               const SizedBox(height: 16),
             ],
           ),
@@ -310,7 +246,7 @@ class _KycStatusPageState extends State<KycStatusPage> {
           onPressed: () {
             Navigator.pushNamed(context, AppRoutes.kycIntro);
           },
-          child: const Text('Start KYC Application', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+          child: const Text('Start Account Verification', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
         );
 
       case KycStatus.draft:
@@ -464,30 +400,12 @@ class _KycStatusPageState extends State<KycStatusPage> {
               label: const Text('View Submitted Profile Details'),
             ),
             const SizedBox(height: 10),
-            ElevatedButton.icon(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF10B981),
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              ),
-              onPressed: () {
-                _kycService.approveDemo();
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Simulated KYC Approval activated [Frontend Demo Control].'),
-                    backgroundColor: Colors.green,
-                  ),
-                );
-              },
-              icon: const Icon(Icons.check_circle_outline, size: 18),
-              label: const Text('Simulate Admin Approval [Demo]', style: TextStyle(fontWeight: FontWeight.bold)),
-            ),
-            const SizedBox(height: 10),
             TextButton.icon(
-              onPressed: () {
+              onPressed: () async {
+                await _kycService.fetchKycProfile();
+                if (!context.mounted) return;
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Checking latest verification status... Application is in queue.')),
+                  const SnackBar(content: Text('Verification status refreshed from server.')),
                 );
               },
               icon: const Icon(Icons.refresh_rounded, size: 16),

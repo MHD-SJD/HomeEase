@@ -246,20 +246,7 @@ class _PeoplesPageState extends State<PeoplesPage>
 
   final TextEditingController _searchCtrl = TextEditingController();
 
-  final List<String> _categories = [
-    'All',
-    'Plumbing',
-    'Electrical',
-    'Carpentry',
-    'Painting',
-    'Cleaning',
-    'Gardening',
-    'AC Services',
-    'Appliance Repair',
-    'Masonry & Tiling',
-    'Caregiving',
-    'Other',
-  ];
+  List<String> _categories = ['All'];
 
   List<CaregiverPerson> _liveCaregivers = [];
 
@@ -279,7 +266,42 @@ class _PeoplesPageState extends State<PeoplesPage>
     _slide = Tween<Offset>(begin: const Offset(0, 0.03), end: Offset.zero)
         .animate(CurvedAnimation(parent: _ctrl, curve: Curves.easeOut));
 
+    _fetchLiveCategories();
     _fetchLiveProviders();
+  }
+
+  Future<void> _fetchLiveCategories() async {
+    try {
+      final res = await ApiClient.instance.get('/services/categories', authenticated: false);
+      if (res.isSuccess && res.data is List) {
+        final names = <String>['All'];
+        for (final item in (res.data as List)) {
+          if (item is Map) {
+            final name = (item['name'] ?? '').toString().trim();
+            if (name.isNotEmpty && !names.any((e) => e.toLowerCase() == name.toLowerCase())) {
+              names.add(name);
+            }
+          }
+        }
+        // Include any provider categories already loaded
+        for (final p in _liveCaregivers) {
+          final c = p.category.trim();
+          if (c.isNotEmpty && !names.any((e) => e.toLowerCase() == c.toLowerCase())) {
+            names.add(c);
+          }
+        }
+        if (mounted) {
+          setState(() => _categories = names);
+        }
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _refreshAllData() async {
+    await Future.wait([
+      _fetchLiveCategories(),
+      _fetchLiveProviders(),
+    ]);
   }
 
   Future<void> _fetchLiveProviders() async {
@@ -305,12 +327,17 @@ class _PeoplesPageState extends State<PeoplesPage>
             final busyReason = item['busy_reason']?.toString();
             final availStatus = item['availability_status']?.toString() ?? (isBusy ? 'Busy' : 'Free');
 
+            final rawCat = (item['category']?.toString() ?? '').trim();
+            final dbCategory = rawCat.isNotEmpty
+                ? rawCat
+                : _detectCategory(headline, rawCat);
+
             parsed.add(
               CaregiverPerson(
                 profileId: profileId,
                 name: name,
                 role: headline,
-                category: _detectCategory(headline, item['category']?.toString()),
+                category: dbCategory,
                 rating: rating,
                 reviewsCount: reviewCount,
                 experience: '$yearsExp+ yrs exp',
@@ -327,9 +354,17 @@ class _PeoplesPageState extends State<PeoplesPage>
             );
           }
         }
-        if (parsed.isNotEmpty && mounted) {
+        if (mounted) {
+          final updatedCats = List<String>.from(_categories);
+          for (final p in parsed) {
+            final c = p.category.trim();
+            if (c.isNotEmpty && !updatedCats.any((e) => e.toLowerCase() == c.toLowerCase())) {
+              updatedCats.add(c);
+            }
+          }
           setState(() {
             _liveCaregivers = parsed;
+            _categories = updatedCats;
           });
         }
       }
@@ -339,34 +374,37 @@ class _PeoplesPageState extends State<PeoplesPage>
   static String _detectCategory(String headline, [String? rawCategory]) {
     final combined = '${rawCategory ?? ""} $headline'.toLowerCase();
     if (combined.contains('plumb') || combined.contains('pipe') || combined.contains('leak')) {
-      return 'Plumber';
-    }
-    if (combined.contains('carpenter') || combined.contains('wood') || combined.contains('furniture')) {
-      return 'Carpenter';
+      return 'Plumbing';
     }
     if (combined.contains('electr') || combined.contains('wiring') || combined.contains('breaker')) {
-      return 'Electrician';
+      return 'Electrical';
     }
-    if (combined.contains('nurse') || combined.contains('medical') || combined.contains('vitals')) {
-      return 'Home Nurse';
-    }
-    if (combined.contains('elder') || combined.contains('senior') || combined.contains('companion')) {
-      return 'Elderly Care';
-    }
-    if (combined.contains('baby') || combined.contains('child') || combined.contains('infant')) {
-      return 'Baby Care';
-    }
-    if (combined.contains('clean') || combined.contains('housekeep') || combined.contains('maid')) {
-      return 'House Cleaner';
+    if (combined.contains('carpenter') || combined.contains('carpentr') || combined.contains('wood') || combined.contains('furniture')) {
+      return 'Carpentry';
     }
     if (combined.contains('paint') || combined.contains('color')) {
-      return 'Painter';
+      return 'Painting';
+    }
+    if (combined.contains('clean') || combined.contains('housekeep') || combined.contains('maid')) {
+      return 'Cleaning';
     }
     if (combined.contains('garden') || combined.contains('lawn') || combined.contains('landscap') || combined.contains('tree')) {
-      return 'Gardener';
+      return 'Gardening';
     }
-    if (combined.contains('handyman') || combined.contains('repair') || combined.contains('fix')) {
-      return 'General Handyman';
+    if (combined.contains('ac ') || combined.contains('a/c') || combined.contains('air condition') || combined.contains('hvac') || combined.contains('ac service') || combined.contains('ac repair')) {
+      return 'AC Services';
+    }
+    if (combined.contains('appliance') || combined.contains('washing') || combined.contains('fridge') || combined.contains('refrigerator')) {
+      return 'Appliance Repair';
+    }
+    if (combined.contains('mason') || combined.contains('tile') || combined.contains('tiling') || combined.contains('brick')) {
+      return 'Masonry & Tiling';
+    }
+    if (combined.contains('nurse') || combined.contains('medical') || combined.contains('elder') || combined.contains('senior') || combined.contains('baby') || combined.contains('child') || combined.contains('caregiv')) {
+      return 'Caregiving';
+    }
+    if (rawCategory != null && rawCategory.trim().isNotEmpty && rawCategory.trim().toLowerCase() != 'general') {
+      return rawCategory.trim();
     }
     return 'Other';
   }
@@ -421,13 +459,23 @@ class _PeoplesPageState extends State<PeoplesPage>
 
   List<CaregiverPerson> get _filteredCaregivers {
     final base = _liveCaregivers;
+    final selectedCanonical = _selectedCategory == 'All'
+        ? 'All'
+        : _detectCategory('', _selectedCategory);
     return base.where((c) {
+      final selLower = _selectedCategory.toLowerCase().trim();
+      final selCanonLower = selectedCanonical.toLowerCase().trim();
+      final catLower = c.category.toLowerCase().trim();
+      final roleLower = c.role.toLowerCase().trim();
       final matchesCategory = _selectedCategory == 'All' ||
-          c.category.toLowerCase().trim() == _selectedCategory.toLowerCase().trim() ||
-          c.role.toLowerCase().contains(_selectedCategory.toLowerCase().trim());
+          catLower == selLower ||
+          catLower == selCanonLower ||
+          roleLower.contains(selLower) ||
+          (selCanonLower != 'other' && roleLower.contains(selCanonLower));
       final matchesSearch = _searchQuery.isEmpty ||
           c.name.toLowerCase().contains(_searchQuery.toLowerCase()) ||
           c.role.toLowerCase().contains(_searchQuery.toLowerCase()) ||
+          c.category.toLowerCase().contains(_searchQuery.toLowerCase()) ||
           c.location.toLowerCase().contains(_searchQuery.toLowerCase());
       return matchesCategory && matchesSearch;
     }).toList();
@@ -453,7 +501,7 @@ class _PeoplesPageState extends State<PeoplesPage>
                   Expanded(
                     child: RefreshIndicator(
                       color: _kHeaderGreen,
-                      onRefresh: _fetchLiveProviders,
+                      onRefresh: _refreshAllData,
                       child: CustomScrollView(
                         physics: const AlwaysScrollableScrollPhysics(
                           parent: BouncingScrollPhysics(),

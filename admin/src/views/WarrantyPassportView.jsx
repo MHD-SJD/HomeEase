@@ -1,144 +1,200 @@
 import React, { useState } from 'react';
 import {
   Award,
-  ShieldCheck,
   Search,
   QrCode,
-  Calendar,
-  Wrench,
   CheckCircle,
-  Clock,
-  User,
-  ExternalLink
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 
-export default function WarrantyPassportView({ warranties }) {
+export default function WarrantyPassportView({ warranties = [] }) {
   const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState('All');
+  const [expandedIds, setExpandedIds] = useState({});
+
+  const toggleExpand = (id) => {
+    setExpandedIds((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
 
   const filtered = warranties.filter((w) => {
+    if (statusFilter === 'Active' && w.status !== 'Active') return false;
+    if (statusFilter === 'Expired' && w.status === 'Active') return false;
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
-      const matchCust = w.customerName.toLowerCase().includes(q);
-      const matchProv = w.providerName.toLowerCase().includes(q);
-      const matchTitle = w.serviceTitle.toLowerCase().includes(q);
-      const matchId = w.id.toLowerCase().includes(q);
+      const matchCust = (w.customerName || '').toLowerCase().includes(q);
+      const matchProv = (w.providerName || '').toLowerCase().includes(q);
+      const matchTitle = (w.serviceTitle || '').toLowerCase().includes(q);
+      const matchId = (w.id || '').toLowerCase().includes(q);
       if (!matchCust && !matchProv && !matchTitle && !matchId) return false;
     }
     return true;
   });
 
+  const activeCount = warranties.filter((w) => w.status === 'Active').length;
+
   return (
-    <div className="p-8 space-y-6 max-w-7xl mx-auto">
-      {/* Top Banner */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-xs">
-          <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Digital Passports Issued</span>
-          <span className="text-2xl font-black text-[#1A3C5E] mt-1 block">{warranties.length} Records</span>
-          <span className="text-xs text-slate-400">Cryptographically verifiable</span>
+    <div className="p-6 lg:p-8 space-y-6 max-w-7xl mx-auto">
+      {/* Clean 2-Card Summary */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-xs flex items-center justify-between">
+          <div>
+            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
+              Total Warranties
+            </span>
+            <span className="text-2xl font-black text-[#1B4D3E] mt-1 block">
+              {warranties.length}
+            </span>
+          </div>
+          <div className="p-3 rounded-xl bg-emerald-50 text-emerald-700">
+            <Award className="w-5 h-5" />
+          </div>
         </div>
 
-        <div className="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-xs">
-          <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Active Warranties</span>
-          <span className="text-2xl font-black text-emerald-700 mt-1 block">
-            {warranties.filter((w) => w.status === 'Active').length} Active
-          </span>
-          <span className="text-xs text-emerald-600 font-medium">Under free repair coverage</span>
-        </div>
-
-        <div className="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-xs">
-          <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">QR Code Verification</span>
-          <span className="text-2xl font-black text-teal-700 mt-1 block">100% Tamper Proof</span>
-          <span className="text-xs text-slate-400">Integrated home service history</span>
+        <div className="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-xs flex items-center justify-between">
+          <div>
+            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
+              Active Coverage
+            </span>
+            <span className="text-2xl font-black text-emerald-700 mt-1 block">
+              {activeCount} Active
+            </span>
+          </div>
+          <div className="p-3 rounded-xl bg-emerald-50 text-emerald-700">
+            <CheckCircle className="w-5 h-5" />
+          </div>
         </div>
       </div>
 
-      {/* Search Bar */}
-      <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-        <div className="text-xs text-slate-500 font-medium">
-          Showing digital home maintenance passports and repair warranties
+      {/* Filter Pills & Search */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center space-x-2">
+          {['All', 'Active', 'Expired'].map((tab) => (
+            <button
+              key={tab}
+              onClick={() => setStatusFilter(tab)}
+              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+                statusFilter === tab
+                  ? 'bg-[#2D6A4F] text-white shadow-xs'
+                  : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
+              }`}
+            >
+              {tab}
+            </button>
+          ))}
         </div>
+
         <div className="relative">
           <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
-            placeholder="Search warranty ID, parts, customer..."
+            placeholder="Search warranty, customer, provider..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-8 pr-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-[#2D6A4F]"
+            className="w-full sm:w-64 pl-8 pr-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-[#2D6A4F]"
           />
         </div>
       </div>
 
-      {/* Warranties Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-        {filtered.map((w) => (
-          <div
-            key={w.id}
-            className="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-xs hover:shadow-md transition flex flex-col justify-between"
-          >
-            <div>
-              {/* Header */}
-              <div className="flex items-start justify-between gap-2 mb-3">
-                <div className="flex items-center space-x-2">
-                  <div className="p-1.5 bg-emerald-50 rounded-lg text-emerald-700 border border-emerald-200">
-                    <Award className="w-4 h-4" />
+      {/* Clean Warranties Grid with View More */}
+      {filtered.length === 0 ? (
+        <div className="p-12 text-center bg-white rounded-2xl border border-slate-200 text-xs text-slate-400">
+          No digital warranties found.
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {filtered.map((w) => {
+            const isExpanded = !!expandedIds[w.id];
+            return (
+              <div
+                key={w.id}
+                className="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-xs hover:shadow-md transition flex flex-col justify-between space-y-3"
+              >
+                <div>
+                  {/* Compact Header */}
+                  <div className="flex items-center justify-between gap-2 mb-2.5">
+                    <span className="font-mono text-xs font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded">
+                      {w.id}
+                    </span>
+                    <span
+                      className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                        w.status === 'Active'
+                          ? 'bg-emerald-100 text-emerald-800'
+                          : 'bg-slate-100 text-slate-600'
+                      }`}
+                    >
+                      {w.status}
+                    </span>
                   </div>
-                  <div>
-                    <span className="font-mono text-xs font-bold text-slate-800">{w.id}</span>
-                    <span className="text-[10px] text-slate-400 block">Service: {w.serviceId}</span>
+
+                  <h4 className="font-bold text-[#1A3C5E] text-sm mb-2">
+                    {w.serviceTitle}
+                  </h4>
+
+                  {/* Essential 2-Line Summary */}
+                  <div className="space-y-1 text-xs text-slate-600 bg-slate-50 px-3 py-2.5 rounded-xl border border-slate-100">
+                    <div className="flex justify-between">
+                      <span className="text-slate-400">Customer</span>
+                      <span className="font-semibold text-slate-800">{w.customerName}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-slate-400">Expires</span>
+                      <span className="font-bold text-[#1B4D3E]">{w.expiryDate}</span>
+                    </div>
                   </div>
+
+                  {/* Expandable Details */}
+                  {isExpanded && (
+                    <div className="mt-3 space-y-2.5 text-xs border-t border-slate-100 pt-3">
+                      <div className="flex justify-between">
+                        <span className="text-slate-400">Provider</span>
+                        <span className="font-semibold text-slate-800">{w.providerName}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-slate-400">Issued Date</span>
+                        <span className="text-slate-600">{w.issuedDate}</span>
+                      </div>
+                      {w.partsReplaced && (
+                        <div className="p-2.5 bg-slate-50 rounded-xl border border-slate-100">
+                          <span className="text-[10px] font-bold uppercase text-slate-400 block">
+                            Parts / Work Covered
+                          </span>
+                          <span className="text-slate-700 font-medium block mt-0.5">
+                            {w.partsReplaced}
+                          </span>
+                        </div>
+                      )}
+                      {w.qrCodeString && (
+                        <div className="flex items-center justify-between text-[11px] text-emerald-700 bg-emerald-50 px-2.5 py-1.5 rounded-lg">
+                          <span className="flex items-center gap-1 font-bold">
+                            <QrCode className="w-3.5 h-3.5" /> QR Code
+                          </span>
+                          <span className="font-mono text-[10px] truncate max-w-[140px]">
+                            {w.qrCodeString}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
 
-                <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                  w.status === 'Active' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'
-                }`}>
-                  {w.status}
-                </span>
+                {/* View More Button */}
+                <button
+                  onClick={() => toggleExpand(w.id)}
+                  className="w-full py-1.5 bg-emerald-50 hover:bg-emerald-100 text-[#2D6A4F] rounded-xl text-[11px] font-bold transition inline-flex items-center justify-center gap-1 cursor-pointer"
+                >
+                  <span>{isExpanded ? 'Show Less' : 'View More'}</span>
+                  {isExpanded ? (
+                    <ChevronUp className="w-3.5 h-3.5" />
+                  ) : (
+                    <ChevronDown className="w-3.5 h-3.5" />
+                  )}
+                </button>
               </div>
-
-              <h4 className="font-bold text-[#1A3C5E] text-sm mb-2">{w.serviceTitle}</h4>
-
-              {/* Parts replaced */}
-              <div className="p-3 bg-slate-50 rounded-xl border border-slate-100 mb-3 text-xs space-y-1">
-                <span className="text-slate-400 font-semibold block text-[11px] uppercase">Parts Replaced</span>
-                <span className="font-medium text-slate-800">{w.partsReplaced}</span>
-              </div>
-
-              {/* Customer and Provider */}
-              <div className="space-y-1 text-xs text-slate-500 mb-4">
-                <div className="flex justify-between">
-                  <span>Customer:</span>
-                  <span className="font-semibold text-slate-800">{w.customerName}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Provider:</span>
-                  <span className="font-semibold text-slate-800">{w.providerName}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Issued Date:</span>
-                  <span className="text-slate-600">{w.issuedDate}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Expires:</span>
-                  <span className="font-bold text-[#1B4D3E]">{w.expiryDate}</span>
-                </div>
-              </div>
-            </div>
-
-            {/* QR Verification String */}
-            <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
-              <div className="flex items-center space-x-1.5 text-xs text-emerald-700 font-bold">
-                <QrCode className="w-4 h-4" />
-                <span>QR Verified</span>
-              </div>
-              <span className="text-[10px] font-mono text-slate-400 truncate max-w-[140px]">
-                {w.qrCodeString}
-              </span>
-            </div>
-          </div>
-        ))}
-      </div>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
-

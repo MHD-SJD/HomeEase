@@ -42,7 +42,7 @@ export default function Sidebar({
     },
     { id: 'posts', label: 'Customer Posts', icon: FileText },
     { id: 'customers', label: 'Customers', icon: Users },
-    { id: 'bookings', label: 'Bookings & Escrow', icon: CalendarCheck },
+    { id: 'bookings', label: 'Bookings', icon: CalendarCheck },
     {
       id: 'sos',
       label: 'SOS Emergency',
@@ -51,7 +51,7 @@ export default function Sidebar({
       badgeColor: 'bg-rose-500/30 text-rose-200 border border-rose-400/70 shadow-[0_0_20px_rgba(244,63,94,0.6),inset_0_1px_1px_rgba(255,255,255,0.8)] animate-pulse',
     },
     { id: 'warranties', label: 'Digital Warranties', icon: Award },
-    { id: 'complaints', label: 'Disputes & Complaints', icon: MessageSquareWarning },
+    { id: 'complaints', label: 'Ratings & Feedback', icon: MessageSquareWarning },
     { id: 'analytics', label: 'Analytics & Reports', icon: BarChart3 },
     { id: 'settings', label: 'Platform Settings', icon: Settings },
   ];
@@ -93,7 +93,7 @@ export default function Sidebar({
       {/* ── 2. Liquid Navigation Menu ── */}
       <div className="flex-1 overflow-y-auto px-3.5 py-4 space-y-1 relative z-10 custom-scroll">
         <div className="px-3 pb-2 text-[10px] font-extrabold text-emerald-300/70 uppercase tracking-widest flex items-center justify-between">
-          <span>Management & Monitoring</span>
+          <span>Navigation</span>
           <span className="w-6 h-px bg-white/20"></span>
         </div>
 
@@ -147,54 +147,23 @@ export default function Sidebar({
         })}
       </div>
 
-      {/* ── 3. Sri Lanka Node Liquid Glass Card ── */}
-      <div className="p-3 mx-3.5 mb-3 rounded-2xl bg-gradient-to-br from-white/10 via-white/[0.04] to-emerald-950/30 backdrop-blur-2xl border border-white/20 shadow-[0_8px_32px_0_rgba(0,0,0,0.3),inset_0_1px_2px_rgba(255,255,255,0.3)] text-xs relative z-10 overflow-hidden">
-        {/* Gloss Top Specular Line */}
-        <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-white/40 to-transparent"></div>
-
-        <div className="flex items-center justify-between text-emerald-200 font-semibold mb-1.5">
-          <span className="flex items-center gap-1.5 text-[11px] drop-shadow-xs">
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400 shadow-[0_0_8px_#34d399]"></span>
-            </span>
-            <span>Sri Lanka Node</span>
-          </span>
-          <span className="text-[10px] text-emerald-300 font-mono font-bold bg-white/10 px-2 py-0.5 rounded-full border border-white/20 shadow-[inset_0_1px_1px_rgba(255,255,255,0.4)]">
-            Kurunegala HQ
-          </span>
-        </div>
-
-        <div className="flex items-center justify-between text-[11px] text-emerald-200/80 mt-1">
-          <span>Escrow Custody</span>
-          <span className="text-teal-300 font-bold drop-shadow-[0_0_6px_rgba(45,212,191,0.5)]">
-            100% Protected
-          </span>
-        </div>
-
-        {/* Liquid Indicator Bar */}
-        <div className="w-full bg-black/40 rounded-full h-1.5 mt-2 overflow-hidden border border-white/10 shadow-inner">
-          <div className="bg-gradient-to-r from-teal-400 via-emerald-400 to-cyan-300 h-1.5 rounded-full w-full shadow-[0_0_10px_#2dd4bf]"></div>
-        </div>
-      </div>
-
-      {/* ── 4. Admin User Profile (Liquid Glass Footer) ── */}
+      {/* ── 3. Admin User Profile Footer ── */}
       <div className="p-3.5 border-t border-white/15 bg-white/[0.04] backdrop-blur-2xl flex items-center justify-between relative z-10 shadow-[inset_0_1px_1px_rgba(255,255,255,0.2)]">
         <div className="flex items-center space-x-3">
           <div className="relative">
             <div className="w-9 h-9 rounded-full ring-2 ring-white/40 bg-gradient-to-tr from-emerald-400 via-teal-400 to-[#1B4D3E] flex items-center justify-center text-white font-black text-xs shadow-[0_0_15px_rgba(45,212,191,0.5),inset_0_1px_2px_rgba(255,255,255,0.7)]">
-              PB
+              HA
             </div>
             <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-[#091711] shadow-[0_0_6px_#34d399]"></span>
           </div>
 
           <div className="text-left overflow-hidden">
             <p className="text-xs font-bold text-white truncate flex items-center gap-1 drop-shadow-xs">
-              Pasan Bandara
+              HomeEase Admin
               <Sparkles className="w-3 h-3 text-amber-300 drop-shadow-[0_0_6px_rgba(251,191,36,0.6)]" />
             </p>
             <p className="text-[10px] text-emerald-300/80 truncate font-mono">
-              Super Administrator
+              Administrator
             </p>
           </div>
         </div>

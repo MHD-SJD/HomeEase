@@ -92,26 +92,26 @@ export default function DashboardView({
 
       {/* Top 4 Primary KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-        {/* Card 1: Total Escrow Protected Funds */}
+        {/* Card 1: Total Platform Revenue */}
         <div
           onClick={() => setActiveTab('bookings')}
           className="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-xs hover:shadow-md transition cursor-pointer"
         >
           <div className="flex items-center justify-between mb-3">
-            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Escrow Protected</span>
+            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Bookings &amp; Revenue</span>
             <div className="p-2 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200">
               <ShieldCheck className="w-4.5 h-4.5" />
             </div>
           </div>
           <div className="text-2xl font-black text-[#1B4D3E]">
-            LKR {(stats.escrowBalance || 0).toLocaleString()}
+            LKR {(stats.monthlyRevenue || stats.totalRevenue || 0).toLocaleString()}
           </div>
           <div className="flex items-center justify-between mt-2 text-xs">
             <span className="text-emerald-600 font-semibold flex items-center gap-0.5">
               <TrendingUp className="w-3.5 h-3.5" />
-              100% Custody Safe
+              {stats.totalBookings || 0} Bookings
             </span>
-            <span className="text-slate-400">View Escrow →</span>
+            <span className="text-slate-400">View All →</span>
           </div>
         </div>
 
@@ -195,16 +195,16 @@ export default function DashboardView({
 
       {/* Graph Charts Section */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Chart 1: Financial Flow & Escrow Volume (Recharts Area Chart) */}
+        {/* Chart 1: Booking Volume & Platform Revenue (Recharts Area Chart) */}
         <div className="lg:col-span-2 p-6 rounded-2xl bg-white border border-slate-200/90 shadow-xs">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6">
             <div>
-              <h3 className="text-base font-bold text-[#1A3C5E]">Platform Escrow Volume & Revenue</h3>
-              <p className="text-xs text-slate-400">Monthly secure customer deposits vs admin commission (LKR)</p>
+              <h3 className="text-base font-bold text-[#1A3C5E]">Booking Volume &amp; Platform Revenue</h3>
+              <p className="text-xs text-slate-400">Monthly booking volume vs platform commission (LKR)</p>
             </div>
             <div className="flex items-center space-x-3 text-xs">
               <span className="flex items-center gap-1 text-[#2D6A4F] font-semibold">
-                <span className="w-3 h-3 rounded-sm bg-[#2D6A4F]"></span> Escrow Volume
+                <span className="w-3 h-3 rounded-sm bg-[#2D6A4F]"></span> Booking Volume
               </span>
               <span className="flex items-center gap-1 text-teal-600 font-semibold">
                 <span className="w-3 h-3 rounded-sm bg-[#2BAAAA]"></span> Net Revenue
@@ -216,7 +216,7 @@ export default function DashboardView({
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={monthlyFinancialData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
                 <defs>
-                  <linearGradient id="colorEscrow" x1="0" y1="0" x2="0" y2="1">
+                  <linearGradient id="colorBookingVol" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor="#2D6A4F" stopOpacity={0.4} />
                     <stop offset="95%" stopColor="#2D6A4F" stopOpacity={0.0} />
                   </linearGradient>
@@ -236,7 +236,7 @@ export default function DashboardView({
                 <Tooltip
                   formatter={(value, name) => [
                     `LKR ${Number(value).toLocaleString()}`,
-                    name === 'escrowVolume' ? 'Escrow Volume' : 'Revenue',
+                    name === 'escrowVolume' ? 'Booking Volume' : 'Revenue',
                   ]}
                   contentStyle={{
                     backgroundColor: '#ffffff',
@@ -252,7 +252,7 @@ export default function DashboardView({
                   stroke="#2D6A4F"
                   strokeWidth={2.5}
                   fillOpacity={1}
-                  fill="url(#colorEscrow)"
+                  fill="url(#colorBookingVol)"
                 />
                 <Area
                   type="monotone"
@@ -330,7 +330,7 @@ export default function DashboardView({
               <div className="p-1.5 rounded-lg bg-amber-50 text-amber-700">
                 <Wallet className="w-4 h-4" />
               </div>
-              <h3 className="text-base font-bold text-[#1A3C5E]">Top-Up Requests Awaiting Review</h3>
+              <h3 className="text-base font-bold text-[#1A3C5E]">Pending Top-Ups</h3>
             </div>
             <button
               onClick={() => setActiveTab('topups')}
@@ -343,7 +343,7 @@ export default function DashboardView({
 
           {pendingTopups.length > 0 ? (
             <div className="space-y-3">
-              {pendingTopups.slice(0, 4).map((req) => (
+              {pendingTopups.slice(0, 3).map((req) => (
                 <div
                   key={req.id}
                   className="p-3.5 rounded-xl border border-slate-200 hover:border-amber-300 bg-slate-50/50 hover:bg-amber-50/20 transition flex items-center justify-between gap-3"
@@ -403,7 +403,7 @@ export default function DashboardView({
               <div className="p-1.5 rounded-lg bg-teal-50 text-teal-700">
                 <FileText className="w-4 h-4" />
               </div>
-              <h3 className="text-base font-bold text-[#1A3C5E]">Customer Service Requests (Bidding)</h3>
+              <h3 className="text-base font-bold text-[#1A3C5E]">Recent Customer Posts</h3>
             </div>
             <button
               onClick={() => setActiveTab('posts')}
@@ -415,7 +415,7 @@ export default function DashboardView({
           </div>
 
           <div className="space-y-3">
-            {customerPosts.slice(0, 4).map((post) => (
+            {customerPosts.slice(0, 3).map((post) => (
               <div
                 key={post.id}
                 onClick={() => onInspectPost(post)}

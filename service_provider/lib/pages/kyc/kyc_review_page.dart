@@ -73,7 +73,7 @@ class _KycReviewPageState extends State<KycReviewPage> {
         SnackBar(
           content: Text(
             _kycService.errorMessage ??
-                'Failed to submit KYC application. Please retry.',
+                'Failed to submit verification details. Please retry.',
           ),
           backgroundColor: Colors.redAccent,
         ),
@@ -83,7 +83,7 @@ class _KycReviewPageState extends State<KycReviewPage> {
 
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text('KYC Application submitted and saved for verification!'),
+        content: Text('Verification details submitted and saved for review!'),
         backgroundColor: Colors.green,
         duration: Duration(seconds: 2),
       ),
@@ -326,7 +326,7 @@ class _KycReviewPageState extends State<KycReviewPage> {
                           children: [
                             Icon(Icons.send_rounded, size: 18),
                             SizedBox(width: 8),
-                            Text('Submit KYC Application', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                            Text('Submit for Verification', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                           ],
                         ),
                 ),

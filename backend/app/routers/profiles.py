@@ -290,6 +290,43 @@ async def get_user_avatar(user_id: str):
     )
 
 
+def _extract_provider_extra(row: Dict[str, Any]) -> Dict[str, Any]:
+    """Extract real qualifications, specializations, bio, and KYC skills from provider_profiles + kyc_details JSONB."""
+    import json as _json
+    kyc = row.get("kyc_details") or {}
+    if isinstance(kyc, str):
+        try:
+            kyc = _json.loads(kyc)
+        except Exception:
+            kyc = {}
+    if not isinstance(kyc, dict):
+        kyc = {}
+    skills_block = kyc.get("skills") if isinstance(kyc.get("skills"), dict) else {}
+    personal_block = kyc.get("personal") if isinstance(kyc.get("personal"), dict) else {}
+
+    qualifications = (row.get("qualifications") or "").strip() or str(skills_block.get("qualifications") or "").strip()
+    specializations = (row.get("specializations") or "").strip() or str(skills_block.get("specializations") or "").strip()
+    bio = (row.get("bio") or "").strip() or str(skills_block.get("serviceDescription") or personal_block.get("bio") or "").strip()
+    raw_skills = skills_block.get("selectedCategories")
+    kyc_skills = [str(s).strip() for s in raw_skills if str(s).strip()] if isinstance(raw_skills, list) else []
+
+    ver_status = (row.get("verification_status") or "").strip()
+    tags = [str(t).strip() for t in (row.get("tags") or []) if str(t).strip()]
+    if ver_status.lower() == "verified" and not any(t.lower() == "verified" for t in tags):
+        tags.insert(0, "Verified")
+
+    return {
+        "qualifications": qualifications or None,
+        "specializations": specializations or None,
+        "bio": bio or None,
+        "kyc_skills": kyc_skills or None,
+        "verification_status": ver_status or None,
+        "district": (row.get("district") or "").strip() or None,
+        "avatar_url": row.get("avatar_url"),
+        "tags": tags,
+    }
+
+
 @router.get("/providers", response_model=List[ProviderResponse])
 async def list_providers(
     search: Optional[str] = Query(None, description="Search by name, role, or skill"),
@@ -326,8 +363,10 @@ async def list_providers(
 
     where_clause = " AND ".join(conditions)
     query = f"""
-        SELECT id, first_name, last_name, headline, category, city,
-               rating, review_count, years_of_experience, hourly_rate, bio, tags, is_available
+        SELECT id, first_name, last_name, headline, category, city, district,
+               rating, review_count, years_of_experience, hourly_rate, bio,
+               qualifications, specializations, verification_status, avatar_url,
+               kyc_details, tags, is_available
         FROM provider_profiles
         WHERE {where_clause}
         ORDER BY rating DESC, review_count DESC
@@ -395,6 +434,7 @@ async def list_providers(
         if only_free and is_busy:
             continue
 
+        extra = _extract_provider_extra(r)
         results.append(
             ProviderResponse(
                 profile_id=prov_id,
@@ -402,14 +442,20 @@ async def list_providers(
                 last_name=r["last_name"],
                 headline=r["headline"],
                 category=r["category"],
-                city=r.get("city") or "Colombo",
-                rating=float(r.get("rating") or 5.0),
+                city=r.get("city") or "",
+                district=extra["district"],
+                rating=float(r.get("rating") if r.get("rating") is not None else 0.0),
                 review_count=int(r.get("review_count") or 0),
-                years_of_experience=int(r.get("years_of_experience") or 3),
-                hourly_rate=float(r.get("hourly_rate") or 3500.0),
-                bio=r.get("bio"),
+                years_of_experience=int(r.get("years_of_experience") if r.get("years_of_experience") is not None else 0),
+                hourly_rate=float(r.get("hourly_rate") or 0.0),
+                bio=extra["bio"],
+                qualifications=extra["qualifications"],
+                specializations=extra["specializations"],
+                verification_status=extra["verification_status"],
+                avatar_url=extra["avatar_url"],
+                kyc_skills=extra["kyc_skills"],
                 is_available=(not is_busy) if check_date else r.get("is_available", True),
-                tags=list(r.get("tags") or ["Verified", "Top Rated"]),
+                tags=extra["tags"],
                 is_busy=is_busy,
                 busy_reason=busy_reason,
                 availability_status=avail_status,
@@ -431,8 +477,10 @@ async def get_provider(
     """
     row = await fetch_one(
         """
-        SELECT id, first_name, last_name, headline, category, city,
-               rating, review_count, years_of_experience, hourly_rate, bio, tags, is_available
+        SELECT id, first_name, last_name, headline, category, city, district,
+               rating, review_count, years_of_experience, hourly_rate, bio,
+               qualifications, specializations, verification_status, avatar_url,
+               kyc_details, tags, is_available
         FROM provider_profiles
         WHERE id = $1
         """,
@@ -462,7 +510,7 @@ async def get_provider(
                 FROM bookings
                 WHERE (provider_profile_id::text = $1 OR caregiver_name = $2)
                   AND scheduled_date = $3
-                  AND status IN ('Requested', 'Confirmed', 'In Progress')
+                  AND status IN ('Requested', 'Provider Quoted', 'Confirmed', 'In Progress')
                 LIMIT 1
                 """,
                 prov_id,
@@ -495,20 +543,27 @@ async def get_provider(
             avail_status = "Busy"
             busy_reason = f"Active Job ({busy_row['status']})"
 
+    extra = _extract_provider_extra(row)
     return ProviderResponse(
         profile_id=prov_id,
         first_name=row["first_name"],
         last_name=row["last_name"],
         headline=row["headline"],
         category=row["category"],
-        city=row.get("city") or "Colombo",
-        rating=float(row.get("rating") or 5.0),
+        city=row.get("city") or "",
+        district=extra["district"],
+        rating=float(row.get("rating") if row.get("rating") is not None else 0.0),
         review_count=int(row.get("review_count") or 0),
-        years_of_experience=int(row.get("years_of_experience") or 3),
-        hourly_rate=float(row.get("hourly_rate") or 3500.0),
-        bio=row.get("bio"),
+        years_of_experience=int(row.get("years_of_experience") if row.get("years_of_experience") is not None else 0),
+        hourly_rate=float(row.get("hourly_rate") or 0.0),
+        bio=extra["bio"],
+        qualifications=extra["qualifications"],
+        specializations=extra["specializations"],
+        verification_status=extra["verification_status"],
+        avatar_url=extra["avatar_url"],
+        kyc_skills=extra["kyc_skills"],
         is_available=(not is_busy) if check_date else row.get("is_available", True),
-        tags=list(row.get("tags") or ["Verified", "Top Rated"]),
+        tags=extra["tags"],
         is_busy=is_busy,
         busy_reason=busy_reason,
         availability_status=avail_status,

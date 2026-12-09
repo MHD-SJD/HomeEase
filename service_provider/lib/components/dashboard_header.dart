@@ -138,14 +138,25 @@ class DashboardHeader extends StatelessWidget {
                               ],
                             ],
                           ),
-                          const SizedBox(height: 3),
-                          Text(
-                            role,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: Color(0xFFC3E2D7),
-                              fontSize: 10,
+                          const SizedBox(height: 5),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 2.5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.16),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Text(
+                              role,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Color(0xFFD9F3E7),
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                           ),
                         ],
@@ -161,6 +172,8 @@ class DashboardHeader extends StatelessWidget {
                         switch (value) {
                           case 'profile':
                             onProfile();
+                          case 'manage':
+                            onManage();
                           case 'language':
                             onLanguage();
                           case 'logout':
@@ -173,6 +186,10 @@ class DashboardHeader extends StatelessWidget {
                           child: Text('My Profile'),
                         ),
                         PopupMenuItem(
+                          value: 'manage',
+                          child: Text('Manage Availability'),
+                        ),
+                        PopupMenuItem(
                           value: 'language',
                           child: Text('Change Language'),
                         ),
@@ -181,138 +198,56 @@ class DashboardHeader extends StatelessWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 16),
+                // Single sleek status + Immediate Works bar (matching photo)
                 Container(
-                  padding: const EdgeInsets.only(
-                    left: 10,
-                    right: 4,
-                    top: 3,
-                    bottom: 3,
-                  ),
+                  padding: const EdgeInsets.fromLTRB(12, 4, 6, 4),
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: .14),
-                    borderRadius: BorderRadius.circular(24),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.circle,
-                        size: 7,
-                        color: online
-                            ? const Color(0xFF2DE47C)
-                            : Colors.white54,
-                      ),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          online
-                              ? 'Active – Receiving Customer Orders'
-                              : 'Offline – Orders paused',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 10,
-                          ),
-                        ),
-                      ),
-                      TextButton(
-                        onPressed: onManage,
-                        style: TextButton.styleFrom(
-                          backgroundColor: const Color(0xFFD9EFE5),
-                          foregroundColor: const Color(0xFF164C3D),
-                          minimumSize: const Size(0, 28),
-                          padding: const EdgeInsets.symmetric(horizontal: 9),
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        ),
-                        child: const Text(
-                          'Manage Status',
-                          style: TextStyle(
-                            fontSize: 9,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Container(
-                  padding: const EdgeInsets.fromLTRB(10, 7, 4, 7),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFFF3D6),
+                    color: Colors.white.withValues(alpha: .13),
                     borderRadius: BorderRadius.circular(16),
                   ),
                   child: Row(
                     children: [
-                      Container(
-                        padding: const EdgeInsets.all(5),
-                        decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            colors: [Color(0xFFFFBF35), Color(0xFFFF8200)],
-                          ),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: const Icon(
-                          Icons.bolt_rounded,
-                          color: Colors.white,
-                          size: 21,
-                        ),
-                      ),
-                      const SizedBox(width: 10),
                       Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              immediate
-                                  ? 'Immediate Works ACTIVE'
-                                  : 'Immediate Works OFF',
-                              style: const TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                                color: Color(0xFF182C26),
-                              ),
+                        child: InkWell(
+                          onTap: onManage,
+                          borderRadius: BorderRadius.circular(12),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 6),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.circle,
+                                  size: 8,
+                                  color: online
+                                      ? const Color(0xFF2DE47C)
+                                      : Colors.white54,
+                                ),
+                                const SizedBox(width: 8),
+                                Flexible(
+                                  child: Text(
+                                    '${online ? 'Active' : 'Offline'} • ${immediate ? 'Immediate Works' : 'Immediate Off'}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
-                            const SizedBox(height: 3),
-                            const Text(
-                              'Prioritize your service for urgent requests',
-                              style: TextStyle(
-                                fontSize: 9,
-                                color: Color(0xFF9D5A13),
-                              ),
-                            ),
-                          ],
+                          ),
                         ),
                       ),
-                      if (onSimulateQuickJob != null)
-                        TextButton.icon(
-                          onPressed: onSimulateQuickJob,
-                          style: TextButton.styleFrom(
-                            backgroundColor: const Color(0xFFEA580C),
-                            foregroundColor: Colors.white,
-                            minimumSize: const Size(0, 28),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 4,
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          ),
-                          icon: const Icon(Icons.bolt_rounded, size: 13),
-                          label: const Text(
-                            'Test Quick Job',
-                            style: TextStyle(
-                              fontSize: 9.5,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                        ),
                       Switch(
                         value: immediate,
                         onChanged: onImmediateChanged,
                         activeTrackColor: const Color(0xFF22C55E),
                         activeThumbColor: Colors.white,
+                        inactiveTrackColor: Colors.white24,
+                        inactiveThumbColor: Colors.white,
                         materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       ),
                     ],

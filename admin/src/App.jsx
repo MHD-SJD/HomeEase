@@ -74,6 +74,7 @@ export default function App() {
   const [sosAlerts, setSosAlerts] = useState([]);
   const [warranties, setWarranties] = useState([]);
   const [complaints, setComplaints] = useState([]);
+  const [reviews, setReviews] = useState([]);
   const [monthlyFinancialData, setMonthlyFinancialData] = useState([]);
   const [categoryData, setCategoryData] = useState([]);
   const [topDistricts, setTopDistricts] = useState([]);
@@ -126,6 +127,7 @@ export default function App() {
         liveBookings,
         liveWarranties,
         liveComplaints,
+        liveReviews,
         liveAnalytics,
         liveSettings,
       ] = await Promise.all([
@@ -138,6 +140,7 @@ export default function App() {
         AdminApi.getBookings(),
         AdminApi.getWarranties(),
         AdminApi.getComplaints(),
+        AdminApi.getReviews(),
         AdminApi.getAnalytics(),
         AdminApi.getSettings(),
       ]);
@@ -151,6 +154,7 @@ export default function App() {
       if (liveBookings && Array.isArray(liveBookings)) setBookings(liveBookings);
       if (liveWarranties && Array.isArray(liveWarranties)) setWarranties(liveWarranties);
       if (liveComplaints && Array.isArray(liveComplaints)) setComplaints(liveComplaints);
+      if (liveReviews && Array.isArray(liveReviews)) setReviews(liveReviews);
       if (liveAnalytics) {
         if (Array.isArray(liveAnalytics.monthlyFinancialData)) {
           setMonthlyFinancialData(liveAnalytics.monthlyFinancialData);
@@ -959,19 +963,10 @@ export default function App() {
 
 
           {activeTab === 'bookings' && (
-
             <BookingsEscrowView
-
               bookings={bookings}
-
-              onReleaseEscrow={handleReleaseEscrow}
-
-              onRefundCustomer={handleRefundCustomer}
-
               onAutoReassign={handleAutoReassign}
-
             />
-
           )}
 
 
@@ -1001,15 +996,11 @@ export default function App() {
 
 
           {activeTab === 'complaints' && (
-
             <ComplaintsView
-
+              reviews={reviews}
               complaints={complaints}
-
               onResolveComplaint={handleResolveComplaint}
-
             />
-
           )}
 
 

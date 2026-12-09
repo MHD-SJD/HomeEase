@@ -3,7 +3,6 @@ import '../../routers/app_routes.dart';
 import '../../services/kyc_service.dart';
 import '../../models/kyc_model.dart';
 import '../../theme/app_colors.dart';
-import 'widgets/kyc_dev_status_sheet.dart';
 
 class KycIntroPage extends StatefulWidget {
   const KycIntroPage({super.key});
@@ -56,17 +55,6 @@ class _KycIntroPageState extends State<KycIntroPage> {
             }
           },
         ),
-        actions: [
-          TextButton.icon(
-            onPressed: () => KycDevStatusSheet.show(context),
-            icon: const Icon(Icons.tune_rounded, size: 16, color: AppColors.primaryGreen),
-            label: const Text(
-              'Demo',
-              style: TextStyle(color: AppColors.primaryGreen, fontWeight: FontWeight.bold, fontSize: 12),
-            ),
-          ),
-          const SizedBox(width: 8),
-        ],
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -114,7 +102,7 @@ class _KycIntroPageState extends State<KycIntroPage> {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Complete your Service Provider KYC verification in 6 simple steps to receive direct client requests and guaranteed payouts.',
+                      'Complete your Account Verification in 6 simple steps to receive direct client requests and guaranteed payouts.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 13,
@@ -126,35 +114,11 @@ class _KycIntroPageState extends State<KycIntroPage> {
                 ),
               ),
 
-              const SizedBox(height: 16),
-
-              // Simulation notice
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                decoration: BoxDecoration(
-                  color: Colors.amber.shade50,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Colors.amber.shade300),
-                ),
-                child: Row(
-                  children: [
-                    Icon(Icons.info_outline_rounded, color: Colors.amber.shade800, size: 20),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        'Frontend Demonstration Only: Identity verification is simulated locally using mock data. No data is sent to external servers.',
-                        style: TextStyle(fontSize: 11, color: Colors.amber.shade900, height: 1.3),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
               const SizedBox(height: 24),
 
-              // Why complete KYC
+              // Why complete Account Verification
               Text(
-                'Why Complete Provider KYC?',
+                'Why Verify Your Account?',
                 style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.bold,
                   color: AppColors.darkForest,

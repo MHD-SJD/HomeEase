@@ -60,6 +60,9 @@ class _HomePageState extends State<HomePage> {
   final ServicePostService _servicePostService = ServicePostService();
   final ValueNotifier<String?> _jobsSectionNotifier = ValueNotifier<String?>(null);
   String _inquiryFilter = 'All';
+  bool _showInquiriesOnHome = false;
+  bool _showPayoutDetails = false;
+  bool _showAllHistory = false;
 
   List<CustomerOrder> get _orders => _orderService.orders;
 
@@ -196,7 +199,7 @@ class _HomePageState extends State<HomePage> {
                 ),
                 IconButton(
                   icon: const Icon(Icons.verified_user_outlined),
-                  tooltip: 'KYC Verification',
+                  tooltip: 'Account Verification',
                   onPressed: () {
                     Navigator.pushNamed(context, AppRoutes.kycStatus);
                   },
@@ -361,110 +364,28 @@ class _HomePageState extends State<HomePage> {
               // Active Quick / Ongoing Job Live Execution Banner
               if (activeExecutionOrders.isNotEmpty) ...[
                 _buildActiveExecutionOrderCard(activeExecutionOrders.first),
-                const SizedBox(height: 18),
+                const SizedBox(height: 16),
               ],
 
-              // 2. Quick Actions & Performance Hub (Full Screen Modern UI)
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'Quick Actions & Hub',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.darkForest,
-                    ),
-                  ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.lightMint,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: 6,
-                          height: 6,
-                          decoration: const BoxDecoration(
-                            color: Color(0xFF10B981),
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                        const SizedBox(width: 5),
-                        const Text(
-                          'Live Updates',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.deepEvergreen,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+              // Immediate Quick Bookings from Customers (1 latest item + View All -> Jobs)
+              if (immediateQuickBookings.isNotEmpty) ...[
+                _buildImmediateQuickBookingsSection(
+                  theme,
+                  immediateQuickBookings,
+                ),
+                const SizedBox(height: 16),
+              ],
+
+              // Today's Performance (2x2 clean grid matching target layout)
+              Text(
+                "Today's Performance",
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.darkForest,
+                ),
               ),
               const SizedBox(height: 12),
 
-              Row(
-                children: [
-                  DashboardShortcut(
-                    label: 'Inquiries',
-                    icon: Icons.mark_email_unread_rounded,
-                    color: const Color(0xFFDB6507),
-                    onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const PostInquiriesPage(),
-                      ),
-                    ),
-                  ),
-                  DashboardShortcut(
-                    label: 'Schedule',
-                    icon: Icons.calendar_month_outlined,
-                    color: const Color(0xFF00AC7A),
-                    onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const OrderListDetailPage(
-                          viewType: OrderListViewType.upcomingBookings,
-                        ),
-                      ),
-                    ),
-                  ),
-                  DashboardShortcut(
-                    label: 'Earnings',
-                    icon: Icons.account_balance_wallet_outlined,
-                    color: const Color(0xFF00A47D),
-                    onTap: () => setState(() => _currentIndex = 2),
-                  ),
-                  DashboardShortcut(
-                    label: 'Reports',
-                    icon: Icons.bar_chart_rounded,
-                    color: const Color(0xFF0AB969),
-                    onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const ProviderReportsPage(),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              // Immediate Quick Bookings Card (1 latest item + View All -> Jobs -> Personal Booking)
-              _buildImmediateQuickBookingsSection(
-                theme,
-                immediateQuickBookings,
-              ),
-              const SizedBox(height: 14),
-
-              // Secondary Quick Actions (2x2 modern responsive layout: Today's Jobs, Bookings, Total Completed, My Earnings)
               Row(
                 children: [
                   // 1. Today's Jobs Card
@@ -476,8 +397,6 @@ class _HomePageState extends State<HomePage> {
                       icon: Icons.event_available_rounded,
                       iconColor: AppColors.primaryGreen,
                       iconBgColor: AppColors.lightMint,
-                      badge: _todayJobs > 0 ? 'Active' : null,
-                      badgeColor: const Color(0xFF10B981),
                       onTap: () {
                         Navigator.push(
                           context,
@@ -492,17 +411,15 @@ class _HomePageState extends State<HomePage> {
                   ),
                   const SizedBox(width: 12),
 
-                  // 2. Bookings Card (Upcoming confirmed appointments)
+                  // 2. Upcoming Bookings Card
                   Expanded(
                     child: _QuickActionCard(
-                      title: 'Bookings',
+                      title: 'Upcoming Bookings',
                       value: '$_upcomingBookings',
                       subtitle: 'Upcoming visits',
                       icon: Icons.calendar_month_rounded,
                       iconColor: const Color(0xFF0284C7),
                       iconBgColor: const Color(0xFFE0F2FE),
-                      badge: 'Upcoming',
-                      badgeColor: const Color(0xFF0284C7),
                       onTap: () {
                         Navigator.push(
                           context,
@@ -554,183 +471,331 @@ class _HomePageState extends State<HomePage> {
                       iconBgColor: const Color(0xFFD1FAE5),
                       onTap: () {
                         setState(() {
-                          _currentIndex = 2; // Direct jump to Earnings Tab
+                          _currentIndex = 2;
                         });
                       },
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 14),
 
-              // 3. Direct Quotation Inquiries Section (matching Image 2)
+              // Schedule & Reports Quick Access Row
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Row(
-                    children: [
-                      Text(
-                        "Direct Quotation Inquiries",
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.darkForest,
+                  Expanded(
+                    child: _buildHomeUtilityTile(
+                      title: 'Schedule',
+                      subtitle: 'View bookings',
+                      icon: Icons.calendar_month_rounded,
+                      color: AppColors.primaryGreen,
+                      bgColor: AppColors.lightMint,
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const OrderListDetailPage(
+                            viewType: OrderListViewType.upcomingBookings,
+                          ),
+                        ),
+                      ).then((_) => setState(() {})),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _buildHomeUtilityTile(
+                      title: 'Reports',
+                      subtitle: 'Generate report',
+                      icon: Icons.bar_chart_rounded,
+                      color: const Color(0xFF0284C7),
+                      bgColor: const Color(0xFFE0F2FE),
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const ProviderReportsPage(),
                         ),
                       ),
-                      if (pendingInquiriesCount > 0) ...[
-                        const SizedBox(width: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 3,
-                          ),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFFEF3C7),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Text(
-                            '$pendingInquiriesCount New Waiting',
-                            style: const TextStyle(
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+
+              // If no active quick bookings right now, still show compact Immediate Quick Bookings card
+              if (immediateQuickBookings.isEmpty) ...[
+                _buildImmediateQuickBookingsSection(
+                  theme,
+                  immediateQuickBookings,
+                ),
+                const SizedBox(height: 14),
+              ],
+
+              // 3. Direct Quotation Inquiries Section (Collapsible with View More)
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: const Color(0xFFE5EEE8)),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.deepEvergreen.withValues(alpha: 0.04),
+                      blurRadius: 10,
+                      offset: const Offset(0, 3),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: () => setState(
+                        () => _showInquiriesOnHome = !_showInquiriesOnHome,
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(9),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFFEF3C7),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: const Icon(
+                              Icons.mark_email_unread_rounded,
                               color: Color(0xFFB45309),
-                              fontWeight: FontWeight.bold,
-                              fontSize: 11,
+                              size: 18,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Direct Quotation Inquiries',
+                                  style: theme.textTheme.titleSmall?.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                    color: AppColors.darkForest,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  pendingInquiriesCount > 0
+                                      ? '$pendingInquiriesCount waiting • ${allInquiries.length} total'
+                                      : '${allInquiries.length} total inquiries',
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    color: Colors.grey.shade600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 6,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.lightMint,
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  _showInquiriesOnHome
+                                      ? 'Show Less'
+                                      : 'View More',
+                                  style: const TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.primaryGreen,
+                                  ),
+                                ),
+                                const SizedBox(width: 3),
+                                Icon(
+                                  _showInquiriesOnHome
+                                      ? Icons.keyboard_arrow_up_rounded
+                                      : Icons.keyboard_arrow_down_rounded,
+                                  size: 16,
+                                  color: AppColors.primaryGreen,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (_showInquiriesOnHome) ...[
+                      const SizedBox(height: 12),
+                      const Divider(height: 1, color: Color(0xFFEAEFEA)),
+                      const SizedBox(height: 12),
+                      // Filter Chips (All, Pending, Quoted)
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: [
+                            _buildInquiryFilterChip('All', allInquiries.length),
+                            const SizedBox(width: 8),
+                            _buildInquiryFilterChip(
+                              'Pending',
+                              pendingInquiriesCount,
+                            ),
+                            const SizedBox(width: 8),
+                            _buildInquiryFilterChip(
+                              'Quoted',
+                              quotedInquiriesCount,
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      if (filteredInquiries.isEmpty)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          child: Center(
+                            child: Text(
+                              'No customer inquiries found for "$_inquiryFilter"',
+                              style: TextStyle(
+                                color: Colors.grey.shade600,
+                                fontSize: 12.5,
+                              ),
+                            ),
+                          ),
+                        )
+                      else ...[
+                        ListView.separated(
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          itemCount: displayedInquiries.length,
+                          separatorBuilder: (_, _) =>
+                              const SizedBox(height: 12),
+                          itemBuilder: (context, index) {
+                            final inquiry = displayedInquiries[index];
+                            return _buildInquiryDashboardCard(inquiry);
+                          },
+                        ),
+                        const SizedBox(height: 10),
+                        SizedBox(
+                          width: double.infinity,
+                          child: OutlinedButton.icon(
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: AppColors.primaryGreen,
+                              side: const BorderSide(
+                                color: AppColors.softSage,
+                                width: 1.2,
+                              ),
+                              padding: const EdgeInsets.symmetric(vertical: 11),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                            onPressed: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => const PostInquiriesPage(),
+                                ),
+                              );
+                            },
+                            icon: const Icon(
+                              Icons.arrow_forward_rounded,
+                              size: 16,
+                            ),
+                            label: Text(
+                              'Open All Inquiries (${filteredInquiries.length})',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 12.5,
+                              ),
                             ),
                           ),
                         ),
                       ],
                     ],
-                  ),
-                  TextButton(
-                    onPressed: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => const PostInquiriesPage(),
-                        ),
-                      );
-                    },
-                    style: TextButton.styleFrom(
-                      foregroundColor: AppColors.primaryGreen,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
-                      ),
-                      minimumSize: Size.zero,
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    ),
-                    child: const Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          'View All',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        SizedBox(width: 2),
-                        Icon(Icons.arrow_forward_ios_rounded, size: 12),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-
-              // Filter Chips (All, New Waiting, Quoted)
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    _buildInquiryFilterChip('All', allInquiries.length),
-                    const SizedBox(width: 8),
-                    _buildInquiryFilterChip('Pending', pendingInquiriesCount),
-                    const SizedBox(width: 8),
-                    _buildInquiryFilterChip('Quoted', quotedInquiriesCount),
                   ],
                 ),
               ),
-              const SizedBox(height: 12),
-
-              // Inquiries List
-              if (filteredInquiries.isEmpty)
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(28),
-                  decoration: BoxDecoration(
-                    color: Colors.grey.shade50,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: Colors.grey.shade200),
-                  ),
-                  child: Column(
-                    children: [
-                      Icon(
-                        Icons.inbox_outlined,
-                        size: 40,
-                        color: Colors.grey.shade400,
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'No customer inquiries found for "$_inquiryFilter"',
-                        style: TextStyle(
-                          color: Colors.grey.shade600,
-                          fontSize: 13,
-                        ),
-                      ),
-                    ],
-                  ),
-                )
-              else ...[
-                ListView.separated(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: displayedInquiries.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 14),
-                  itemBuilder: (context, index) {
-                    final inquiry = displayedInquiries[index];
-                    return _buildInquiryDashboardCard(inquiry);
-                  },
-                ),
-                if (filteredInquiries.length > displayedInquiries.length) ...[
-                  const SizedBox(height: 10),
-                  SizedBox(
-                    width: double.infinity,
-                    child: OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: AppColors.primaryGreen,
-                        side: const BorderSide(
-                          color: AppColors.softSage,
-                          width: 1.2,
-                        ),
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      onPressed: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => const PostInquiriesPage(),
-                          ),
-                        );
-                      },
-                      icon: const Icon(Icons.arrow_forward_rounded, size: 16),
-                      label: Text(
-                        'View All ${filteredInquiries.length} Customer Inquiries →',
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 13,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ],
             ],
           ),
         ),
         ),
       ],
+    );
+  }
+
+  Widget _buildHomeUtilityTile({
+    required String title,
+    required String subtitle,
+    required IconData icon,
+    required Color color,
+    required Color bgColor,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(18),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: const Color(0xFFE5EEE8)),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.03),
+              blurRadius: 8,
+              offset: const Offset(0, 3),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: bgColor,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(icon, color: color, size: 20),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.darkForest,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: Colors.grey.shade600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Icon(
+              Icons.chevron_right_rounded,
+              size: 18,
+              color: Colors.grey.shade400,
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -1772,11 +1837,11 @@ class _HomePageState extends State<HomePage> {
                         children: [
                           Text(
                             status == KycStatus.approved
-                                ? 'KYC VERIFIED PROVIDER'
+                                ? 'VERIFIED PROVIDER'
                                 : status == KycStatus.pendingReview ||
                                       status == KycStatus.underReview
-                                ? 'VERIFICATION PENDING'
-                                : 'PROVIDER VERIFICATION',
+                                ? 'VERIFICATION IN REVIEW'
+                                : 'ACCOUNT VERIFICATION',
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.bold,
@@ -2060,68 +2125,34 @@ class _HomePageState extends State<HomePage> {
             ] else if (status == KycStatus.pendingReview ||
                 status == KycStatus.underReview) ...[
               Text(
-                'Your KYC application submitted on ${data.submittedAt != null ? "${data.submittedAt!.year}-${data.submittedAt!.month.toString().padLeft(2, '0')}-${data.submittedAt!.day.toString().padLeft(2, '0')}" : "today"} is currently queued. You can simulate approval below for testing:',
+                'Your Account Verification submitted on ${data.submittedAt != null ? "${data.submittedAt!.year}-${data.submittedAt!.month.toString().padLeft(2, '0')}-${data.submittedAt!.day.toString().padLeft(2, '0')}" : "today"} is currently under review. We will notify you once approved.',
                 style: TextStyle(
-                  fontSize: 11,
-                  color: Colors.grey.shade600,
-                  height: 1.3,
+                  fontSize: 12,
+                  color: Colors.grey.shade700,
+                  height: 1.35,
                 ),
               ),
               const SizedBox(height: 10),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 10),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                      ),
-                      onPressed: () {
-                        setState(() {
-                          _currentIndex = 3;
-                        });
-                      },
-                      child: const Text(
-                        'View Submitted Details',
-                        style: TextStyle(fontSize: 12),
-                      ),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.primaryGreen,
+                    side: const BorderSide(color: AppColors.softSage),
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
                     ),
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF10B981),
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 10),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                      ),
-                      onPressed: () {
-                        kyc.approveDemo();
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text(
-                              'Simulated KYC Approval activated [Frontend Demo].',
-                            ),
-                            backgroundColor: Colors.green,
-                          ),
-                        );
-                      },
-                      icon: const Icon(Icons.check_circle_outline, size: 16),
-                      label: const Text(
-                        'Approve [Demo]',
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ),
+                  onPressed: () {
+                    Navigator.pushNamed(context, AppRoutes.kycStatus);
+                  },
+                  icon: const Icon(Icons.verified_user_outlined, size: 16),
+                  label: const Text(
+                    'View Verification Status',
+                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
                   ),
-                ],
+                ),
               ),
             ] else if (status == KycStatus.actionRequired) ...[
               Text(
@@ -2178,8 +2209,8 @@ class _HomePageState extends State<HomePage> {
                   icon: const Icon(Icons.verified_user_outlined, size: 16),
                   label: Text(
                     status == KycStatus.draft
-                        ? 'Resume KYC Verification'
-                        : 'Start KYC Verification',
+                        ? 'Continue Account Verification'
+                        : 'Verify Your Account',
                     style: const TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 13,
@@ -2832,10 +2863,10 @@ class _HomePageState extends State<HomePage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // ── 1. Provider Money Wallet Card (Deposit & Platform Fees) ──
+          // ── 1. My Wallet Card (Balance + Top Up) ──
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.all(22),
+            padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
               gradient: const LinearGradient(
                 colors: [Color(0xFF0B2B26), Color(0xFF163832)],
@@ -2848,9 +2879,9 @@ class _HomePageState extends State<HomePage> {
               ),
               boxShadow: [
                 BoxShadow(
-                  color: AppColors.darkForest.withValues(alpha: 0.28),
-                  blurRadius: 14,
-                  offset: const Offset(0, 6),
+                  color: AppColors.darkForest.withValues(alpha: 0.24),
+                  blurRadius: 12,
+                  offset: const Offset(0, 5),
                 ),
               ],
             ),
@@ -2875,13 +2906,12 @@ class _HomePageState extends State<HomePage> {
                           ),
                         ),
                         const SizedBox(width: 10),
-                        Text(
-                          LanguageService.tr('provider_wallet'),
-                          style: const TextStyle(
+                        const Text(
+                          'My Wallet',
+                          style: TextStyle(
                             color: Colors.white,
                             fontSize: 14,
                             fontWeight: FontWeight.bold,
-                            letterSpacing: 0.2,
                           ),
                         ),
                       ],
@@ -2894,24 +2924,21 @@ class _HomePageState extends State<HomePage> {
                       decoration: BoxDecoration(
                         color: const Color(0xFF10B981).withValues(alpha: 0.22),
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: const Color(0xFF10B981).withValues(alpha: 0.4),
-                        ),
                       ),
-                      child: Row(
+                      child: const Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.check_circle_rounded,
                             color: Color(0xFF34D399),
                             size: 12,
                           ),
-                          const SizedBox(width: 4),
+                          SizedBox(width: 4),
                           Text(
-                            LanguageService.tr('active_deposit'),
-                            style: const TextStyle(
+                            'Active',
+                            style: TextStyle(
                               color: Color(0xFF34D399),
-                              fontSize: 10,
+                              fontSize: 10.5,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
@@ -2929,7 +2956,7 @@ class _HomePageState extends State<HomePage> {
                       'LKR ',
                       style: TextStyle(
                         color: AppColors.lightMint,
-                        fontSize: 20,
+                        fontSize: 18,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
@@ -2937,26 +2964,17 @@ class _HomePageState extends State<HomePage> {
                       wallet.formattedWalletBalance,
                       style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 34,
+                        fontSize: 32,
                         fontWeight: FontWeight.w900,
                         letterSpacing: -0.5,
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 6),
-                Text(
-                  LanguageService.tr('wallet_desc'),
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.75),
-                    fontSize: 11,
-                    height: 1.35,
-                  ),
-                ),
-                const SizedBox(height: 18),
+                const SizedBox(height: 16),
                 SizedBox(
                   width: double.infinity,
-                  height: 48,
+                  height: 46,
                   child: ElevatedButton.icon(
                     onPressed: () => TopUpWalletModal.show(context),
                     icon: const Icon(
@@ -2967,7 +2985,7 @@ class _HomePageState extends State<HomePage> {
                       LanguageService.tr('top_up_wallet'),
                       style: const TextStyle(
                         fontWeight: FontWeight.bold,
-                        fontSize: 13,
+                        fontSize: 13.5,
                       ),
                     ),
                     style: ElevatedButton.styleFrom(
@@ -2986,47 +3004,19 @@ class _HomePageState extends State<HomePage> {
 
           const SizedBox(height: 14),
 
-          // ── Quick Deposit Channels (eZ Cash, Bank Card) ──
-          Row(
-            children: [
-              Expanded(
-                child: _buildQuickTopUpChannel(
-                  title: 'eZ Cash',
-                  subtitle: 'Instant Dialog',
-                  icon: Icons.flash_on_rounded,
-                  color: const Color(0xFFF59E0B),
-                  onTap: () =>
-                      TopUpWalletModal.show(context, initialMethod: 'ezCash'),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _buildQuickTopUpChannel(
-                  title: 'Bank Card',
-                  subtitle: 'Visa / MC',
-                  icon: Icons.credit_card_rounded,
-                  color: const Color(0xFF10B981),
-                  onTap: () =>
-                      TopUpWalletModal.show(context, initialMethod: 'card'),
-                ),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 22),
-
-          // ── 2. Available for Payout (Job Earnings Section) ──────────────
+          // ── 2. Total Earnings Card (Total Earned + View More Breakdown) ──
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.all(22),
+            padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
-              gradient: AppColors.welcomeGradient,
+              color: Colors.white,
               borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: const Color(0xFFE3EDE7)),
               boxShadow: [
                 BoxShadow(
-                  color: AppColors.deepEvergreen.withValues(alpha: 0.32),
-                  blurRadius: 12,
-                  offset: const Offset(0, 5),
+                  color: Colors.black.withValues(alpha: 0.03),
+                  blurRadius: 10,
+                  offset: const Offset(0, 3),
                 ),
               ],
             ),
@@ -3034,168 +3024,208 @@ class _HomePageState extends State<HomePage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
-                      'Available for Payout',
-                      style: TextStyle(color: Colors.white70, fontSize: 13),
-                    ),
                     Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
-                      ),
+                      padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.18),
+                        color: AppColors.lightMint,
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: const Row(
-                        mainAxisSize: MainAxisSize.min,
+                      child: const Icon(
+                        Icons.trending_up_rounded,
+                        color: AppColors.primaryGreen,
+                        size: 20,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Icon(
-                            Icons.lock_clock_rounded,
-                            size: 12,
-                            color: Colors.white,
-                          ),
-                          SizedBox(width: 4),
                           Text(
-                            'Weekly Auto-Payout',
+                            'Total Earnings',
                             style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 10,
-                              fontWeight: FontWeight.bold,
+                              color: Colors.grey.shade600,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'LKR ${(wallet.lifetimeGross > 0 ? wallet.lifetimeGross : totalRevenue).toStringAsFixed(2)}',
+                            style: const TextStyle(
+                              color: AppColors.darkForest,
+                              fontSize: 23,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            '${completedOrders.length} completed ${completedOrders.length == 1 ? 'job' : 'jobs'}',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              color: Colors.grey.shade600,
                             ),
                           ),
                         ],
                       ),
                     ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'LKR ${(wallet.pendingPayout > 0 ? wallet.pendingPayout : pendingPayout).toStringAsFixed(2)}',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 34,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 14),
-                const Divider(color: Colors.white24, height: 16),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Gross Lifetime Earned',
-                          style: TextStyle(
-                            color: AppColors.lightMint.withValues(alpha: 0.85),
-                            fontSize: 11,
-                          ),
+                    TextButton.icon(
+                      onPressed: () => setState(
+                        () => _showPayoutDetails = !_showPayoutDetails,
+                      ),
+                      style: TextButton.styleFrom(
+                        foregroundColor: AppColors.primaryGreen,
+                        backgroundColor: AppColors.lightMint,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 6,
                         ),
-                        const SizedBox(height: 2),
-                        Text(
-                          'LKR ${(wallet.lifetimeGross > 0 ? wallet.lifetimeGross : totalRevenue).toStringAsFixed(2)}',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                          ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(20),
                         ),
-                      ],
+                      ),
+                      icon: Icon(
+                        _showPayoutDetails
+                            ? Icons.keyboard_arrow_up_rounded
+                            : Icons.keyboard_arrow_down_rounded,
+                        size: 16,
+                      ),
+                      label: Text(
+                        _showPayoutDetails ? 'Show Less' : 'View More',
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
                     ),
                   ],
                 ),
+                if (_showPayoutDetails) ...[
+                  const SizedBox(height: 14),
+                  const Divider(height: 1),
+                  const SizedBox(height: 12),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Available for Payout',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          color: Colors.grey.shade700,
+                        ),
+                      ),
+                      Text(
+                        'LKR ${(wallet.pendingPayout > 0 ? wallet.pendingPayout : pendingPayout).toStringAsFixed(2)}',
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.primaryGreen,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF6FAF8),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'Completed',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: Colors.grey,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                '${completedOrders.length} Orders',
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppColors.darkForest,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF0F7FF),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: const Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Platform Fee',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: Colors.grey,
+                                ),
+                              ),
+                              SizedBox(height: 4),
+                              Text(
+                                '10% per job',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.bold,
+                                  color: Color(0xFF3B82F6),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _buildQuickTopUpChannel(
+                          title: 'eZ Cash',
+                          subtitle: 'Instant Top-Up',
+                          icon: Icons.flash_on_rounded,
+                          color: const Color(0xFFF59E0B),
+                          onTap: () => TopUpWalletModal.show(
+                            context,
+                            initialMethod: 'ezCash',
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _buildQuickTopUpChannel(
+                          title: 'Bank Card',
+                          subtitle: 'Visa / MC',
+                          icon: Icons.credit_card_rounded,
+                          color: const Color(0xFF10B981),
+                          onTap: () => TopUpWalletModal.show(
+                            context,
+                            initialMethod: 'card',
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ],
             ),
           ),
           const SizedBox(height: 20),
-
-          // Payout Breakdown Metrics
-          Row(
-            children: [
-              Expanded(
-                child: Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: Colors.grey.shade200),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Row(
-                        children: [
-                          Icon(
-                            Icons.check_circle_rounded,
-                            color: Color(0xFF10B981),
-                            size: 16,
-                          ),
-                          SizedBox(width: 6),
-                          Text(
-                            'Completed',
-                            style: TextStyle(fontSize: 11, color: Colors.grey),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        '${completedOrders.length} Orders',
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.darkForest,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: Colors.grey.shade200),
-                  ),
-                  child: const Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.percent_rounded,
-                            color: Color(0xFF3B82F6),
-                            size: 16,
-                          ),
-                          SizedBox(width: 6),
-                          Text(
-                            'Platform Fee',
-                            style: TextStyle(fontSize: 11, color: Colors.grey),
-                          ),
-                        ],
-                      ),
-                      SizedBox(height: 6),
-                      Text(
-                        '10% per job',
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFF3B82F6),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 24),
 
           // ── 3. Combined Activity & Payout History ────────────────────────
           Row(
@@ -3365,13 +3395,16 @@ class _HomePageState extends State<HomePage> {
       );
     }
 
-    return ListView.separated(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      itemCount: txns.length,
-      separatorBuilder: (_, _) => const SizedBox(height: 10),
-      itemBuilder: (context, index) {
-        final txn = txns[index];
+    final visibleTxns = _showAllHistory ? txns : txns.take(3).toList();
+    return Column(
+      children: [
+        ListView.separated(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: visibleTxns.length,
+          separatorBuilder: (_, _) => const SizedBox(height: 10),
+          itemBuilder: (context, index) {
+            final txn = visibleTxns[index];
         return Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
@@ -3473,6 +3506,40 @@ class _HomePageState extends State<HomePage> {
           ),
         );
       },
+    ),
+        if (txns.length > 3) ...[
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: () =>
+                  setState(() => _showAllHistory = !_showAllHistory),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.primaryGreen,
+                side: const BorderSide(color: AppColors.softSage),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              icon: Icon(
+                _showAllHistory
+                    ? Icons.keyboard_arrow_up_rounded
+                    : Icons.keyboard_arrow_down_rounded,
+                size: 18,
+              ),
+              label: Text(
+                _showAllHistory
+                    ? 'Show Less'
+                    : 'View More (${txns.length - 3} more)',
+                style: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 12.5,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ],
     );
   }
 
@@ -3499,13 +3566,16 @@ class _HomePageState extends State<HomePage> {
       );
     }
 
-    return ListView.separated(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      itemCount: orders.length,
-      separatorBuilder: (_, _) => const SizedBox(height: 10),
-      itemBuilder: (context, index) {
-        final order = orders[index];
+    final visibleOrders = _showAllHistory ? orders : orders.take(3).toList();
+    return Column(
+      children: [
+        ListView.separated(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: visibleOrders.length,
+          separatorBuilder: (_, _) => const SizedBox(height: 10),
+          itemBuilder: (context, index) {
+            final order = visibleOrders[index];
         return InkWell(
           onTap: () {
             Navigator.push(
@@ -3579,6 +3649,40 @@ class _HomePageState extends State<HomePage> {
           ),
         );
       },
+    ),
+        if (orders.length > 3) ...[
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: () =>
+                  setState(() => _showAllHistory = !_showAllHistory),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.primaryGreen,
+                side: const BorderSide(color: AppColors.softSage),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              icon: Icon(
+                _showAllHistory
+                    ? Icons.keyboard_arrow_up_rounded
+                    : Icons.keyboard_arrow_down_rounded,
+                size: 18,
+              ),
+              label: Text(
+                _showAllHistory
+                    ? 'Show Less'
+                    : 'View More (${orders.length - 3} more)',
+                style: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 12.5,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ],
     );
   }
 
@@ -3610,8 +3714,6 @@ class _QuickActionCard extends StatelessWidget {
   final IconData icon;
   final Color iconColor;
   final Color iconBgColor;
-  final String? badge;
-  final Color? badgeColor;
   final VoidCallback onTap;
 
   const _QuickActionCard({
@@ -3621,8 +3723,6 @@ class _QuickActionCard extends StatelessWidget {
     required this.icon,
     required this.iconColor,
     required this.iconBgColor,
-    this.badge,
-    this.badgeColor,
     required this.onTap,
   });
 
@@ -3630,108 +3730,79 @@ class _QuickActionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
+        color: Colors.white,
         borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFE8F0EC)),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF163D31).withValues(alpha: .06),
-            blurRadius: 14,
-            offset: const Offset(0, 5),
+            color: const Color(0xFF163D31).withValues(alpha: .05),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
           ),
         ],
       ),
       child: Material(
-        color: Color.lerp(Colors.white, iconBgColor, .22),
+        color: Colors.transparent,
         borderRadius: BorderRadius.circular(20),
         child: InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(20),
           child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Row(
+            padding: const EdgeInsets.all(14),
+            child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  padding: const EdgeInsets.all(7),
-                  decoration: BoxDecoration(
-                    color: iconBgColor,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Icon(icon, color: iconColor, size: 19),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(9),
+                      decoration: BoxDecoration(
+                        color: iconBgColor,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(icon, color: iconColor, size: 19),
+                    ),
+                    const Icon(
+                      Icons.chevron_right_rounded,
+                      size: 18,
+                      color: Color(0xFF94A39B),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 9),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              title,
-                              maxLines: 2,
-                              style: const TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w700,
-                                color: Color(0xFF34433E),
-                              ),
-                            ),
-                          ),
-                          if (badge == null)
-                            const Icon(
-                              Icons.chevron_right_rounded,
-                              size: 15,
-                              color: Color(0xFF6C7C75),
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: 5),
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: Text(
-                          value,
-                          style: const TextStyle(
-                            fontSize: 23,
-                            height: 1.1,
-                            fontWeight: FontWeight.w800,
-                            color: Color(0xFF142820),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 5),
-                      Text(
-                        subtitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 9,
-                          color: Color(0xFF6C7C75),
-                        ),
-                      ),
-                      if (badge != null) ...[
-                        const SizedBox(height: 6),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: (badgeColor ?? iconColor).withValues(
-                              alpha: .1,
-                            ),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Text(
-                            badge!,
-                            style: TextStyle(
-                              fontSize: 8,
-                              fontWeight: FontWeight.w600,
-                              color: badgeColor ?? iconColor,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ],
+                const SizedBox(height: 12),
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF34433E),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    value,
+                    style: const TextStyle(
+                      fontSize: 22,
+                      height: 1.1,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF142820),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: Color(0xFF6C7C75),
                   ),
                 ),
               ],

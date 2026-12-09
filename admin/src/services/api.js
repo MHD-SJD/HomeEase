@@ -371,4 +371,15 @@ export const AdminApi = {
     }
     return null;
   },
+
+  // 14. Customer Ratings & Feedback (provider_reviews)
+  async getReviews() {
+    try {
+      const res = await fetch(`${API_BASE}/reviews`);
+      if (res.ok) return await res.json();
+    } catch (e) {
+      console.warn('[AdminApi] Error fetching reviews:', e);
+    }
+    return [];
+  },
 };

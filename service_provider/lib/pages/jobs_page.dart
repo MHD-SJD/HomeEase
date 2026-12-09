@@ -42,6 +42,8 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
   String _bookingTypeFilter = 'All'; // 'All', 'Quick', 'Personal'
   String _bookingStatusFilter = 'All'; // 'All', 'Pending', 'Active', 'Completed', 'Declined'
   String? _busyBookingId;
+  final Set<String> _expandedPostIds = {};
+  final Set<String> _expandedBookingIds = {};
   Timer? _refreshTimer;
   final TextEditingController _searchController = TextEditingController();
 
@@ -1861,48 +1863,106 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
             ),
             const SizedBox(height: 12),
 
-            // 3. Structured Booking Details Panel
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF6FAF8),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: const Color(0xFFE8F0EC)),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _jobInfo(
-                    Icons.calendar_month_outlined,
-                    order.time,
-                    AppColors.darkForest,
+            // 3. Compact Date/Time + Expandable Details (View More / Show Less)
+            Builder(
+              builder: (_) {
+                final isExpanded = _expandedBookingIds.contains(order.id);
+                return Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF6FAF8),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: const Color(0xFFE8F0EC)),
                   ),
-                  const SizedBox(height: 7),
-                  _jobInfo(
-                    Icons.location_on_outlined,
-                    order.clientAddress,
-                    AppColors.darkForest,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _jobInfo(
+                              Icons.calendar_month_outlined,
+                              order.time,
+                              AppColors.darkForest,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          InkWell(
+                            borderRadius: BorderRadius.circular(16),
+                            onTap: () => setState(() {
+                              if (isExpanded) {
+                                _expandedBookingIds.remove(order.id);
+                              } else {
+                                _expandedBookingIds.add(order.id);
+                              }
+                            }),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 9,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.lightMint,
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    isExpanded ? 'Show Less' : 'View More',
+                                    style: const TextStyle(
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.primaryGreen,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 2),
+                                  Icon(
+                                    isExpanded
+                                        ? Icons.keyboard_arrow_up_rounded
+                                        : Icons.keyboard_arrow_down_rounded,
+                                    size: 14,
+                                    color: AppColors.primaryGreen,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (isExpanded) ...[
+                        const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 8),
+                          child: Divider(height: 1, color: Color(0xFFE1EAE5)),
+                        ),
+                        _jobInfo(
+                          Icons.location_on_outlined,
+                          order.clientAddress,
+                          AppColors.darkForest,
+                        ),
+                        const SizedBox(height: 7),
+                        _jobInfo(
+                          Icons.phone_outlined,
+                          order.clientPhone.trim().isNotEmpty
+                              ? order.clientPhone.trim()
+                              : 'No phone number',
+                          AppColors.mutedText,
+                        ),
+                        const SizedBox(height: 7),
+                        _jobInfo(
+                          Icons.notes_rounded,
+                          order.description.trim().isNotEmpty
+                              ? order.description.trim()
+                              : 'No customer description provided',
+                          order.description.trim().isNotEmpty
+                              ? AppColors.darkForest
+                              : AppColors.mutedText,
+                        ),
+                      ],
+                    ],
                   ),
-                  const SizedBox(height: 7),
-                  _jobInfo(
-                    Icons.phone_outlined,
-                    order.clientPhone.trim().isNotEmpty
-                        ? order.clientPhone.trim()
-                        : 'No phone number',
-                    AppColors.mutedText,
-                  ),
-                  const SizedBox(height: 7),
-                  _jobInfo(
-                    Icons.notes_rounded,
-                    order.description.trim().isNotEmpty
-                        ? order.description.trim()
-                        : 'No customer description provided',
-                    order.description.trim().isNotEmpty
-                        ? AppColors.darkForest
-                        : AppColors.mutedText,
-                  ),
-                ],
-              ),
+                );
+              },
             ),
             const SizedBox(height: 14),
 
@@ -2300,7 +2360,7 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
               ],
             ),
           ),
-          // 2. Title & Description
+          // 2. Title + Compact Summary & View More Toggle
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
             child: Text(
@@ -2312,140 +2372,233 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
               ),
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
-            child: Text(
-              post.description,
-              style: TextStyle(
-                fontSize: 12.5,
-                color: Colors.grey.shade700,
-                height: 1.35,
-              ),
-            ),
-          ),
-
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
-            child: Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF5F8F6),
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Column(
-                children: [
-                  _jobInfo(
-                    Icons.location_on_outlined,
-                    post.address,
-                    const Color(0xFF557468),
-                  ),
-                  const SizedBox(height: 9),
-                  _jobInfo(
-                    Icons.calendar_today_outlined,
-                    '${post.preferredDate} • ${post.preferredTime}',
-                    const Color(0xFF557468),
-                  ),
-                  if (post.budgetEstimate != null) ...[
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 9),
-                      child: Divider(height: 1, color: Color(0xFFE1EAE5)),
-                    ),
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.payments_outlined,
-                          size: 18,
-                          color: Color(0xFF008D65),
-                        ),
-                        const SizedBox(width: 8),
-                        const Expanded(
-                          child: Text(
-                            'Target budget',
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: Color(0xFF688176),
-                            ),
-                          ),
-                        ),
-                        Flexible(
-                          child: Text(
-                            'Rs. ${post.budgetEstimate!.toStringAsFixed(0)}',
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w800,
-                              color: Color(0xFF087655),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ),
-          // 4. Customer Uploaded Photos Preview
-          if (post.images.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(14, 6, 14, 8),
-              child: Column(
+          Builder(
+            builder: (_) {
+              final isExpanded = _expandedPostIds.contains(post.id);
+              return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'Customer photos · ${post.images.length}',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.grey.shade600,
+                  if (!isExpanded && post.description.trim().isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 2,
+                      ),
+                      child: Text(
+                        post.description,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          color: Colors.grey.shade700,
+                          height: 1.35,
+                        ),
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 6),
-                  SizedBox(
-                    height: 64,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      itemCount: post.images.length,
-                      separatorBuilder: (_, _) => const SizedBox(width: 8),
-                      itemBuilder: (context, i) {
-                        final img = post.images[i];
-                        return InkWell(
-                          onTap: () =>
-                              _openImagePreview(context, img, post.title),
-                          borderRadius: BorderRadius.circular(8),
-                          child: Container(
-                            width: 64,
-                            decoration: BoxDecoration(
-                              color: Colors.grey.shade100,
-                              borderRadius: BorderRadius.circular(8),
-                              border: Border.all(color: Colors.grey.shade300),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+                    child: Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF5F8F6),
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: _jobInfo(
+                                  Icons.calendar_today_outlined,
+                                  '${post.preferredDate} • ${post.preferredTime}',
+                                  const Color(0xFF557468),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              InkWell(
+                                borderRadius: BorderRadius.circular(16),
+                                onTap: () => setState(() {
+                                  if (isExpanded) {
+                                    _expandedPostIds.remove(post.id);
+                                  } else {
+                                    _expandedPostIds.add(post.id);
+                                  }
+                                }),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 9,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.lightMint,
+                                    borderRadius: BorderRadius.circular(16),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(
+                                        isExpanded ? 'Show Less' : 'View More',
+                                        style: const TextStyle(
+                                          fontSize: 10.5,
+                                          fontWeight: FontWeight.w700,
+                                          color: AppColors.primaryGreen,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 2),
+                                      Icon(
+                                        isExpanded
+                                            ? Icons.keyboard_arrow_up_rounded
+                                            : Icons.keyboard_arrow_down_rounded,
+                                        size: 14,
+                                        color: AppColors.primaryGreen,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          if (post.budgetEstimate != null) ...[
+                            const Padding(
+                              padding: EdgeInsets.symmetric(vertical: 8),
+                              child: Divider(
+                                height: 1,
+                                color: Color(0xFFE1EAE5),
+                              ),
                             ),
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
+                            Row(
                               children: [
                                 const Icon(
-                                  Icons.image_outlined,
-                                  size: 22,
-                                  color: AppColors.primaryGreen,
+                                  Icons.payments_outlined,
+                                  size: 17,
+                                  color: Color(0xFF008D65),
                                 ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  'Photo ${i + 1}',
-                                  style: TextStyle(
-                                    fontSize: 9.5,
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.grey.shade700,
+                                const SizedBox(width: 8),
+                                const Expanded(
+                                  child: Text(
+                                    'Target budget',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      color: Color(0xFF688176),
+                                    ),
+                                  ),
+                                ),
+                                Flexible(
+                                  child: Text(
+                                    'Rs. ${post.budgetEstimate!.toStringAsFixed(0)}',
+                                    style: const TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w800,
+                                      color: Color(0xFF087655),
+                                    ),
                                   ),
                                 ),
                               ],
                             ),
-                          ),
-                        );
-                      },
+                          ],
+                          if (isExpanded) ...[
+                            const Padding(
+                              padding: EdgeInsets.symmetric(vertical: 8),
+                              child: Divider(
+                                height: 1,
+                                color: Color(0xFFE1EAE5),
+                              ),
+                            ),
+                            _jobInfo(
+                              Icons.location_on_outlined,
+                              post.address,
+                              const Color(0xFF557468),
+                            ),
+                            if (post.description.trim().isNotEmpty) ...[
+                              const SizedBox(height: 8),
+                              Text(
+                                post.description,
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  color: Colors.grey.shade800,
+                                  height: 1.4,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ],
+                      ),
                     ),
                   ),
+                  // 4. Customer Uploaded Photos Preview (shown when expanded)
+                  if (isExpanded && post.images.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(14, 2, 14, 8),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Customer photos · ${post.images.length}',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.grey.shade600,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          SizedBox(
+                            height: 64,
+                            child: ListView.separated(
+                              scrollDirection: Axis.horizontal,
+                              itemCount: post.images.length,
+                              separatorBuilder: (_, _) =>
+                                  const SizedBox(width: 8),
+                              itemBuilder: (context, i) {
+                                final img = post.images[i];
+                                return InkWell(
+                                  onTap: () => _openImagePreview(
+                                    context,
+                                    img,
+                                    post.title,
+                                  ),
+                                  borderRadius: BorderRadius.circular(8),
+                                  child: Container(
+                                    width: 64,
+                                    decoration: BoxDecoration(
+                                      color: Colors.grey.shade100,
+                                      borderRadius: BorderRadius.circular(8),
+                                      border: Border.all(
+                                        color: Colors.grey.shade300,
+                                      ),
+                                    ),
+                                    child: Column(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        const Icon(
+                                          Icons.image_outlined,
+                                          size: 22,
+                                          color: AppColors.primaryGreen,
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          'Photo ${i + 1}',
+                                          style: TextStyle(
+                                            fontSize: 9.5,
+                                            fontWeight: FontWeight.bold,
+                                            color: Colors.grey.shade700,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                 ],
-              ),
-            ),
+              );
+            },
+          ),
 
           const Divider(
             height: 1,

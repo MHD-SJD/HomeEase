@@ -148,7 +148,7 @@ class KycService extends ChangeNotifier {
     } catch (e) {
       if (!ApiConfig.enableMockFallback) {
         _errorMessage =
-            e is ApiException ? e.message : 'Failed to fetch KYC details.';
+            e is ApiException ? e.message : 'Failed to fetch verification details.';
       }
       _isLoading = false;
       notifyListeners();
@@ -268,7 +268,7 @@ class KycService extends ChangeNotifier {
         _data.submittedAt = DateTime.now();
         _data.lastUpdatedAt = DateTime.now();
         _data.reviewComments =
-            'Your KYC documents have been received and queued for internal compliance check.';
+            'Your verification documents have been received and are under review.';
       }
 
       _isSubmitting = false;
@@ -281,14 +281,14 @@ class KycService extends ChangeNotifier {
         _data.submittedAt = DateTime.now();
         _data.lastUpdatedAt = DateTime.now();
         _data.reviewComments =
-            'Your KYC documents have been received and queued for internal compliance check.';
+            'Your verification documents have been received and are under review.';
         _isSubmitting = false;
         notifyListeners();
         return true;
       }
 
       _errorMessage =
-          e is ApiException ? e.message : 'Failed to submit KYC application.';
+          e is ApiException ? e.message : 'Failed to submit verification details.';
       _isSubmitting = false;
       notifyListeners();
       return false;
@@ -342,7 +342,7 @@ class KycService extends ChangeNotifier {
     _data.status = KycStatus.pendingReview;
     _data.submittedAt = DateTime.now();
     _data.reviewComments =
-        'Your KYC documents have been received and are currently under initial verification.';
+        'Your verification documents have been received and are currently under review.';
     _data.lastUpdatedAt = DateTime.now();
     notifyListeners();
   }
