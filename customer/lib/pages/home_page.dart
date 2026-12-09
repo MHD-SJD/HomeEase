@@ -798,11 +798,11 @@ class _HomePageState extends State<HomePage>
           child: Stack(
             fit: StackFit.expand,
             children: [
-              // Background image: customer/lib/images/homeease_promo_banner.png
+              // Background image: customer/lib/images/headerbanner.jpeg
               Image.asset(
-                'lib/images/homeease_promo_banner.png',
+                'lib/images/headerbanner.jpeg',
                 fit: BoxFit.cover,
-                alignment: const Alignment(0.65, 0.0),
+                alignment: const Alignment(0.56, 0.0),
                 errorBuilder: (_, _, _) => Container(
                   decoration: const BoxDecoration(
                     gradient: LinearGradient(
@@ -811,19 +811,18 @@ class _HomePageState extends State<HomePage>
                   ),
                 ),
               ),
-              // Deep Midnight Navy -> Dark Slate Blue left-to-right overlay matching mockup
+              // Subtle left-side Navy gradient to keep headline readable while showing the technician cleanly
               DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     begin: Alignment.centerLeft,
                     end: Alignment.centerRight,
                     colors: [
-                      _kNavy,
-                      _kHeaderGreen.withValues(alpha: 0.94),
-                      _kSteelBlue.withValues(alpha: 0.58),
+                      _kNavy.withValues(alpha: 0.92),
+                      _kHeaderGreen.withValues(alpha: 0.72),
                       Colors.transparent,
                     ],
-                    stops: const [0.0, 0.38, 0.62, 0.85],
+                    stops: const [0.0, 0.40, 0.68],
                   ),
                 ),
               ),
