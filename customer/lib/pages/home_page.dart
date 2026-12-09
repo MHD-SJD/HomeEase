@@ -798,11 +798,11 @@ class _HomePageState extends State<HomePage>
           child: Stack(
             fit: StackFit.expand,
             children: [
-              // Background image: customer/lib/images/headerbanner.jpeg
+              // Background image: customer/lib/images/headerBan.jpeg
               Image.asset(
-                'lib/images/headerbanner.jpeg',
+                'lib/images/headerBan.jpeg',
                 fit: BoxFit.cover,
-                alignment: const Alignment(0.56, 0.0),
+                alignment: const Alignment(0.55, 0.0),
                 errorBuilder: (_, _, _) => Container(
                   decoration: const BoxDecoration(
                     gradient: LinearGradient(
@@ -818,11 +818,11 @@ class _HomePageState extends State<HomePage>
                     begin: Alignment.centerLeft,
                     end: Alignment.centerRight,
                     colors: [
-                      _kNavy.withValues(alpha: 0.92),
-                      _kHeaderGreen.withValues(alpha: 0.72),
+                      _kNavy.withValues(alpha: 0.88),
+                      _kHeaderGreen.withValues(alpha: 0.55),
                       Colors.transparent,
                     ],
-                    stops: const [0.0, 0.40, 0.68],
+                    stops: const [0.0, 0.34, 0.54],
                   ),
                 ),
               ),
