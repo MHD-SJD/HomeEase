@@ -246,7 +246,22 @@ class _PeoplesPageState extends State<PeoplesPage>
 
   final TextEditingController _searchCtrl = TextEditingController();
 
-  List<String> _categories = ['All'];
+  static const List<String> _defaultCategories = [
+    'All',
+    'Plumbing',
+    'Electrical',
+    'Carpentry',
+    'Painting',
+    'Cleaning',
+    'Gardening',
+    'AC Services',
+    'Appliance Repair',
+    'Masonry & Tiling',
+    'Caregiving',
+    'Other',
+  ];
+
+  List<String> _categories = List<String>.from(_defaultCategories);
 
   List<CaregiverPerson> _liveCaregivers = [];
 
@@ -289,6 +304,12 @@ class _PeoplesPageState extends State<PeoplesPage>
           if (c.isNotEmpty && !names.any((e) => e.toLowerCase() == c.toLowerCase())) {
             names.add(c);
           }
+        }
+        // Keep default service categories if backend returned none
+        if (names.length <= 1) {
+          names
+            ..clear()
+            ..addAll(_defaultCategories);
         }
         if (mounted) {
           setState(() => _categories = names);
@@ -466,10 +487,12 @@ class _PeoplesPageState extends State<PeoplesPage>
       final selLower = _selectedCategory.toLowerCase().trim();
       final selCanonLower = selectedCanonical.toLowerCase().trim();
       final catLower = c.category.toLowerCase().trim();
+      final catCanonLower = _detectCategory(c.role, c.category).toLowerCase().trim();
       final roleLower = c.role.toLowerCase().trim();
       final matchesCategory = _selectedCategory == 'All' ||
           catLower == selLower ||
           catLower == selCanonLower ||
+          catCanonLower == selCanonLower ||
           roleLower.contains(selLower) ||
           (selCanonLower != 'other' && roleLower.contains(selCanonLower));
       final matchesSearch = _searchQuery.isEmpty ||
@@ -768,9 +791,9 @@ class _PeoplesPageState extends State<PeoplesPage>
       height: 52,
       padding: const EdgeInsets.symmetric(horizontal: 14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: _kCard,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: ThemeService.instance.border),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.03),
