@@ -220,7 +220,7 @@ class PostInquiryModel {
           customerReviews: [
             '"Fixed our leaking mixer tap cleanly and tested under pump pressure. Highly recommended!" — Harsha Jayakody (Gampaha) ★4.9',
           ],
-          verifiedBadges: ['NVQ Level 4 Certified', 'KYC Verified Provider'],
+          verifiedBadges: ['NVQ Level 4 Certified', 'Verified Provider'],
         ),
       ),
     ];

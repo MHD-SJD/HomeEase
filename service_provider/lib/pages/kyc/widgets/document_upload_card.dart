@@ -64,7 +64,7 @@ class _DocumentUploadCardState extends State<DocumentUploadCard> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Select document source (Simulated Frontend Demonstration)',
+                  'Select document source',
                   style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
                 ),
                 const SizedBox(height: 20),
@@ -356,7 +356,7 @@ class _DocumentUploadCardState extends State<DocumentUploadCard> {
                                   borderRadius: BorderRadius.circular(4),
                                 ),
                                 child: Text(
-                                  'Ready (Simulated)',
+                                  'Uploaded',
                                   style: TextStyle(
                                     fontSize: 10,
                                     fontWeight: FontWeight.bold,

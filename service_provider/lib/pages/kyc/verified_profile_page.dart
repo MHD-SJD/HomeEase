@@ -9,7 +9,7 @@ import '../profile/my_personal_details_page.dart';
 import '../profile/change_password_page.dart';
 import '../../services/language_service.dart';
 import '../../components/language_selection_dialog.dart';
-import 'widgets/kyc_dev_status_sheet.dart';
+import '../../routers/app_routes.dart';
 
 class VerifiedProfilePage extends StatefulWidget {
   final bool showAppBar;
@@ -305,7 +305,12 @@ class _VerifiedProfilePageState extends State<VerifiedProfilePage> {
                       ),
                       const SizedBox(height: 20),
                       InkWell(
-                        onTap: () => KycDevStatusSheet.show(context),
+                        onTap: () => Navigator.pushNamed(
+                          context,
+                          status == KycStatus.notStarted
+                              ? AppRoutes.kycIntro
+                              : AppRoutes.kycStatus,
+                        ),
                         borderRadius: BorderRadius.circular(12),
                         child: Container(
                           padding: const EdgeInsets.symmetric(
@@ -326,7 +331,7 @@ class _VerifiedProfilePageState extends State<VerifiedProfilePage> {
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
-                                  'Verification · ${status.label}',
+                                  'Account Verification · ${status.label}',
                                   style: const TextStyle(
                                     fontSize: 12,
                                     color: Colors.white,
@@ -405,85 +410,32 @@ class _VerifiedProfilePageState extends State<VerifiedProfilePage> {
               ),
             ),
           ),
-          // 2. Demo Testing Control Banner
+          // Account Verification Card (when not yet approved)
           if (status != KycStatus.approved) ...[
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: const Color(0xFFFEF3C7),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFFFDE68A)),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.build_circle_outlined,
-                        color: Colors.amber.shade900,
-                        size: 20,
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        'Demo Testing Control (Frontend Only)',
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 13,
-                          color: Colors.amber.shade900,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Simulate instant compliance approval to preview how verified badges, payouts, and customer-facing profiles appear in the app.',
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: Colors.amber.shade900,
-                      height: 1.3,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primaryGreen,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 10),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                      ),
-                      onPressed: () {
-                        _kycService.approveDemo();
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text(
-                              'Simulated KYC Approval activated (Frontend Demo).',
-                            ),
-                            backgroundColor: Colors.green,
-                          ),
-                        );
-                      },
-                      icon: const Icon(
-                        Icons.check_circle_outline_rounded,
-                        size: 18,
-                      ),
-                      label: const Text(
-                        'Simulate KYC Approval [Demo]',
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 13,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+            _buildNavigationActionCard(
+              title: status == KycStatus.pendingReview ||
+                      status == KycStatus.underReview
+                  ? 'Account Verification Status'
+                  : 'Verify Your Account',
+              subtitle: status == KycStatus.pendingReview ||
+                      status == KycStatus.underReview
+                  ? 'Your documents are currently under admin review'
+                  : 'Complete verification to get your Verified Provider badge',
+              icon: Icons.verified_user_outlined,
+              iconColor: const Color(0xFFD97706),
+              iconBgColor: const Color(0xFFFEF3C7),
+              badge: status.label,
+              badgeColor: const Color(0xFFD97706),
+              onTap: () {
+                Navigator.pushNamed(
+                  context,
+                  status == KycStatus.notStarted
+                      ? AppRoutes.kycIntro
+                      : AppRoutes.kycStatus,
+                );
+              },
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
           ],
 
           // Navigation Buttons Under Profile Card
@@ -554,13 +506,6 @@ class _VerifiedProfilePageState extends State<VerifiedProfilePage> {
           icon: const Icon(Icons.arrow_back, color: AppColors.darkForest),
           onPressed: () => Navigator.pop(context),
         ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.tune_rounded, size: 18, color: Colors.grey),
-            tooltip: 'Dev Switcher',
-            onPressed: () => KycDevStatusSheet.show(context),
-          ),
-        ],
       ),
       body: SafeArea(child: content),
     );

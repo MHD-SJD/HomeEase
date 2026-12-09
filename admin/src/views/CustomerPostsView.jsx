@@ -11,7 +11,9 @@ import {
   User,
   Image as ImageIcon,
   CheckCircle,
-  ArrowRight
+  ArrowRight,
+  ChevronDown,
+  ChevronUp
 } from 'lucide-react';
 
 export default function CustomerPostsView({
@@ -21,6 +23,11 @@ export default function CustomerPostsView({
 }) {
   const [filterCategory, setFilterCategory] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
+  const [expandedIds, setExpandedIds] = useState({});
+
+  const toggleExpand = (id) => {
+    setExpandedIds((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
 
   const customRequestsCount = customerPosts.filter((p) => p.isCustomCategory).length;
 
@@ -165,56 +172,69 @@ export default function CustomerPostsView({
                 <span className="text-[11px] text-slate-400 font-mono">{post.postId || post.id}</span>
               </div>
 
-              {/* Title & Customer */}
-              <h3 className="font-bold text-[#1A3C5E] text-base mb-1">{post.title}</h3>
-              <p className="text-xs text-slate-500 mb-3 line-clamp-2">{post.description}</p>
+              {/* Title & Compact Summary */}
+              <h3 className="font-bold text-[#1A3C5E] text-base mb-2">{post.title}</h3>
 
-              {/* Meta information */}
-              <div className="space-y-1.5 text-xs text-slate-600 bg-slate-50 p-3 rounded-xl border border-slate-100 mb-4">
-                <div className="flex items-center justify-between">
-                  <span className="flex items-center gap-1.5">
-                    <User className="w-3.5 h-3.5 text-slate-400" />
-                    <span className="font-semibold text-slate-800">{post.customerName}</span>
-                  </span>
-                  <span className="text-slate-500">{post.customerPhone}</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="flex items-center gap-1.5">
-                    <MapPin className="w-3.5 h-3.5 text-slate-400" />
-                    <span>{post.location}</span>
-                  </span>
-                  <span className="flex items-center gap-1 text-[#2D6A4F] font-medium">
-                    <Calendar className="w-3.5 h-3.5" />
-                    <span>{post.preferredDate}</span>
-                  </span>
-                </div>
+              {/* Compact 1-Line Meta + View More Toggle */}
+              <div className="flex items-center justify-between text-xs text-slate-600 bg-slate-50 px-3 py-2 rounded-xl border border-slate-100 mb-3">
+                <span className="flex items-center gap-1.5 truncate">
+                  <User className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                  <span className="font-semibold text-slate-800 truncate">{post.customerName}</span>
+                  <span className="text-slate-300">•</span>
+                  <span className="text-[#2D6A4F] font-medium shrink-0">{post.preferredDate}</span>
+                </span>
+                <button
+                  onClick={() => toggleExpand(post.id)}
+                  className="text-[11px] font-bold text-[#2D6A4F] inline-flex items-center gap-0.5 shrink-0 ml-2 cursor-pointer"
+                >
+                  <span>{expandedIds[post.id] ? 'Show Less' : 'View More'}</span>
+                  {expandedIds[post.id] ? (
+                    <ChevronUp className="w-3.5 h-3.5" />
+                  ) : (
+                    <ChevronDown className="w-3.5 h-3.5" />
+                  )}
+                </button>
               </div>
 
+              {/* Expandable Full Details */}
+              {expandedIds[post.id] && (
+                <div className="space-y-2 mb-3 text-xs bg-[#F8FBF9] p-3 rounded-xl border border-emerald-100/70">
+                  {post.description && (
+                    <p className="text-slate-600 leading-relaxed">{post.description}</p>
+                  )}
+                  <div className="flex items-center justify-between text-slate-500 pt-1">
+                    <span className="flex items-center gap-1">
+                      <MapPin className="w-3.5 h-3.5 text-slate-400" />
+                      <span>{post.location}</span>
+                    </span>
+                    <span>{post.customerPhone}</span>
+                  </div>
+                  {post.photos && post.photos.length > 0 && (
+                    <div className="flex items-center space-x-1.5 text-[11px] text-slate-500 pt-1">
+                      <ImageIcon className="w-3.5 h-3.5 text-slate-400" />
+                      <span>{post.photos.length} customer photo(s) attached</span>
+                    </div>
+                  )}
+                </div>
+              )}
+
               {/* Budget vs Proposals */}
-              <div className="flex items-center justify-between border-t border-slate-100 pt-3 mb-4">
+              <div className="flex items-center justify-between border-t border-slate-100 pt-3 mb-3">
                 <div>
-                  <span className="text-[10px] text-slate-400 uppercase font-bold block">Avg. Proposal</span>
-                  <span className="text-base font-black text-[#1B4D3E]">
+                  <span className="text-[10px] text-slate-400 uppercase font-bold block">Budget</span>
+                  <span className="text-sm font-black text-[#1B4D3E]">
                     {post.customerBudget > 0 ? `LKR ${post.customerBudget.toLocaleString()}` : 'Open for Quotes'}
                   </span>
                 </div>
 
                 <div className="text-right">
-                  <span className="text-[10px] text-slate-400 uppercase font-bold block">Provider Bids</span>
-                  <span className="text-sm font-bold text-teal-700 flex items-center gap-1 justify-end">
+                  <span className="text-[10px] text-slate-400 uppercase font-bold block">Proposals</span>
+                  <span className="text-xs font-bold text-teal-700 flex items-center gap-1 justify-end">
                     <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-                    <span>{post.bids?.length || 0} proposals received</span>
+                    <span>{post.bids?.length || 0} bids</span>
                   </span>
                 </div>
               </div>
-
-              {/* Photos indicator if any */}
-              {post.photos && post.photos.length > 0 && (
-                <div className="flex items-center space-x-2 text-[11px] text-slate-500 mb-4 bg-slate-100/60 px-2.5 py-1.5 rounded-lg">
-                  <ImageIcon className="w-3.5 h-3.5 text-slate-400" />
-                  <span>{post.photos.length} diagnostic photos attached by customer</span>
-                </div>
-              )}
             </div>
 
             {/* Actions */}

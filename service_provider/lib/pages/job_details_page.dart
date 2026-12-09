@@ -73,6 +73,10 @@ class _JobDetailsPageState extends State<JobDetailsPage> {
   int _elapsedSeconds = 0;
   DateTime? _workStartTime;
   bool _isActionLoading = false;
+  bool _showClientInfo = false;
+  bool _showServiceDetails = false;
+  bool _showWorkChecklist = false;
+  bool _showCompletionNotes = false;
 
   int get _beforePhotosCount => _evidencePhotos
       .where((p) => p.category == 'Before Work' && p.imageData != null)
@@ -876,27 +880,68 @@ class _JobDetailsPageState extends State<JobDetailsPage> {
               const SizedBox(height: 16),
             ],
 
-            // Customer Profile & Navigation Card
-            _buildClientInfoCard(),
-            const SizedBox(height: 16),
+            // Customer Profile & Navigation Card (Collapsible - View More)
+            _buildExpandableSection(
+              title: 'Customer Details',
+              subtitle:
+                  '${_currentOrder.clientName} • ${_currentOrder.clientPhone}',
+              icon: Icons.person_outline_rounded,
+              expanded: _showClientInfo,
+              onToggle: () =>
+                  setState(() => _showClientInfo = !_showClientInfo),
+              child: _buildClientInfoCard(),
+            ),
+            const SizedBox(height: 12),
 
-            // Service Problem, Promised Amount & Required Work Details
-            _buildServiceDescriptionCard(),
-            const SizedBox(height: 16),
-
-            // Photo Evidence Picker (Mandatory Before Work + During Work + After Work)
-            _buildPhotoEvidenceSection(),
-            const SizedBox(height: 16),
-
-            // Itemized Work List (What needs to be done / Completed checklist)
-            _buildWorkItemsListCard(
-              status == OrderStatus.completed || status == OrderStatus.declined,
+            // Service Problem, Promised Amount & Required Work Details (Collapsible - View More)
+            _buildExpandableSection(
+              title: 'Service Details & Fee',
+              subtitle:
+                  '${_currentOrder.serviceType}${_currentOrder.amount.trim().isNotEmpty ? ' • ${_currentOrder.amount}' : ''}',
+              icon: Icons.assignment_outlined,
+              expanded: _showServiceDetails,
+              onToggle: () =>
+                  setState(() => _showServiceDetails = !_showServiceDetails),
+              child: _buildServiceDescriptionCard(),
             ),
             const SizedBox(height: 16),
 
-            // Completion Notes Input
-            _buildCompletionNotesCard(
-              status == OrderStatus.completed || status == OrderStatus.declined,
+            // Photo Evidence Picker (Always visible for active workflow)
+            _buildPhotoEvidenceSection(),
+            const SizedBox(height: 12),
+
+            // Itemized Work List (Collapsible - View More)
+            _buildExpandableSection(
+              title: 'Work Checklist',
+              subtitle: _completedWorkItems.isEmpty
+                  ? 'Optional task log'
+                  : '${_completedWorkItems.length} item(s) logged',
+              icon: Icons.checklist_rounded,
+              expanded: _showWorkChecklist,
+              onToggle: () =>
+                  setState(() => _showWorkChecklist = !_showWorkChecklist),
+              child: _buildWorkItemsListCard(
+                status == OrderStatus.completed ||
+                    status == OrderStatus.declined,
+              ),
+            ),
+            const SizedBox(height: 12),
+
+            // Completion Notes Input (Collapsible - View More)
+            _buildExpandableSection(
+              title: 'Completion Notes',
+              subtitle: _notesController.text.trim().isEmpty
+                  ? 'Add optional technician notes'
+                  : _notesController.text.trim(),
+              icon: Icons.notes_rounded,
+              expanded: _showCompletionNotes,
+              onToggle: () => setState(
+                () => _showCompletionNotes = !_showCompletionNotes,
+              ),
+              child: _buildCompletionNotesCard(
+                status == OrderStatus.completed ||
+                    status == OrderStatus.declined,
+              ),
             ),
 
             const SizedBox(height: 24),
@@ -907,6 +952,118 @@ class _JobDetailsPageState extends State<JobDetailsPage> {
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildExpandableSection({
+    required String title,
+    required String subtitle,
+    required IconData icon,
+    required bool expanded,
+    required VoidCallback onToggle,
+    required Widget child,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        InkWell(
+          onTap: onToggle,
+          borderRadius: BorderRadius.circular(16),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: expanded
+                    ? AppColors.primaryGreen.withValues(alpha: 0.35)
+                    : const Color(0xFFE5EEE8),
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.03),
+                  blurRadius: 6,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: AppColors.lightMint,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(icon, size: 18, color: AppColors.primaryGreen),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: const TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.darkForest,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          color: Colors.grey.shade600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.lightMint,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        expanded ? 'Show Less' : 'View More',
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.primaryGreen,
+                        ),
+                      ),
+                      const SizedBox(width: 2),
+                      Icon(
+                        expanded
+                            ? Icons.keyboard_arrow_up_rounded
+                            : Icons.keyboard_arrow_down_rounded,
+                        size: 15,
+                        color: AppColors.primaryGreen,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (expanded) ...[
+          const SizedBox(height: 8),
+          child,
+        ],
+      ],
     );
   }
 

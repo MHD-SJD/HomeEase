@@ -14,8 +14,14 @@ class ProviderResponse(BaseModel):
     years_of_experience: int = 3
     hourly_rate: float = 3500.0
     bio: Optional[str] = None
+    qualifications: Optional[str] = None
+    specializations: Optional[str] = None
+    district: Optional[str] = None
+    verification_status: Optional[str] = None
+    avatar_url: Optional[str] = None
+    kyc_skills: Optional[List[str]] = None
     is_available: bool = True
-    tags: List[str] = ["Verified", "Top Rated"]
+    tags: List[str] = []
     is_busy: bool = False
     busy_reason: Optional[str] = None
     availability_status: str = "Free"

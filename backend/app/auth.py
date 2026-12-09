@@ -79,7 +79,7 @@ async def get_current_user(
     # Fetch user from database
     user = await fetch_one(
         """
-        SELECT id, email, first_name, last_name, phone, role, is_active, created_at
+        SELECT id, email, first_name, last_name, phone, role, is_active, approval_status, created_at
         FROM users
         WHERE id = $1
         """,
@@ -90,10 +90,11 @@ async def get_current_user(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="User account no longer exists.",
         )
-    if not user.get("is_active", True):
+    approval_status = (user.get("approval_status") or "approved").lower()
+    if approval_status == "rejected" or (not user.get("is_active", True) and approval_status != "pending"):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="User account is deactivated.",
+            detail="User account is deactivated or suspended.",
         )
 
     return user

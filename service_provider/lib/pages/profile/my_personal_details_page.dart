@@ -13,6 +13,10 @@ class MyPersonalDetailsPage extends StatefulWidget {
 
 class _MyPersonalDetailsPageState extends State<MyPersonalDetailsPage> {
   final _kycService = KycService();
+  bool _showPersonal = false;
+  bool _showAddress = false;
+  bool _showSkills = false;
+  bool _showBank = false;
 
   @override
   void initState() {
@@ -39,14 +43,88 @@ class _MyPersonalDetailsPageState extends State<MyPersonalDetailsPage> {
     final bank = data.bank;
 
     final bodyContent = SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // 1. Personal & Contact Details Card
-          _buildInfoSectionCard(
-            title: 'Personal & Contact Details',
+          // Compact Profile Summary Card
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: const Color(0xFFE3EDE7)),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.03),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+            child: Row(
+              children: [
+                CircleAvatar(
+                  radius: 26,
+                  backgroundColor: AppColors.lightMint,
+                  child: Text(
+                    personal.fullName.trim().isNotEmpty
+                        ? personal.fullName.trim()[0].toUpperCase()
+                        : 'P',
+                    style: const TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.primaryGreen,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        personal.fullName.trim().isNotEmpty
+                            ? personal.fullName.trim()
+                            : 'Service Provider',
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.darkForest,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        [
+                          if (personal.contactNumber.trim().isNotEmpty)
+                            personal.contactNumber.trim(),
+                          if (personal.email.trim().isNotEmpty)
+                            personal.email.trim(),
+                        ].join(' • '),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Colors.grey.shade600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+
+          // 1. Personal & Contact Details (Collapsible - View More)
+          _buildCollapsibleSectionCard(
+            title: 'Personal & Contact',
+            subtitle: personal.contactNumber.trim().isNotEmpty
+                ? '${personal.contactNumber} • ${data.documents.isValid ? 'ID Verified' : 'ID Pending'}'
+                : 'Name, NIC, phone & identity documents',
             icon: Icons.person_outline_rounded,
+            expanded: _showPersonal,
+            onToggle: () => setState(() => _showPersonal = !_showPersonal),
             onEdit: () => Navigator.pushNamed(context, AppRoutes.kycPersonal),
             children: [
               _buildDetailTile('Legal Full Name', personal.fullName),
@@ -56,7 +134,11 @@ class _MyPersonalDetailsPageState extends State<MyPersonalDetailsPage> {
                     ? '${personal.dateOfBirth!.year}-${personal.dateOfBirth!.month.toString().padLeft(2, '0')}-${personal.dateOfBirth!.day.toString().padLeft(2, '0')}'
                     : 'Not Entered',
               ),
-              _buildDetailTile('Sri Lankan NIC', personal.maskedNicNumber, isSecure: true),
+              _buildDetailTile(
+                'Sri Lankan NIC',
+                personal.maskedNicNumber,
+                isSecure: true,
+              ),
               _buildDetailTile('Contact Phone', personal.contactNumber),
               _buildDetailTile('Email Address', personal.email),
               _buildDetailTile(
@@ -67,12 +149,17 @@ class _MyPersonalDetailsPageState extends State<MyPersonalDetailsPage> {
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
 
-          // 2. Address & Service Coverage Card
-          _buildInfoSectionCard(
-            title: 'Address & Service Coverage',
+          // 2. Address & Service Coverage (Collapsible - View More)
+          _buildCollapsibleSectionCard(
+            title: 'Address & Service Areas',
+            subtitle: address.city.trim().isNotEmpty
+                ? '${address.city}, ${address.district}'
+                : 'Address & coverage areas',
             icon: Icons.location_on_outlined,
+            expanded: _showAddress,
+            onToggle: () => setState(() => _showAddress = !_showAddress),
             onEdit: () => Navigator.pushNamed(context, AppRoutes.kycAddress),
             children: [
               _buildDetailTile(
@@ -83,112 +170,163 @@ class _MyPersonalDetailsPageState extends State<MyPersonalDetailsPage> {
                 'Town & Postal Code',
                 '${address.city}${address.postalCode.isNotEmpty ? ' (${address.postalCode})' : ''}',
               ),
-              _buildDetailTile('District & Province', '${address.district}, ${address.province}'),
-              const SizedBox(height: 8),
-              const Text(
-                'Operational Coverage Areas:',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.darkForest),
+              _buildDetailTile(
+                'District & Province',
+                '${address.district}, ${address.province}',
               ),
-              const SizedBox(height: 6),
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: address.coverageAreas.map((area) {
-                  return Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: AppColors.lightMint,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      area,
-                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.deepEvergreen),
-                    ),
-                  );
-                }).toList(),
-              ),
+              if (address.coverageAreas.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                const Text(
+                  'Coverage Areas',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.darkForest,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: address.coverageAreas.map((area) {
+                    return Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.lightMint,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        area,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.deepEvergreen,
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ],
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
 
-          // 3. Trade Services & Skills Card
-          _buildInfoSectionCard(
-            title: 'Services & Trade Skills',
+          // 3. Trade Services & Skills (Collapsible - View More)
+          _buildCollapsibleSectionCard(
+            title: 'Services & Skills',
+            subtitle: skills.selectedCategories.isNotEmpty
+                ? skills.selectedCategories.join(', ')
+                : 'Categories, experience & schedule',
             icon: Icons.handyman_outlined,
+            expanded: _showSkills,
+            onToggle: () => setState(() => _showSkills = !_showSkills),
             onEdit: () => Navigator.pushNamed(context, AppRoutes.kycSkills),
             children: [
-              const Text(
-                'Service Categories:',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.darkForest),
-              ),
-              const SizedBox(height: 6),
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: skills.selectedCategories.map((cat) {
-                  return Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: AppColors.lightMint,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      cat,
-                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.deepEvergreen),
-                    ),
-                  );
-                }).toList(),
-              ),
-              const SizedBox(height: 8),
-              _buildDetailTile('Experience Level', skills.yearsOfExperience),
+              if (skills.selectedCategories.isNotEmpty) ...[
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: skills.selectedCategories.map((cat) {
+                    return Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.lightMint,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        cat,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.deepEvergreen,
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 8),
+              ],
+              _buildDetailTile('Experience', skills.yearsOfExperience),
               if (skills.specializations.isNotEmpty)
-                _buildDetailTile('Specializations', skills.specializations.join(', ')),
-              _buildDetailTile('Professional Bio', skills.bio.isNotEmpty ? skills.bio : 'None provided'),
+                _buildDetailTile(
+                  'Specializations',
+                  skills.specializations.join(', '),
+                ),
+              _buildDetailTile(
+                'Bio',
+                skills.bio.isNotEmpty ? skills.bio : 'None provided',
+              ),
               _buildDetailTile(
                 'Certifications',
                 skills.certificateDocs.isNotEmpty
-                    ? '${skills.certificateDocs.first.fileName} (Attached • Pending Compliance)'
+                    ? '${skills.certificateDocs.first.fileName} (Attached)'
                     : 'None uploaded',
               ),
               _buildDetailTile(
-                'Available Schedule',
+                'Schedule',
                 '${skills.availableDays.join(', ')} • ${skills.workingHours}',
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
 
-          // 4. Bank & Payout Details Card
-          _buildInfoSectionCard(
+          // 4. Bank & Payout Details (Collapsible - View More)
+          _buildCollapsibleSectionCard(
             title: 'Bank & Payout Details',
+            subtitle: bank.isSkipped
+                ? 'Not added yet'
+                : '${bank.bankName} • ${bank.maskedAccountNumber}',
             icon: Icons.account_balance_outlined,
+            expanded: _showBank,
+            onToggle: () => setState(() => _showBank = !_showBank),
             onEdit: () => Navigator.pushNamed(context, AppRoutes.kycBank),
             children: bank.isSkipped
                 ? [
-                    _buildDetailTile('Bank Account', 'Skipped during onboarding (Add before payout)'),
+                    _buildDetailTile(
+                      'Bank Account',
+                      'Not added yet (Add before payout)',
+                    ),
                   ]
                 : [
                     _buildDetailTile('Account Holder', bank.accountHolderName),
                     _buildDetailTile('Bank Name', bank.bankName),
                     _buildDetailTile('Branch', bank.branchName),
-                    _buildDetailTile('Account Number', bank.maskedAccountNumber, isSecure: true),
+                    _buildDetailTile(
+                      'Account Number',
+                      bank.maskedAccountNumber,
+                      isSecure: true,
+                    ),
                   ],
           ),
           const SizedBox(height: 20),
 
-          // Re-submit / Edit Full KYC
-          OutlinedButton.icon(
-            style: OutlinedButton.styleFrom(
+          // Update Account Verification Button
+          ElevatedButton.icon(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primaryGreen,
+              foregroundColor: Colors.white,
+              elevation: 0,
               padding: const EdgeInsets.symmetric(vertical: 14),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
             ),
             onPressed: () {
               Navigator.pushNamed(context, AppRoutes.kycIntro);
             },
             icon: const Icon(Icons.edit_note_rounded, size: 20),
-            label: const Text('Update / Re-submit Full KYC Information', style: TextStyle(fontWeight: FontWeight.bold)),
+            label: const Text(
+              'Update Account Verification Details',
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5),
+            ),
           ),
-          const SizedBox(height: 30),
+          const SizedBox(height: 20),
         ],
       ),
     );
@@ -209,18 +347,24 @@ class _MyPersonalDetailsPageState extends State<MyPersonalDetailsPage> {
     );
   }
 
-  Widget _buildInfoSectionCard({
+  Widget _buildCollapsibleSectionCard({
     required String title,
+    required String subtitle,
     required IconData icon,
+    required bool expanded,
+    required VoidCallback onToggle,
     required VoidCallback onEdit,
     required List<Widget> children,
   }) {
     return Container(
-      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.grey.shade200),
+        border: Border.all(
+          color: expanded
+              ? AppColors.primaryGreen.withValues(alpha: 0.35)
+              : const Color(0xFFE3EDE7),
+        ),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -232,39 +376,117 @@ class _MyPersonalDetailsPageState extends State<MyPersonalDetailsPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Icon(icon, size: 18, color: AppColors.primaryGreen),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.darkForest,
+          InkWell(
+            onTap: onToggle,
+            borderRadius: BorderRadius.circular(16),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(9),
+                    decoration: BoxDecoration(
+                      color: AppColors.lightMint,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(icon, size: 19, color: AppColors.primaryGreen),
                   ),
-                ),
-              ),
-              InkWell(
-                onTap: onEdit,
-                borderRadius: BorderRadius.circular(4),
-                child: const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  child: Text(
-                    'Edit',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.primaryGreen,
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.darkForest,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          subtitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            color: Colors.grey.shade600,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                ),
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.lightMint,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          expanded ? 'Show Less' : 'View More',
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.primaryGreen,
+                          ),
+                        ),
+                        const SizedBox(width: 2),
+                        Icon(
+                          expanded
+                              ? Icons.keyboard_arrow_up_rounded
+                              : Icons.keyboard_arrow_down_rounded,
+                          size: 15,
+                          color: AppColors.primaryGreen,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
-          const Divider(height: 18),
-          ...children,
+          if (expanded) ...[
+            const Divider(height: 1, color: Color(0xFFEAEFEA)),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ...children,
+                  const SizedBox(height: 10),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton.icon(
+                      onPressed: onEdit,
+                      style: TextButton.styleFrom(
+                        foregroundColor: AppColors.primaryGreen,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                      ),
+                      icon: const Icon(Icons.edit_outlined, size: 15),
+                      label: const Text(
+                        'Edit Section',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -277,7 +499,7 @@ class _MyPersonalDetailsPageState extends State<MyPersonalDetailsPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            width: 120,
+            width: 115,
             child: Text(
               label,
               style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
@@ -298,7 +520,11 @@ class _MyPersonalDetailsPageState extends State<MyPersonalDetailsPage> {
                 ),
                 if (isSecure) ...[
                   const SizedBox(width: 4),
-                  Icon(Icons.lock_rounded, size: 12, color: Colors.grey.shade500),
+                  Icon(
+                    Icons.lock_rounded,
+                    size: 12,
+                    color: Colors.grey.shade500,
+                  ),
                 ],
               ],
             ),

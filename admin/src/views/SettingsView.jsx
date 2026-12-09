@@ -12,9 +12,8 @@ import {
 } from 'lucide-react';
 
 export default function SettingsView({ serviceCategories = [], settings, onSaveSettings }) {
-  const [commissionRate, setCommissionRate] = useState(12);
+  const [commissionRate, setCommissionRate] = useState(10);
   const [minTopup, setMinTopup] = useState(1000);
-  const [escrowHoldHours, setEscrowHoldHours] = useState(72);
   const [autoReassignMinutes, setAutoReassignMinutes] = useState(15);
   const [emergencyPhone, setEmergencyPhone] = useState('119');
   const [saved, setSaved] = useState(false);
@@ -23,7 +22,6 @@ export default function SettingsView({ serviceCategories = [], settings, onSaveS
     if (settings) {
       if (settings.commissionRate != null) setCommissionRate(settings.commissionRate);
       if (settings.minTopupAmount != null) setMinTopup(settings.minTopupAmount);
-      if (settings.escrowHoldingDays != null) setEscrowHoldHours(Number(settings.escrowHoldingDays) * 24);
     }
   }, [settings]);
 
@@ -32,7 +30,6 @@ export default function SettingsView({ serviceCategories = [], settings, onSaveS
     if (onSaveSettings) {
       await onSaveSettings({
         commission_rate: Number(commissionRate),
-        escrow_holding_days: Math.max(1, Math.round(Number(escrowHoldHours) / 24)),
       });
     }
     setSaved(true);
@@ -43,8 +40,8 @@ export default function SettingsView({ serviceCategories = [], settings, onSaveS
     <div className="p-8 space-y-6 max-w-5xl mx-auto">
       <div className="flex items-center justify-between border-b border-slate-200 pb-4">
         <div>
-          <h2 className="text-xl font-bold text-[#1A3C5E]">Platform Governance & Configuration</h2>
-          <p className="text-xs text-slate-500">Configure financial rules, escrow protection policies, and auto-matching parameters</p>
+          <h2 className="text-xl font-bold text-[#1A3C5E]">Platform Settings</h2>
+          <p className="text-xs text-slate-500">Configure commission rates, top-up limits, and emergency contacts</p>
         </div>
         {saved && (
           <span className="px-3 py-1.5 bg-emerald-100 text-emerald-800 rounded-xl text-xs font-bold flex items-center gap-1.5 animate-fade-in">
@@ -76,7 +73,7 @@ export default function SettingsView({ serviceCategories = [], settings, onSaveS
                 />
                 <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">%</span>
               </div>
-              <p className="text-[11px] text-slate-400 mt-1">Deducted from completed jobs upon escrow release</p>
+              <p className="text-[11px] text-slate-400 mt-1">Deducted from provider wallet on completed jobs</p>
             </div>
 
             <div>
@@ -94,30 +91,17 @@ export default function SettingsView({ serviceCategories = [], settings, onSaveS
           </div>
         </div>
 
-        {/* Card 2: Escrow Protection & Auto-Reassign Policies */}
+        {/* Card 2: Booking Auto-Reassignment */}
         <div className="p-6 rounded-2xl bg-white border border-slate-200/90 shadow-xs space-y-4">
           <h3 className="text-sm font-bold text-[#1A3C5E] uppercase tracking-wider flex items-center gap-2">
             <ShieldCheck className="w-4 h-4 text-[#2D6A4F]" />
-            Escrow Protection & Smart Continuity
+            Booking Continuity
           </h3>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="text-xs font-bold text-slate-700 block mb-1">
-                Escrow Auto-Release Window (Hours)
-              </label>
-              <input
-                type="number"
-                value={escrowHoldHours}
-                onChange={(e) => setEscrowHoldHours(e.target.value)}
-                className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#2D6A4F]"
-              />
-              <p className="text-[11px] text-slate-400 mt-1">Hours before completed booking funds auto-release if customer forgets to confirm</p>
-            </div>
-
-            <div>
-              <label className="text-xs font-bold text-slate-700 block mb-1">
-                Smart Auto-Reassignment Trigger (Minutes)
+                Auto-Reassignment Window (Minutes)
               </label>
               <input
                 type="number"
@@ -125,7 +109,7 @@ export default function SettingsView({ serviceCategories = [], settings, onSaveS
                 onChange={(e) => setAutoReassignMinutes(e.target.value)}
                 className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#2D6A4F]"
               />
-              <p className="text-[11px] text-slate-400 mt-1">Minutes after booking cancellation before next verified provider is routed</p>
+              <p className="text-[11px] text-slate-400 mt-1">Minutes after booking cancellation before routing to the next provider</p>
             </div>
           </div>
         </div>

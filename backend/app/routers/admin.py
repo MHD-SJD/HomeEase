@@ -1256,6 +1256,49 @@ async def resolve_complaint(complaint_id: str, payload: ComplaintResolveRequest)
 
     return {"success": True, "message": f"Complaint {complaint_id} updated to {payload.status}."}
 
+
+@router.get("/reviews")
+async def list_provider_reviews():
+    """Returns all customer ratings and feedback submitted for service providers from PostgreSQL."""
+    records = await fetch_all(
+        """
+        SELECT
+            pr.id,
+            pr.customer_name,
+            pr.rating,
+            pr.comment,
+            pr.created_at,
+            u.email AS customer_email,
+            up.avatar_url AS customer_avatar,
+            pp.first_name AS provider_first_name,
+            pp.last_name AS provider_last_name,
+            pp.category AS provider_category,
+            pp.city AS provider_city,
+            pp.avatar_url AS provider_avatar
+        FROM provider_reviews pr
+        LEFT JOIN provider_profiles pp ON pp.id = pr.provider_profile_id
+        LEFT JOIN users u ON u.id = pr.customer_id
+        LEFT JOIN user_profiles up ON up.user_id = pr.customer_id
+        ORDER BY pr.created_at DESC
+        """
+    )
+    return [
+        {
+            "id": str(r["id"]),
+            "customerName": r.get("customer_name") or "Customer",
+            "customerEmail": r.get("customer_email") or "",
+            "customerAvatar": r.get("customer_avatar") or "",
+            "providerName": f"{r.get('provider_first_name') or ''} {r.get('provider_last_name') or ''}".strip() or "Service Provider",
+            "providerCategory": r.get("provider_category") or "Service",
+            "providerCity": r.get("provider_city") or "",
+            "providerAvatar": r.get("provider_avatar") or "",
+            "rating": float(r.get("rating") or 0.0),
+            "comment": (r.get("comment") or "").strip(),
+            "createdAt": r["created_at"].strftime("%Y-%m-%d %H:%M") if r.get("created_at") else "",
+        }
+        for r in records
+    ]
+
 @router.get("/settings")
 
 async def get_settings():

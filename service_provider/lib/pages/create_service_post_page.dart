@@ -70,7 +70,7 @@ class _CreateServicePostPageState extends State<CreateServicePostPage> {
     final kycName = KycService().data.personal.fullName.trim();
     _providerNameController.text = kycName.isNotEmpty
         ? kycName
-        : 'Dilan Sandaruwan';
+        : 'Service Provider';
 
     final kycSelected = KycService().data.skills.selectedCategories;
     _selectedCategory =
@@ -406,7 +406,7 @@ class _CreateServicePostPageState extends State<CreateServicePostPage> {
       category: _selectedCategory,
       providerName: _providerNameController.text.trim().isNotEmpty
           ? _providerNameController.text.trim()
-          : 'Dilan Sandaruwan',
+          : 'Service Provider',
       serviceArea: _selectedAreas.join(', '),
       completedServicesCount: _completedJobsCount,
       yearsOfExperience: _yearsOfExperience,
@@ -804,7 +804,7 @@ class _CreateServicePostPageState extends State<CreateServicePostPage> {
                                         ),
                                         SizedBox(width: 2),
                                         Text(
-                                          'KYC',
+                                          'Verified',
                                           style: TextStyle(
                                             fontSize: 9.5,
                                             fontWeight: FontWeight.bold,
@@ -1164,7 +1164,7 @@ class _CreateServicePostPageState extends State<CreateServicePostPage> {
                               ),
                               SizedBox(width: 3),
                               Text(
-                                'KYC Database',
+                                'Verified Profile',
                                 style: TextStyle(
                                   fontSize: 10,
                                   fontWeight: FontWeight.bold,
@@ -1237,7 +1237,7 @@ class _CreateServicePostPageState extends State<CreateServicePostPage> {
                                       ),
                                       const SizedBox(height: 2),
                                       const Text(
-                                        'Verified via KYC Document Uploads',
+                                        'Verified via Account Verification Documents',
                                         style: TextStyle(
                                           fontSize: 10.5,
                                           color: Color(0xFF16A34A),
@@ -1303,7 +1303,7 @@ class _CreateServicePostPageState extends State<CreateServicePostPage> {
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
-                                'No certifications on record yet. Complete your KYC Verification to display official badges.',
+                                'No certifications on record yet. Complete Account Verification to display official badges.',
                                 style: TextStyle(
                                   fontSize: 12,
                                   color: Colors.grey.shade600,
@@ -1324,7 +1324,7 @@ class _CreateServicePostPageState extends State<CreateServicePostPage> {
                         const SizedBox(width: 5),
                         Expanded(
                           child: Text(
-                            'Certificates & service proofs are securely linked to your KYC profile and cannot be edited manually (read-only).',
+                            'Certificates & service proofs are securely linked to your verified profile and cannot be edited manually (read-only).',
                             style: TextStyle(
                               fontSize: 10.5,
                               color: Colors.grey.shade600,

@@ -33,10 +33,10 @@ export default function AnalyticsView({
   topDistricts = [],
 }) {
   const COLORS = ['#1B4D3E', '#2D6A4F', '#2BAAAA', '#00838F', '#E53935', '#E09000', '#6C63FF'];
-  const totalEscrowThroughput = monthlyFinancialData.reduce(
+  const totalBookingVolume = monthlyFinancialData.reduce(
     (sum, item) => sum + Number(item.escrowVolume || 0),
     0
-  ) || Number(stats?.escrowBalance || 0);
+  );
   const totalCommission = monthlyFinancialData.reduce(
     (sum, item) => sum + Number(item.revenue || 0),
     0
@@ -66,8 +66,8 @@ export default function AnalyticsView({
       {/* Top 3 High Level Summary Cards (Live PostgreSQL Totals) */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
         <div className="p-6 rounded-2xl bg-white border border-slate-200/90 shadow-xs">
-          <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Total Booking & Escrow Throughput</span>
-          <div className="text-2xl font-black text-[#1B4D3E] mt-1">LKR {totalEscrowThroughput.toLocaleString()}</div>
+          <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Total Booking Volume</span>
+          <div className="text-2xl font-black text-[#1B4D3E] mt-1">LKR {totalBookingVolume.toLocaleString()}</div>
           <span className="text-xs text-emerald-600 font-medium mt-1 flex items-center gap-1">
             <TrendingUp className="w-3.5 h-3.5" /> Live Database Volume
           </span>
@@ -90,12 +90,12 @@ export default function AnalyticsView({
       <div className="p-6 rounded-2xl bg-white border border-slate-200/90 shadow-xs space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
-            <h3 className="text-base font-bold text-[#1A3C5E]">Escrow Volume vs Platform Revenue Growth</h3>
-            <p className="text-xs text-slate-400">Monthly breakdown of gross customer escrow deposits and net platform earnings</p>
+            <h3 className="text-base font-bold text-[#1A3C5E]">Booking Volume vs Platform Revenue</h3>
+            <p className="text-xs text-slate-400">Monthly breakdown of customer booking volume and net platform earnings</p>
           </div>
           <div className="flex items-center space-x-3 text-xs">
             <span className="flex items-center gap-1 text-[#2D6A4F] font-semibold">
-              <span className="w-3 h-3 rounded-sm bg-[#2D6A4F]"></span> Escrow Volume
+              <span className="w-3 h-3 rounded-sm bg-[#2D6A4F]"></span> Booking Volume
             </span>
             <span className="flex items-center gap-1 text-teal-600 font-semibold">
               <span className="w-3 h-3 rounded-sm bg-[#2BAAAA]"></span> Net Commission
@@ -127,7 +127,7 @@ export default function AnalyticsView({
               <Tooltip
                 formatter={(val, name) => [
                   `LKR ${Number(val).toLocaleString()}`,
-                  name === 'escrowVolume' ? 'Escrow Volume' : 'Net Revenue',
+                  name === 'escrowVolume' ? 'Booking Volume' : 'Net Revenue',
                 ]}
                 contentStyle={{
                   backgroundColor: '#ffffff',

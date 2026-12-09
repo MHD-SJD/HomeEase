@@ -408,7 +408,7 @@ class CustomerJobPostService extends ChangeNotifier {
   }) {
     // 1. Fetch provider verified name & experience from KYC database
     final kycName = KycService().data.personal.fullName.trim();
-    final providerName = kycName.isNotEmpty ? kycName : 'Dilan Sandaruwan';
+    final providerName = kycName.isNotEmpty ? kycName : 'Service Provider';
 
     final kycExp = KycService().data.skills.yearsOfExperience.trim();
     final yearsOfExperience = kycExp.isNotEmpty
@@ -455,7 +455,7 @@ class CustomerJobPostService extends ChangeNotifier {
     // 3. Trade badges from KYC
     final List<String> verifiedBadges = [
       'NVQ Level 4 Certified',
-      'KYC Verified Provider',
+      'Verified Provider',
       'Govt Registered Contractor',
     ];
 

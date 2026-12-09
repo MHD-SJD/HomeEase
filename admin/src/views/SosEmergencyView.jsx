@@ -25,40 +25,34 @@ export default function SosEmergencyView({
 
   return (
     <div className="p-8 space-y-6 max-w-7xl mx-auto">
-      {/* Safety Console Header */}
-      <div className="p-6 rounded-2xl bg-gradient-to-r from-red-700 via-rose-700 to-red-800 text-white shadow-xl shadow-red-950/20 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-        <div className="flex items-center space-x-4">
-          <div className="p-3 bg-white/20 rounded-2xl backdrop-blur-sm animate-pulse">
-            <Radio className="w-8 h-8 text-white" />
+      {/* Clean Safety Header */}
+      <div className="p-5 rounded-2xl bg-gradient-to-r from-red-700 to-rose-700 text-white shadow-md flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+        <div className="flex items-center space-x-3.5">
+          <div className="p-2.5 bg-white/20 rounded-xl">
+            <Radio className="w-6 h-6 text-white" />
           </div>
           <div>
-            <div className="flex items-center space-x-2">
-              <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-widest bg-white text-red-700">
-                LIVE COMMAND CENTER
-              </span>
-              <span className="text-xs text-red-200">24/7 HomeEase Safety Incident Protocol</span>
-            </div>
-            <h2 className="text-xl font-extrabold mt-1">In-App SOS Emergency Protection</h2>
+            <h2 className="text-lg font-extrabold">SOS Emergency Monitor</h2>
             <p className="text-xs text-red-100">
-              Immediate geo-tracked safety monitoring for active home service bookings in Sri Lanka
+              Live safety alerts and emergency hotlines
             </p>
           </div>
         </div>
 
-        <div className="flex items-center space-x-3">
+        <div className="flex items-center space-x-2.5">
           <a
             href="tel:119"
-            className="px-4 py-2.5 bg-white text-red-700 hover:bg-red-50 rounded-xl text-xs font-black shadow transition flex items-center gap-2"
+            className="px-3.5 py-2 bg-white text-red-700 hover:bg-red-50 rounded-xl text-xs font-black shadow-xs transition flex items-center gap-1.5"
           >
-            <PhoneCall className="w-4 h-4" />
-            <span>Sri Lanka Police Hotline 119</span>
+            <PhoneCall className="w-3.5 h-3.5" />
+            <span>Police 119</span>
           </a>
           <a
             href="tel:1990"
-            className="px-4 py-2.5 bg-red-900/60 hover:bg-red-900 text-white border border-red-400/40 rounded-xl text-xs font-bold transition flex items-center gap-2"
+            className="px-3.5 py-2 bg-red-900/60 hover:bg-red-900 text-white border border-red-400/40 rounded-xl text-xs font-bold transition flex items-center gap-1.5"
           >
-            <PhoneCall className="w-4 h-4" />
-            <span>Suwa Seriya 1990</span>
+            <PhoneCall className="w-3.5 h-3.5" />
+            <span>Ambulance 1990</span>
           </a>
         </div>
       </div>

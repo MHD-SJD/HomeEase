@@ -83,7 +83,7 @@ class _IdentityDocumentsPageState extends State<IdentityDocumentsPage> {
     return Scaffold(
       backgroundColor: const Color(0xFFF6F9F7),
       appBar: AppBar(
-        title: const Text('KYC Verification', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+        title: const Text('Account Verification', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
         backgroundColor: Colors.white,
         elevation: 0.5,
         leading: IconButton(
@@ -246,7 +246,7 @@ class _IdentityDocumentsPageState extends State<IdentityDocumentsPage> {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'Simulated storage: In this demo, documents are previewed locally and are not saved on external cloud servers.',
+                        'Your identity documents are securely stored for admin verification.',
                         style: TextStyle(fontSize: 11, color: Colors.grey.shade700),
                       ),
                     ),

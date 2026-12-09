@@ -269,7 +269,7 @@ class _LoginPageState extends State<LoginPage>
                             fontWeight: FontWeight.w600,
                           ),
                           decoration: InputDecoration(
-                            hintText: 'demo@email.com',
+                            hintText: 'you@email.com',
                             hintStyle: TextStyle(
                               color: _kSubtext.withValues(alpha: 0.8),
                               fontSize: 14,
