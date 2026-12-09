@@ -88,6 +88,8 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
   }
 
   double _liveRating(CaregiverPerson c) {
+    final cnt = _liveReviewCount(c);
+    if (cnt <= 0) return 0.0;
     final v = _liveProvider?['rating'];
     if (v is num) return v.toDouble();
     if (v != null) return double.tryParse(v.toString()) ?? c.rating;
@@ -1892,10 +1894,7 @@ class _CaregiverDetailPageState extends State<CaregiverDetailPage>
                             ),
                             if (_liveVerificationStatus().toLowerCase() ==
                                     'verified' ||
-                                (_liveProvider == null &&
-                                    c.tags.any(
-                                      (t) => t.toLowerCase() == 'verified',
-                                    ))) ...[
+                                (_liveProvider == null && c.isVerified)) ...[
                               const SizedBox(width: 6),
                               const Icon(
                                 Icons.verified_rounded,

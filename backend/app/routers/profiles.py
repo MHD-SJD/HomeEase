@@ -311,8 +311,10 @@ def _extract_provider_extra(row: Dict[str, Any]) -> Dict[str, Any]:
     kyc_skills = [str(s).strip() for s in raw_skills if str(s).strip()] if isinstance(raw_skills, list) else []
 
     ver_status = (row.get("verification_status") or "").strip()
-    tags = [str(t).strip() for t in (row.get("tags") or []) if str(t).strip()]
-    if ver_status.lower() == "verified" and not any(t.lower() == "verified" for t in tags):
+    is_verified = ver_status.lower() == "verified"
+    raw_tags = [str(t).strip() for t in (row.get("tags") or []) if str(t).strip()]
+    tags = [t for t in raw_tags if t.lower() != "verified"]
+    if is_verified:
         tags.insert(0, "Verified")
 
     return {
@@ -364,12 +366,14 @@ async def list_providers(
     where_clause = " AND ".join(conditions)
     query = f"""
         SELECT id, first_name, last_name, headline, category, city, district,
-               rating, review_count, years_of_experience, hourly_rate, bio,
+               COALESCE((SELECT ROUND(AVG(pr.rating)::numeric, 2) FROM provider_reviews pr WHERE pr.provider_profile_id = provider_profiles.id), 0.0) AS live_rating,
+               (SELECT COUNT(*) FROM provider_reviews pr WHERE pr.provider_profile_id = provider_profiles.id) AS live_review_count,
+               years_of_experience, hourly_rate, bio,
                qualifications, specializations, verification_status, avatar_url,
                kyc_details, tags, is_available
         FROM provider_profiles
         WHERE {where_clause}
-        ORDER BY rating DESC, review_count DESC
+        ORDER BY live_rating DESC, live_review_count DESC
     """
     rows = await fetch_all(query, *params)
 
@@ -444,8 +448,8 @@ async def list_providers(
                 category=r["category"],
                 city=r.get("city") or "",
                 district=extra["district"],
-                rating=float(r.get("rating") if r.get("rating") is not None else 0.0),
-                review_count=int(r.get("review_count") or 0),
+                rating=float(r.get("live_rating") if r.get("live_rating") is not None else 0.0),
+                review_count=int(r.get("live_review_count") or 0),
                 years_of_experience=int(r.get("years_of_experience") if r.get("years_of_experience") is not None else 0),
                 hourly_rate=float(r.get("hourly_rate") or 0.0),
                 bio=extra["bio"],
@@ -478,7 +482,9 @@ async def get_provider(
     row = await fetch_one(
         """
         SELECT id, first_name, last_name, headline, category, city, district,
-               rating, review_count, years_of_experience, hourly_rate, bio,
+               COALESCE((SELECT ROUND(AVG(pr.rating)::numeric, 2) FROM provider_reviews pr WHERE pr.provider_profile_id = provider_profiles.id), 0.0) AS live_rating,
+               (SELECT COUNT(*) FROM provider_reviews pr WHERE pr.provider_profile_id = provider_profiles.id) AS live_review_count,
+               years_of_experience, hourly_rate, bio,
                qualifications, specializations, verification_status, avatar_url,
                kyc_details, tags, is_available
         FROM provider_profiles
@@ -552,8 +558,8 @@ async def get_provider(
         category=row["category"],
         city=row.get("city") or "",
         district=extra["district"],
-        rating=float(row.get("rating") if row.get("rating") is not None else 0.0),
-        review_count=int(row.get("review_count") or 0),
+        rating=float(row.get("live_rating") if row.get("live_rating") is not None else 0.0),
+        review_count=int(row.get("live_review_count") or 0),
         years_of_experience=int(row.get("years_of_experience") if row.get("years_of_experience") is not None else 0),
         hourly_rate=float(row.get("hourly_rate") or 0.0),
         bio=extra["bio"],

@@ -136,7 +136,7 @@ async def init_schema():
         category VARCHAR(100) NOT NULL,
         city VARCHAR(100) DEFAULT 'Colombo',
         district VARCHAR(100) DEFAULT 'Colombo',
-        rating NUMERIC(3, 2) DEFAULT 5.0,
+        rating NUMERIC(3, 2) DEFAULT 0.0,
         review_count INTEGER DEFAULT 0,
         years_of_experience INTEGER DEFAULT 3,
         hourly_rate NUMERIC(10, 2) DEFAULT 3500.00,
@@ -151,7 +151,7 @@ async def init_schema():
         bank_account_number VARCHAR(100) DEFAULT '',
         bank_account_name VARCHAR(150) DEFAULT '',
         bank_branch VARCHAR(100) DEFAULT 'Colombo Main',
-        tags TEXT[] DEFAULT ARRAY['Verified', 'Top Rated'],
+        tags TEXT[] DEFAULT ARRAY[]::TEXT[],
         specializations TEXT DEFAULT '',
         qualifications TEXT DEFAULT '',
         avatar_url TEXT,
@@ -433,6 +433,15 @@ async def init_schema():
     SET headline = TRIM(category) || ' Specialist'
     WHERE LOWER(COALESCE(headline, '')) = 'certified plumber specialist'
       AND LOWER(TRIM(COALESCE(category, ''))) NOT IN ('plumber', 'plumbing', '');
+
+    ALTER TABLE provider_profiles ALTER COLUMN rating SET DEFAULT 0.0;
+    ALTER TABLE provider_profiles ALTER COLUMN tags SET DEFAULT ARRAY[]::TEXT[];
+    UPDATE provider_profiles pp
+    SET rating = COALESCE((SELECT ROUND(AVG(pr.rating)::numeric, 2) FROM provider_reviews pr WHERE pr.provider_profile_id = pp.id), 0.0),
+        review_count = (SELECT COUNT(*) FROM provider_reviews pr WHERE pr.provider_profile_id = pp.id);
+    UPDATE provider_profiles
+    SET tags = array_remove(COALESCE(tags, ARRAY[]::TEXT[]), 'Verified')
+    WHERE LOWER(COALESCE(verification_status, '')) != 'verified';
 
     CREATE TABLE IF NOT EXISTS category_requests (
         id UUID PRIMARY KEY DEFAULT gen_random_uuid(),

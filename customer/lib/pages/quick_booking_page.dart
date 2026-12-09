@@ -149,13 +149,24 @@ class _QuickBookingPageState extends State<QuickBookingPage> {
             final name = '$firstName $lastName'.trim();
             final headline = item['headline']?.toString() ?? 'Home Specialist';
             final city = item['city']?.toString() ?? 'Colombo';
-            final rating = (item['rating'] as num?)?.toDouble() ?? 5.0;
+            final rating = (item['rating'] as num?)?.toDouble() ?? 0.0;
             final reviewCount = (item['review_count'] as num?)?.toInt() ?? 0;
             final yearsExp = (item['years_of_experience'] as num?)?.toInt() ?? 0;
             final profileId = item['profile_id']?.toString();
             final isBusy = item['is_busy'] == true;
             final busyReason = item['busy_reason']?.toString();
             final availStatus = item['availability_status']?.toString() ?? (isBusy ? 'Busy' : 'Free');
+            final verStatus = (item['verification_status'] ?? '').toString().trim();
+            final isVerified = verStatus.toLowerCase() == 'verified';
+            final rawTags = (item['tags'] is List)
+                ? (item['tags'] as List)
+                    .map((e) => e.toString().trim())
+                    .where((e) => e.isNotEmpty && (isVerified || e.toLowerCase() != 'verified'))
+                    .toList()
+                : <String>[];
+            final tags = isVerified
+                ? (rawTags.any((t) => t.toLowerCase() == 'verified') ? rawTags : ['Verified', ...rawTags])
+                : rawTags;
 
             parsed.add(
               CaregiverPerson(
@@ -169,12 +180,13 @@ class _QuickBookingPageState extends State<QuickBookingPage> {
                 location: city,
                 rate: '',
                 isAvailable: !isBusy,
-                tags: const ['Verified', 'Top Rated'],
+                tags: tags,
                 avatarIcon: _categoryIcon(item['category']?.toString() ?? headline),
                 avatarGradient: _avatarGradient(name),
                 isBusy: isBusy,
                 busyReason: busyReason,
                 availabilityStatus: availStatus,
+                isVerified: isVerified,
               ),
             );
           }
@@ -1049,9 +1061,11 @@ class _QuickBookingPageState extends State<QuickBookingPage> {
                                                 ),
                                               ),
                                             ),
-                                            const SizedBox(width: 4),
-                                            const Icon(Icons.verified_rounded,
-                                                size: 16, color: Color(0xFF2BAAAA)),
+                                            if (c.isVerified) ...[
+                                              const SizedBox(width: 4),
+                                              const Icon(Icons.verified_rounded,
+                                                  size: 16, color: Color(0xFF5BC0DE)),
+                                            ],
                                           ],
                                         ),
                                         const SizedBox(height: 3),
@@ -1069,7 +1083,7 @@ class _QuickBookingPageState extends State<QuickBookingPage> {
                                             const Icon(Icons.star_rounded, size: 15, color: _kGold),
                                             const SizedBox(width: 3),
                                             Text(
-                                              '${c.rating} (${c.reviewsCount})',
+                                              '${c.rating.toStringAsFixed(1)} (${c.reviewsCount})',
                                               style: TextStyle(
                                                 color: _kText,
                                                 fontSize: 11,
