@@ -183,15 +183,18 @@ class _LoginPageState extends State<LoginPage> {
                         ),
                         const SizedBox(height: 24),
 
-                        // Modern Hero Brand Logo (HomeEaseSP Navy/Cyan/Amber)
+                        // Modern Hero Brand Icon
                         Center(
                           child: Container(
-                            width: 88,
-                            height: 88,
-                            clipBehavior: Clip.antiAlias,
+                            width: 84,
+                            height: 84,
                             decoration: BoxDecoration(
-                              color: AppColors.primaryNavy,
-                              borderRadius: BorderRadius.circular(24),
+                              gradient: const LinearGradient(
+                                colors: [AppColors.lightMint, Colors.white],
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                              ),
+                              shape: BoxShape.circle,
                               border: Border.all(
                                 color: AppColors.skyCyan.withValues(alpha: 0.45),
                                 width: 2,
@@ -199,22 +202,18 @@ class _LoginPageState extends State<LoginPage> {
                               boxShadow: [
                                 BoxShadow(
                                   color: AppColors.primaryNavy.withValues(
-                                    alpha: 0.22,
+                                    alpha: 0.14,
                                   ),
                                   blurRadius: 18,
                                   offset: const Offset(0, 6),
                                 ),
                               ],
                             ),
-                            child: Image.asset(
-                              'lib/Assets/images/logo_sp.png',
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, _, _) => const Center(
-                                child: Icon(
-                                  Icons.home_repair_service_rounded,
-                                  size: 40,
-                                  color: AppColors.skyCyan,
-                                ),
+                            child: const Center(
+                              child: Icon(
+                                Icons.home_repair_service_rounded,
+                                size: 40,
+                                color: AppColors.slateBlue,
                               ),
                             ),
                           ),

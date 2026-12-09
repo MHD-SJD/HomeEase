@@ -1,7 +1,9 @@
+import base64
 import json
 import uuid
 from datetime import datetime, timezone
 from fastapi import APIRouter, HTTPException, status, Depends
+from fastapi.responses import Response
 from typing import Dict, Any, Optional, List
 from app.database import fetch_one, fetch_all, execute
 from app.auth import get_current_user, get_current_onboarding_user
@@ -669,4 +671,84 @@ async def submit_kyc(
 ):
     """Submits full KYC details for admin verification."""
     return await _save_kyc_payload(payload, current_user, submit=True)
+
+
+@router.post("/kyc/documents/upload")
+async def upload_kyc_document(
+    payload: Dict[str, Any],
+    current_user: Dict[str, Any] = Depends(get_current_onboarding_user),
+):
+    """Stores a real uploaded KYC document (image or PDF) in PostgreSQL kyc_documents."""
+    raw_b64 = (payload.get("file_base64") or payload.get("fileBase64") or "").strip()
+    if not raw_b64:
+        raise HTTPException(status_code=400, detail="No file data provided.")
+    if "," in raw_b64 and raw_b64.startswith("data:"):
+        raw_b64 = raw_b64.split(",", 1)[1]
+    try:
+        file_bytes = base64.b64decode(raw_b64)
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid base64 file data.")
+
+    if len(file_bytes) == 0:
+        raise HTTPException(status_code=400, detail="Uploaded file is empty.")
+    if len(file_bytes) > 6 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="File too large (max 5 MB).")
+
+    doc_type = (payload.get("document_type") or payload.get("documentType") or "document").strip()
+    file_name = (payload.get("file_name") or payload.get("fileName") or f"{doc_type}.jpg").strip()
+    mime_type = (payload.get("mime_type") or payload.get("mimeType") or "image/jpeg").strip()
+
+    row = await fetch_one(
+        """
+        INSERT INTO kyc_documents (user_id, document_type, file_name, mime_type, file_size_bytes, file_data)
+        VALUES ($1, $2, $3, $4, $5, $6)
+        RETURNING id, document_type, file_name, mime_type, file_size_bytes, created_at
+        """,
+        current_user["id"],
+        doc_type,
+        file_name,
+        mime_type,
+        len(file_bytes),
+        file_bytes,
+    )
+    doc_id = str(row["id"])
+    return {
+        "id": doc_id,
+        "documentType": row["document_type"],
+        "fileName": row["file_name"],
+        "mimeType": row["mime_type"],
+        "fileSizeBytes": row["file_size_bytes"],
+        "fileUrl": f"/api/v1/kyc/documents/{doc_id}",
+        "uploadedAt": row["created_at"].isoformat() if row.get("created_at") else datetime.now(timezone.utc).isoformat(),
+    }
+
+
+@router.get("/kyc/documents/{doc_id}")
+async def get_kyc_document(doc_id: str):
+    """Serves a stored KYC document (image or PDF) directly from PostgreSQL."""
+    try:
+        uuid.UUID(doc_id)
+    except ValueError:
+        raise HTTPException(status_code=404, detail="Document not found.")
+
+    row = await fetch_one(
+        """
+        SELECT file_name, mime_type, file_data
+        FROM kyc_documents
+        WHERE id = $1
+        """,
+        doc_id,
+    )
+    if not row or not row.get("file_data"):
+        raise HTTPException(status_code=404, detail="Document not found.")
+
+    safe_name = (row["file_name"] or "document").replace('"', "")
+    return Response(
+        content=bytes(row["file_data"]),
+        media_type=row["mime_type"] or "application/octet-stream",
+        headers={
+            "Content-Disposition": f'inline; filename="{safe_name}"',
+            "Cache-Control": "public, max-age=3600",
+        },
+    )
 

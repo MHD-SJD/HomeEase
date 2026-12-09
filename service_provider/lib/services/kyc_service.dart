@@ -190,6 +190,62 @@ class KycService extends ChangeNotifier {
     }
   }
 
+  /// Upload a real KYC document (image or PDF) to PostgreSQL (`POST /kyc/documents/upload`).
+  Future<KycDocument> uploadKycDocument({
+    required String documentType,
+    required String title,
+    required String fileName,
+    required String mimeType,
+    required Uint8List bytes,
+  }) async {
+    if (bytes.isEmpty) {
+      throw const ApiException(message: 'Selected file is empty.');
+    }
+    if (bytes.length > 5 * 1024 * 1024) {
+      throw const ApiException(
+        message: 'File is too large (max 5 MB). Please choose a smaller file.',
+      );
+    }
+
+    final response = await _apiClient.post(
+      ApiConfig.kycUploadDocument,
+      body: {
+        'document_type': documentType,
+        'file_name': fileName,
+        'mime_type': mimeType,
+        'file_base64': base64Encode(bytes),
+      },
+    );
+
+    if (response is Map<String, dynamic>) {
+      final rawUrl = (response['fileUrl'] ?? response['file_url'] ?? '').toString();
+      String? resolvedUrl;
+      if (rawUrl.isNotEmpty) {
+        if (rawUrl.startsWith('http://') || rawUrl.startsWith('https://')) {
+          resolvedUrl = rawUrl;
+        } else {
+          final origin = Uri.parse(ApiConfig.baseUrl).origin;
+          resolvedUrl = '$origin${rawUrl.startsWith('/') ? rawUrl : '/$rawUrl'}';
+        }
+      }
+      return KycDocument(
+        id: (response['id'] ?? 'DOC-${DateTime.now().millisecondsSinceEpoch}').toString(),
+        title: title,
+        documentType: (response['documentType'] ?? documentType).toString(),
+        fileName: (response['fileName'] ?? fileName).toString(),
+        fileSizeBytes: int.tryParse((response['fileSizeBytes'] ?? bytes.length).toString()) ?? bytes.length,
+        mimeType: (response['mimeType'] ?? mimeType).toString(),
+        uploadedAt: response['uploadedAt'] != null
+            ? DateTime.tryParse(response['uploadedAt'].toString()) ?? DateTime.now()
+            : DateTime.now(),
+        isSimulated: false,
+        uploadProgress: 1.0,
+        fileUrl: resolvedUrl ?? rawUrl,
+      );
+    }
+    throw const ApiException(message: 'Unexpected response while uploading document.');
+  }
+
   void updatePersonal(PersonalDetails personal) {
     _data.personal = personal;
     _data.lastUpdatedAt = DateTime.now();

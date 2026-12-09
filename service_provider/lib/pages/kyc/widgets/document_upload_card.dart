@@ -1,5 +1,11 @@
+import 'dart:typed_data';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+
 import '../../../models/kyc_model.dart';
+import '../../../services/api_client.dart';
+import '../../../services/kyc_service.dart';
 import '../../../theme/app_colors.dart';
 
 class DocumentUploadCard extends StatefulWidget {
@@ -25,8 +31,8 @@ class DocumentUploadCard extends StatefulWidget {
 }
 
 class _DocumentUploadCardState extends State<DocumentUploadCard> {
-  bool _isSimulatingUpload = false;
-  double _uploadProgress = 0.0;
+  final ImagePicker _imagePicker = ImagePicker();
+  bool _isUploading = false;
   String? _errorMessage;
 
   void _showImageSourcePicker() {
@@ -71,40 +77,46 @@ class _DocumentUploadCardState extends State<DocumentUploadCard> {
                 ListTile(
                   leading: Container(
                     padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
+                    decoration: const BoxDecoration(
                       color: AppColors.lightMint,
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(Icons.camera_alt_rounded, color: AppColors.primaryGreen),
+                    child: const Icon(
+                      Icons.camera_alt_rounded,
+                      color: AppColors.primaryGreen,
+                    ),
                   ),
-                  title: const Text('Capture with Camera', style: TextStyle(fontWeight: FontWeight.w600)),
+                  title: const Text(
+                    'Capture with Camera',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
                   subtitle: const Text('Take a clear photo in good lighting'),
                   onTap: () {
                     Navigator.pop(ctx);
-                    _simulateUpload(
-                      sourceName: 'Camera_Capture_${widget.documentType}.jpg',
-                      sizeBytes: 2420100, // 2.3 MB
-                    );
+                    _pickFromImageSource(ImageSource.camera);
                   },
                 ),
                 const Divider(),
                 ListTile(
                   leading: Container(
                     padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
+                    decoration: const BoxDecoration(
                       color: AppColors.lightMint,
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(Icons.photo_library_rounded, color: AppColors.primaryGreen),
+                    child: const Icon(
+                      Icons.photo_library_rounded,
+                      color: AppColors.primaryGreen,
+                    ),
                   ),
-                  title: const Text('Choose from Gallery', style: TextStyle(fontWeight: FontWeight.w600)),
+                  title: const Text(
+                    'Choose from Gallery',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
                   subtitle: const Text('Select existing image from device storage'),
                   onTap: () {
                     Navigator.pop(ctx);
-                    _simulateUpload(
-                      sourceName: '${widget.documentType}_official_scan.jpg',
-                      sizeBytes: 1845600, // 1.76 MB
-                    );
+                    _pickFromImageSource(ImageSource.gallery);
                   },
                 ),
                 const Divider(),
@@ -115,17 +127,19 @@ class _DocumentUploadCardState extends State<DocumentUploadCard> {
                       color: Colors.grey.shade100,
                       shape: BoxShape.circle,
                     ),
-                    child: Icon(Icons.upload_file_rounded, color: Colors.grey.shade700),
+                    child: Icon(
+                      Icons.upload_file_rounded,
+                      color: Colors.grey.shade700,
+                    ),
                   ),
-                  title: const Text('PDF Document (Max 5 MB)', style: TextStyle(fontWeight: FontWeight.w600)),
-                  subtitle: const Text('Upload PDF format document'),
+                  title: const Text(
+                    'PDF / File Manager (Max 5 MB)',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: const Text('Select PDF or image from device files'),
                   onTap: () {
                     Navigator.pop(ctx);
-                    _simulateUpload(
-                      sourceName: '${widget.documentType}_verified.pdf',
-                      sizeBytes: 3120000,
-                      mimeType: 'application/pdf',
-                    );
+                    _pickFromFileManager();
                   },
                 ),
                 const SizedBox(height: 8),
@@ -137,45 +151,108 @@ class _DocumentUploadCardState extends State<DocumentUploadCard> {
     );
   }
 
-  void _simulateUpload({
-    required String sourceName,
-    required int sizeBytes,
-    String mimeType = 'image/jpeg',
+  String _guessMimeType(String fileName) {
+    final lower = fileName.toLowerCase();
+    if (lower.endsWith('.pdf')) return 'application/pdf';
+    if (lower.endsWith('.png')) return 'image/png';
+    if (lower.endsWith('.webp')) return 'image/webp';
+    return 'image/jpeg';
+  }
+
+  Future<void> _pickFromImageSource(ImageSource source) async {
+    try {
+      final picked = await _imagePicker.pickImage(
+        source: source,
+        imageQuality: 75,
+        maxWidth: 1600,
+        maxHeight: 1600,
+      );
+      if (picked == null) return;
+      final bytes = await picked.readAsBytes();
+      final name = picked.name.trim().isNotEmpty
+          ? picked.name.trim()
+          : '${widget.documentType}_${DateTime.now().millisecondsSinceEpoch}.jpg';
+      await _uploadBytesToDb(
+        bytes: bytes,
+        fileName: name,
+        mimeType: _guessMimeType(name),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _errorMessage = 'Could not access ${source == ImageSource.camera ? 'camera' : 'gallery'}: $e';
+      });
+    }
+  }
+
+  Future<void> _pickFromFileManager() async {
+    try {
+      final files = await FilePicker.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: const ['pdf', 'jpg', 'jpeg', 'png'],
+      );
+      if (files.isEmpty) return;
+      final file = files.first;
+      final bytes = await file.readAsBytes();
+      if (bytes.isEmpty) {
+        if (mounted) {
+          setState(() => _errorMessage = 'Could not read selected file.');
+        }
+        return;
+      }
+      final name = file.name.trim().isNotEmpty
+          ? file.name.trim()
+          : '${widget.documentType}.pdf';
+      await _uploadBytesToDb(
+        bytes: bytes,
+        fileName: name,
+        mimeType: _guessMimeType(name),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _errorMessage = 'Could not open file manager: $e';
+      });
+    }
+  }
+
+  Future<void> _uploadBytesToDb({
+    required Uint8List bytes,
+    required String fileName,
+    required String mimeType,
   }) async {
+    if (bytes.length > 5 * 1024 * 1024) {
+      setState(() {
+        _errorMessage = 'File exceeds 5 MB limit. Please select a smaller file.';
+      });
+      return;
+    }
+
     setState(() {
-      _isSimulatingUpload = true;
-      _uploadProgress = 0.05;
+      _isUploading = true;
       _errorMessage = null;
     });
 
-    // Simulate multi-step progress bar
-    for (int i = 1; i <= 10; i++) {
-      await Future.delayed(const Duration(milliseconds: 60));
+    try {
+      final uploadedDoc = await KycService().uploadKycDocument(
+        documentType: widget.documentType,
+        title: widget.title,
+        fileName: fileName,
+        mimeType: mimeType,
+        bytes: bytes,
+      );
+      if (!mounted) return;
+      setState(() => _isUploading = false);
+      widget.onDocumentChanged(uploadedDoc);
+    } catch (e) {
       if (!mounted) return;
       setState(() {
-        _uploadProgress = i / 10.0;
+        _isUploading = false;
+        _errorMessage = e is ApiException
+            ? e.message
+            : 'Upload failed. Please check your internet connection and try again.';
       });
     }
-
-    if (!mounted) return;
-
-    final newDoc = KycDocument(
-      id: 'DOC-${DateTime.now().millisecondsSinceEpoch}',
-      title: widget.title,
-      documentType: widget.documentType,
-      fileName: sourceName,
-      fileSizeBytes: sizeBytes,
-      mimeType: mimeType,
-      uploadedAt: DateTime.now(),
-      isSimulated: true,
-      uploadProgress: 1.0,
-    );
-
-    setState(() {
-      _isSimulatingUpload = false;
-    });
-
-    widget.onDocumentChanged(newDoc);
   }
 
   void _removeDocument() {
@@ -227,7 +304,9 @@ class _DocumentUploadCardState extends State<DocumentUploadCard> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
-                    color: widget.isRequired ? Colors.red.shade50 : Colors.grey.shade100,
+                    color: widget.isRequired
+                        ? Colors.red.shade50
+                        : Colors.grey.shade100,
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(
@@ -235,7 +314,9 @@ class _DocumentUploadCardState extends State<DocumentUploadCard> {
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
-                      color: widget.isRequired ? Colors.red.shade700 : Colors.grey.shade700,
+                      color: widget.isRequired
+                          ? Colors.red.shade700
+                          : Colors.grey.shade700,
                     ),
                   ),
                 ),
@@ -252,78 +333,76 @@ class _DocumentUploadCardState extends State<DocumentUploadCard> {
             ),
             const SizedBox(height: 12),
 
-            if (_isSimulatingUpload) ...[
-              // Uploading state
+            if (_isUploading) ...[
               Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: AppColors.lightMint.withValues(alpha: 0.4),
+                  color: AppColors.lightMint.withValues(alpha: 0.5),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                child: const Row(
                   children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Row(
-                          children: [
-                            SizedBox(
-                              width: 14,
-                              height: 14,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                valueColor: AlwaysStoppedAnimation<Color>(AppColors.primaryGreen),
-                              ),
-                            ),
-                            SizedBox(width: 8),
-                            Text(
-                              'Optimizing & simulating upload...',
-                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.primaryGreen),
-                            ),
-                          ],
+                    SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        valueColor: AlwaysStoppedAnimation<Color>(
+                          AppColors.primaryGreen,
                         ),
-                        Text(
-                          '${(_uploadProgress * 100).toInt()}%',
-                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.primaryGreen),
-                        ),
-                      ],
+                      ),
                     ),
-                    const SizedBox(height: 8),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(4),
-                      child: LinearProgressIndicator(
-                        value: _uploadProgress,
-                        backgroundColor: Colors.white,
-                        valueColor: const AlwaysStoppedAnimation<Color>(AppColors.primaryGreen),
-                        minHeight: 6,
+                    SizedBox(width: 10),
+                    Text(
+                      'Uploading document to server...',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.primaryGreen,
                       ),
                     ),
                   ],
                 ),
               ),
             ] else if (doc != null) ...[
-              // Uploaded State
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF7FAF8),
+                  color: const Color(0xFFF4F7FB),
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppColors.softSage.withValues(alpha: 0.4)),
+                  border: Border.all(
+                    color: AppColors.softSage.withValues(alpha: 0.35),
+                  ),
                 ),
                 child: Row(
                   children: [
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(10),
+                      child: Container(
+                        width: 44,
+                        height: 44,
                         color: AppColors.lightMint,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Icon(
-                        doc.mimeType.contains('pdf') ? Icons.picture_as_pdf_rounded : Icons.image_rounded,
-                        color: AppColors.primaryGreen,
-                        size: 24,
+                        child: (!doc.mimeType.contains('pdf') &&
+                                doc.fileUrl != null &&
+                                doc.fileUrl!.startsWith('http'))
+                            ? Image.network(
+                                doc.fileUrl!,
+                                width: 44,
+                                height: 44,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, _, _) => const Icon(
+                                  Icons.image_rounded,
+                                  color: AppColors.primaryGreen,
+                                  size: 24,
+                                ),
+                              )
+                            : Icon(
+                                doc.mimeType.contains('pdf')
+                                    ? Icons.picture_as_pdf_rounded
+                                    : Icons.image_rounded,
+                                color: AppColors.primaryGreen,
+                                size: 24,
+                              ),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -346,21 +425,27 @@ class _DocumentUploadCardState extends State<DocumentUploadCard> {
                             children: [
                               Text(
                                 doc.formattedSize,
-                                style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: Colors.grey.shade600,
+                                ),
                               ),
                               const SizedBox(width: 8),
                               Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 1,
+                                ),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFEAF6FA),
+                                  color: AppColors.lightMint,
                                   borderRadius: BorderRadius.circular(4),
                                 ),
-                                child: Text(
-                                  'Uploaded',
+                                child: const Text(
+                                  'Saved',
                                   style: TextStyle(
                                     fontSize: 10,
                                     fontWeight: FontWeight.bold,
-                                    color: const Color(0xFF1C2541),
+                                    color: AppColors.slateBlue,
                                   ),
                                 ),
                               ),
@@ -370,12 +455,20 @@ class _DocumentUploadCardState extends State<DocumentUploadCard> {
                       ),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.refresh_rounded, size: 20, color: AppColors.primaryGreen),
+                      icon: const Icon(
+                        Icons.refresh_rounded,
+                        size: 20,
+                        color: AppColors.primaryGreen,
+                      ),
                       tooltip: 'Replace',
                       onPressed: _showImageSourcePicker,
                     ),
                     IconButton(
-                      icon: const Icon(Icons.delete_outline_rounded, size: 20, color: Colors.redAccent),
+                      icon: const Icon(
+                        Icons.delete_outline_rounded,
+                        size: 20,
+                        color: Colors.redAccent,
+                      ),
                       tooltip: 'Remove',
                       onPressed: _removeDocument,
                     ),
@@ -383,26 +476,29 @@ class _DocumentUploadCardState extends State<DocumentUploadCard> {
                 ),
               ),
             ] else ...[
-              // Empty upload trigger button
               InkWell(
                 onTap: _showImageSourcePicker,
                 borderRadius: BorderRadius.circular(12),
                 child: Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 16),
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 18,
+                    horizontal: 16,
+                  ),
                   decoration: BoxDecoration(
                     color: Colors.grey.shade50,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: Colors.grey.shade300,
-                      style: BorderStyle.solid,
-                    ),
+                    border: Border.all(color: Colors.grey.shade300),
                   ),
                   child: Column(
                     children: [
-                      Icon(Icons.cloud_upload_outlined, size: 30, color: Colors.grey.shade600),
+                      Icon(
+                        Icons.cloud_upload_outlined,
+                        size: 30,
+                        color: Colors.grey.shade600,
+                      ),
                       const SizedBox(height: 8),
-                      Text(
+                      const Text(
                         'Tap to upload or take a photo',
                         style: TextStyle(
                           fontSize: 13,
@@ -412,8 +508,11 @@ class _DocumentUploadCardState extends State<DocumentUploadCard> {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        'Supports JPG, PNG or PDF (Max 5MB)',
-                        style: TextStyle(fontSize: 11, color: Colors.grey.shade500),
+                        'Camera, Gallery, or PDF (Max 5 MB)',
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: Colors.grey.shade500,
+                        ),
                       ),
                     ],
                   ),

@@ -236,21 +236,38 @@ export default function ProviderModal({ provider, onClose, onVerify, onSuspend, 
             </h4>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               {docItems.map((item) => {
-                const uploaded = Boolean(item.doc && (item.doc.fileName || item.doc.name || item.doc.path || item.doc.filePath));
+                const uploaded = Boolean(item.doc && (item.doc.fileName || item.doc.name || item.doc.path || item.doc.filePath || item.doc.fileUrl));
                 const fileName = item.doc?.fileName || item.doc?.name || (uploaded ? 'Uploaded' : 'Not uploaded yet');
+                const rawUrl = item.doc?.fileUrl || item.doc?.url || '';
+                const apiBase = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api/v1/admin').replace(/\/api\/v1\/admin\/?$/, '');
+                const fullDocUrl = rawUrl
+                  ? (rawUrl.startsWith('http') ? rawUrl : `${apiBase}${rawUrl.startsWith('/') ? '' : '/'}${rawUrl}`)
+                  : '';
                 return (
                   <div key={item.label} className="p-3 rounded-xl border border-slate-200 bg-slate-50/70 flex items-center justify-between gap-2">
                     <div className="min-w-0">
                       <span className="text-xs font-bold text-slate-800 block">{item.label}</span>
                       <p className="text-[11px] text-slate-500 truncate">{fileName}</p>
                     </div>
-                    <span className={`px-2 py-0.5 rounded text-[10px] font-bold whitespace-nowrap ${
-                      uploaded
-                        ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
-                        : 'bg-amber-100 text-amber-800 border border-amber-300'
-                    }`}>
-                      {uploaded ? 'Uploaded' : 'Missing'}
-                    </span>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {fullDocUrl && (
+                        <a
+                          href={fullDocUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="px-2 py-0.5 rounded bg-[#2D6A4F] hover:bg-[#1B4D3E] text-white text-[10px] font-bold transition"
+                        >
+                          View
+                        </a>
+                      )}
+                      <span className={`px-2 py-0.5 rounded text-[10px] font-bold whitespace-nowrap ${
+                        uploaded
+                          ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                          : 'bg-amber-100 text-amber-800 border border-amber-300'
+                      }`}>
+                        {uploaded ? 'Uploaded' : 'Missing'}
+                      </span>
+                    </div>
                   </div>
                 );
               })}

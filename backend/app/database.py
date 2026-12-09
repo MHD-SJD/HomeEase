@@ -386,6 +386,17 @@ async def init_schema():
         updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
     );
 
+    CREATE TABLE IF NOT EXISTS kyc_documents (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        document_type VARCHAR(100) NOT NULL,
+        file_name VARCHAR(255) NOT NULL,
+        mime_type VARCHAR(100) NOT NULL DEFAULT 'image/jpeg',
+        file_size_bytes INTEGER NOT NULL DEFAULT 0,
+        file_data BYTEA NOT NULL,
+        created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+    );
+
     ALTER TABLE service_categories ADD COLUMN IF NOT EXISTS color VARCHAR(50) DEFAULT '#2BAAAA';
     ALTER TABLE service_categories ADD COLUMN IF NOT EXISTS bg VARCHAR(50) DEFAULT '#E8F8F8';
 
