@@ -1,0 +1,13 @@
+# Environment & Secrets (never commit real passwords/keys)
+backend/.env
+*.env.local
+
+# Python caches & virtualenvs
+**/__pycache__/
+*.py[cod]
+backend/.venv/
+backend/.pytest_cache/
+
+# Node & Vite builds
+admin/node_modules/
+admin/dist/

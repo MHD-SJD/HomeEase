@@ -75,10 +75,13 @@ class _HomePageState extends State<HomePage> {
     LanguageService.instance.addListener(_onServiceChange);
     _quickBookingService.addListener(_onQuickBookingChange);
     _servicePostService.addListener(_onServiceChange);
-    OrderService().fetchOrders();
-    KycService().fetchKycProfile();
-    WalletService.instance.fetchWallet();
-    _servicePostService.fetchInquiries();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      OrderService().fetchOrders();
+      KycService().fetchKycProfile();
+      WalletService.instance.fetchWallet();
+      _servicePostService.fetchInquiries();
+    });
   }
 
   @override

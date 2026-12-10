@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 /// Central API Configuration for the Service Provider App.
 class ApiConfig {
   /// Strict live PostgreSQL Backend mode by default (`false`).
@@ -8,7 +10,7 @@ class ApiConfig {
 
   static const String _envBaseUrl = String.fromEnvironment('API_BASE_URL');
   static const String _productionBaseUrl =
-      'https://homeease-production-f7439074.up.railway.app/api/v1';
+      'https://homeease-production-95bf7e91.up.railway.app/api/v1';
 
   /// Base URL of the backend REST API.
   /// Defaults to the live Railway production backend so APKs work on any phone
@@ -16,6 +18,9 @@ class ApiConfig {
   static String get baseUrl {
     if (_envBaseUrl.isNotEmpty) {
       return _envBaseUrl.replaceAll(RegExp(r'/+$'), '');
+    }
+    if (kDebugMode && (kIsWeb || defaultTargetPlatform == TargetPlatform.windows)) {
+      return 'http://localhost:8000/api/v1';
     }
     return _productionBaseUrl;
   }

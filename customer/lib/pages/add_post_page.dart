@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 import '../services/post_service.dart';
 import '../services/api_client.dart';
 import '../services/theme_service.dart';
+import '../services/user_service.dart';
 import '../validation/validators.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -39,8 +40,14 @@ class _AddPostPageState extends State<AddPostPage> {
   final _titleCtrl = TextEditingController();
   final _descriptionCtrl = TextEditingController();
   final _contactCtrl = TextEditingController();
+  final _additionalContactCtrl = TextEditingController();
+  final _emailCtrl = TextEditingController();
   final _addressCtrl = TextEditingController();
   final _otherServiceCtrl = TextEditingController();
+
+  bool _showAdditionalContact = false;
+  bool _hasRegisteredPhone = false;
+  bool _hasRegisteredEmail = false;
 
   DateTime _selectedDate = DateTime.now();
   TimeOfDay _selectedTime = const TimeOfDay(hour: 10, minute: 0);
@@ -76,7 +83,33 @@ class _AddPostPageState extends State<AddPostPage> {
     if (widget.initialTitle != null) {
       _titleCtrl.text = widget.initialTitle!;
     }
+    _prefillRegisteredContactDetails();
     _loadCategories();
+  }
+
+  Future<void> _prefillRegisteredContactDetails() async {
+    void applyProfile() {
+      final profile = UserService.instance.profile;
+      final phone = profile.phone.trim();
+      final email = profile.email.trim();
+      if (!mounted) return;
+      setState(() {
+        if (phone.isNotEmpty && _contactCtrl.text.trim().isEmpty) {
+          _contactCtrl.text = phone;
+          _hasRegisteredPhone = true;
+        }
+        if (email.isNotEmpty && _emailCtrl.text.trim().isEmpty) {
+          _emailCtrl.text = email;
+          _hasRegisteredEmail = true;
+        }
+      });
+    }
+
+    applyProfile();
+    if (!_hasRegisteredPhone || !_hasRegisteredEmail) {
+      await UserService.instance.syncProfileFromDb();
+      applyProfile();
+    }
   }
 
   void _loadCategories() async {
@@ -111,6 +144,8 @@ class _AddPostPageState extends State<AddPostPage> {
     _titleCtrl.dispose();
     _descriptionCtrl.dispose();
     _contactCtrl.dispose();
+    _additionalContactCtrl.dispose();
+    _emailCtrl.dispose();
     _addressCtrl.dispose();
     _otherServiceCtrl.dispose();
     super.dispose();
@@ -246,6 +281,10 @@ class _AddPostPageState extends State<AddPostPage> {
       title: _titleCtrl.text.trim(),
       description: _descriptionCtrl.text.trim(),
       contactNumber: _contactCtrl.text.trim(),
+      additionalContactNumber: _showAdditionalContact
+          ? _additionalContactCtrl.text.trim()
+          : null,
+      contactEmail: _emailCtrl.text.trim(),
       images: _selectedImages.map((f) => f.path).toList(),
       location: _addressCtrl.text.trim(),
       date: _selectedDate,
@@ -389,55 +428,14 @@ class _AddPostPageState extends State<AddPostPage> {
 
                     const SizedBox(height: 20),
 
-                    // 3. Who Need & Contact Number Row
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // Left: Who Need
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              _buildLabel('Who Need', subtitle: 'Select caregiver / service professional'),
-                              const SizedBox(height: 8),
-                              _buildDropdownField(),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 14),
+                    // 3. Who Need (Service Provider Category — full width)
+                    _buildLabel('Who Need', subtitle: 'Select service provider category'),
+                    const SizedBox(height: 8),
+                    _buildDropdownField(),
 
-                        // Right: Contact Number
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              _buildLabel('Contact Number'),
-                              const SizedBox(height: 8),
-                              _buildInputField(
-                                controller: _contactCtrl,
-                                hint: 'e.g. 077 123 4567',
-                                icon: Icons.phone_outlined,
-                                keyboardType: TextInputType.phone,
-                                inputFormatters: [
-                                  FilteringTextInputFormatter.digitsOnly,
-                                  LengthLimitingTextInputFormatter(10),
-                                ],
-                                validator: (val) {
-                                  if (val == null || val.trim().isEmpty) {
-                                    return 'Please enter contact number';
-                                  }
-                                  return AppValidators.validatePhone(val);
-                                },
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-
-                    // If 'Other' is selected, show custom service input
+                    // If 'Other' is selected, show custom service input right under Who Need
                     if (_selectedWhoNeed == 'Other') ...[
-                      const SizedBox(height: 20),
+                      const SizedBox(height: 16),
                       _buildLabel('Specify Service Professional Needed', subtitle: 'What professional or trade do you require?'),
                       const SizedBox(height: 8),
                       _buildInputField(
@@ -474,6 +472,101 @@ class _AddPostPageState extends State<AddPostPage> {
                         ),
                       ),
                     ],
+
+                    const SizedBox(height: 20),
+
+                    // 4. Customer Contact Number (Full width — auto-filled from registered account)
+                    _buildLabel('Contact Number', subtitle: 'Registered contact number'),
+                    const SizedBox(height: 8),
+                    _buildInputField(
+                      controller: _contactCtrl,
+                      hint: 'e.g. 077 123 4567',
+                      icon: Icons.phone_outlined,
+                      readOnly: _hasRegisteredPhone,
+                      keyboardType: TextInputType.phone,
+                      inputFormatters: _hasRegisteredPhone
+                          ? null
+                          : [
+                              FilteringTextInputFormatter.digitsOnly,
+                              LengthLimitingTextInputFormatter(10),
+                            ],
+                      validator: (val) {
+                        if (val == null || val.trim().isEmpty) {
+                          return 'Please enter contact number';
+                        }
+                        return AppValidators.validatePhone(val);
+                      },
+                    ),
+
+                    const SizedBox(height: 10),
+
+                    // Optional Additional Contact Number toggle / field
+                    if (!_showAdditionalContact)
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton.icon(
+                          onPressed: () {
+                            HapticFeedback.lightImpact();
+                            setState(() => _showAdditionalContact = true);
+                          },
+                          icon: const Icon(Icons.add_call, size: 16, color: _kHeaderGreen),
+                          label: const Text(
+                            'Add another contact number',
+                            style: TextStyle(
+                              color: _kHeaderGreen,
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          style: TextButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                        ),
+                      )
+                    else ...[
+                      const SizedBox(height: 4),
+                      _buildLabel('Additional Contact Number', subtitle: 'Optional'),
+                      const SizedBox(height: 8),
+                      _buildInputField(
+                        controller: _additionalContactCtrl,
+                        hint: 'e.g. 071 234 5678',
+                        icon: Icons.phone_forwarded_outlined,
+                        keyboardType: TextInputType.phone,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                          LengthLimitingTextInputFormatter(10),
+                        ],
+                        suffixIcon: IconButton(
+                          icon: Icon(Icons.close_rounded, size: 18, color: _kSubtext),
+                          tooltip: 'Remove extra number',
+                          onPressed: () {
+                            setState(() {
+                              _additionalContactCtrl.clear();
+                              _showAdditionalContact = false;
+                            });
+                          },
+                        ),
+                        validator: (val) {
+                          if (val == null || val.trim().isEmpty) return null;
+                          return AppValidators.validatePhone(val);
+                        },
+                      ),
+                    ],
+
+                    const SizedBox(height: 16),
+
+                    // 5. Email (Auto-filled from registered account)
+                    _buildLabel('Email', subtitle: 'Registered email'),
+                    const SizedBox(height: 8),
+                    _buildInputField(
+                      controller: _emailCtrl,
+                      hint: 'e.g. name@example.com',
+                      icon: Icons.email_outlined,
+                      readOnly: _hasRegisteredEmail,
+                      keyboardType: TextInputType.emailAddress,
+                      validator: (val) => AppValidators.validateEmail(val),
+                    ),
 
                     const SizedBox(height: 20),
 
@@ -631,6 +724,8 @@ class _AddPostPageState extends State<AddPostPage> {
     TextInputType? keyboardType,
     List<TextInputFormatter>? inputFormatters,
     String? Function(String?)? validator,
+    bool readOnly = false,
+    Widget? suffixIcon,
   }) {
     return Container(
       decoration: BoxDecoration(
@@ -646,14 +741,19 @@ class _AddPostPageState extends State<AddPostPage> {
       ),
       child: TextFormField(
         controller: controller,
+        readOnly: readOnly,
         keyboardType: keyboardType,
         inputFormatters: inputFormatters,
         validator: validator,
-        style: TextStyle(color: _kText, fontSize: 14),
+        style: TextStyle(color: readOnly ? _kSubtext : _kText, fontSize: 14),
         decoration: InputDecoration(
           hintText: hint,
           hintStyle: TextStyle(color: _kSubtext, fontSize: 13),
           prefixIcon: Icon(icon, color: _kHeaderGreen, size: 22),
+          suffixIcon: suffixIcon ??
+              (readOnly
+                  ? Icon(Icons.lock_outline_rounded, size: 17, color: _kSubtext)
+                  : null),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(16),
             borderSide: BorderSide(color: _kBorder),

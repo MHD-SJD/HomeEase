@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../routers/app_routes.dart';
+import '../services/api_client.dart';
 import '../services/auth_service.dart';
 import '../theme/app_colors.dart';
+import '../widgets/email_otp_dialog.dart';
 
 class SignupPage extends StatefulWidget {
   const SignupPage({super.key});
@@ -63,6 +65,64 @@ class _SignupPageState extends State<SignupPage> {
       _isLoading = true;
     });
 
+    // 1. Send 6-digit Email OTP via Gmail SMTP
+    try {
+      await ApiClient().post(
+        '/auth/send-otp',
+        body: {
+          'email': _emailController.text.trim().toLowerCase(),
+          'name': _nameController.text.trim(),
+          'purpose': 'register',
+        },
+      );
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.message),
+          backgroundColor: Colors.redAccent,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
+        ),
+      );
+      return;
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to send verification email: $e'),
+          backgroundColor: Colors.redAccent,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
+        ),
+      );
+      return;
+    }
+
+    if (!mounted) return;
+    setState(() => _isLoading = false);
+
+    // 2. Verify 6-digit OTP entered by the user
+    final isVerified = await showEmailOtpDialog(
+      context,
+      email: _emailController.text.trim(),
+      name: _nameController.text.trim(),
+      purpose: 'register',
+    );
+
+    if (!mounted || !isVerified) return;
+
+    setState(() {
+      _isLoading = true;
+    });
+
+    // 3. Complete Provider Registration
     final success = await AuthService().register(
       fullName: _nameController.text.trim(),
       email: _emailController.text.trim(),

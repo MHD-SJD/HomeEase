@@ -48,7 +48,7 @@ class ApiClient {
 
   static const String _envBaseUrl = String.fromEnvironment('API_BASE_URL');
   static const String _productionBaseUrl =
-      'https://homeease-production-f7439074.up.railway.app/api/v1';
+      'https://homeease-production-95bf7e91.up.railway.app/api/v1';
 
   String _baseUrl = _defaultBaseUrl();
   String? _accessToken;
@@ -58,6 +58,9 @@ class ApiClient {
   static String _defaultBaseUrl() {
     if (_envBaseUrl.isNotEmpty) {
       return _envBaseUrl.replaceAll(RegExp(r'/+$'), '');
+    }
+    if (kDebugMode && (kIsWeb || defaultTargetPlatform == TargetPlatform.windows)) {
+      return 'http://localhost:8000/api/v1';
     }
     return _productionBaseUrl;
   }
@@ -171,7 +174,7 @@ class ApiClient {
             headers: _buildHeaders(authenticated: authenticated),
             body: body != null ? jsonEncode(body) : null,
           )
-          .timeout(const Duration(seconds: 12));
+          .timeout(const Duration(seconds: 25));
 
       return _processResponse(response);
     } catch (e) {
@@ -195,7 +198,7 @@ class ApiClient {
             headers: _buildHeaders(authenticated: authenticated),
             body: body != null ? jsonEncode(body) : null,
           )
-          .timeout(const Duration(seconds: 12));
+          .timeout(const Duration(seconds: 25));
 
       return _processResponse(response);
     } catch (e) {
@@ -216,7 +219,7 @@ class ApiClient {
             headers: _buildHeaders(authenticated: authenticated),
             body: body != null ? jsonEncode(body) : null,
           )
-          .timeout(const Duration(seconds: 12));
+          .timeout(const Duration(seconds: 25));
 
       return _processResponse(response);
     } catch (e) {

@@ -59,16 +59,23 @@ async def create_service_request(
             except ValueError:
                 cat_id = None
 
+        contact_number = (payload.contact_number or current_user.get("phone") or "").strip() or None
+        additional_contact_number = (payload.additional_contact_number or "").strip() or None
+        contact_email = (payload.contact_email or current_user.get("email") or "").strip() or None
+
         row = await conn.fetchrow(
             """
             INSERT INTO service_requests (
                 customer_id, category_id, category_name, title, description, who_need,
-                preferred_date, preferred_start_time, address_line, city, status, is_custom_category
+                preferred_date, preferred_start_time, address_line, city,
+                contact_number, additional_contact_number, contact_email,
+                status, is_custom_category
             ) VALUES (
-                $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'open', $11
+                $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, 'open', $14
             )
             RETURNING id, customer_id, category_id, category_name, title, description, who_need,
                       preferred_date, preferred_start_time, address_line, city,
+                      contact_number, additional_contact_number, contact_email,
                       status, is_custom_category, created_at
             """,
             current_user["id"],
@@ -81,6 +88,9 @@ async def create_service_request(
             payload.preferred_start_time,
             payload.address_line,
             payload.city,
+            contact_number,
+            additional_contact_number,
+            contact_email,
             is_custom,
         )
 
@@ -133,6 +143,7 @@ async def get_my_service_requests(
         query = """
             SELECT id, customer_id, category_id, title, description, who_need,
                    preferred_date, preferred_start_time, address_line, city,
+                   contact_number, additional_contact_number, contact_email,
                    status, selected_provider_name, selected_at, created_at
             FROM service_requests
             WHERE customer_id = $1
@@ -202,6 +213,7 @@ async def list_open_service_requests(
         query = f"""
             SELECT id, customer_id, category_id, title, description, who_need,
                    preferred_date, preferred_start_time, address_line, city,
+                   contact_number, additional_contact_number, contact_email,
                    status, created_at
             FROM service_requests
             {where_clause}
@@ -232,6 +244,7 @@ async def get_service_request_detail(
             """
             SELECT id, customer_id, category_id, title, description, who_need,
                    preferred_date, preferred_start_time, address_line, city,
+                   contact_number, additional_contact_number, contact_email,
                    status, created_at
             FROM service_requests
             WHERE id = $1

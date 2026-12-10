@@ -10,6 +10,8 @@ class CarePost {
   final String title;       // What do you need?
   final String? description;
   final String? contactNumber;
+  final String? additionalContactNumber;
+  final String? contactEmail;
   final List<String> images;
   final String location;
   final DateTime date;
@@ -24,6 +26,8 @@ class CarePost {
     required this.title,
     this.description,
     this.contactNumber,
+    this.additionalContactNumber,
+    this.contactEmail,
     this.images = const [],
     required this.location,
     required this.date,
@@ -186,6 +190,10 @@ class PostService extends ChangeNotifier {
               CarePost(
                 id: id,
                 title: title,
+                description: desc,
+                contactNumber: item['contact_number']?.toString(),
+                additionalContactNumber: item['additional_contact_number']?.toString(),
+                contactEmail: item['contact_email']?.toString(),
                 location: location,
                 date: pDate,
                 time: timeStr,
@@ -217,6 +225,8 @@ class PostService extends ChangeNotifier {
     required String title,
     String? description,
     String? contactNumber,
+    String? additionalContactNumber,
+    String? contactEmail,
     List<String> images = const [],
     required String location,
     required DateTime date,
@@ -258,6 +268,10 @@ class PostService extends ChangeNotifier {
                 : '$whoNeed requested: ${title.trim()}',
             'who_need': whoNeed.trim(),
             'contact_number': contactNumber?.trim(),
+            if (additionalContactNumber != null && additionalContactNumber.trim().isNotEmpty)
+              'additional_contact_number': additionalContactNumber.trim(),
+            if (contactEmail != null && contactEmail.trim().isNotEmpty)
+              'contact_email': contactEmail.trim(),
             'preferred_date': dateIso,
             'preferred_start_time': time.trim(),
             'address_line': location.trim().isNotEmpty ? location.trim() : 'Colombo',
@@ -282,6 +296,12 @@ class PostService extends ChangeNotifier {
       title: title.trim(),
       description: description?.trim(),
       contactNumber: contactNumber?.trim(),
+      additionalContactNumber: additionalContactNumber?.trim().isNotEmpty == true
+          ? additionalContactNumber!.trim()
+          : null,
+      contactEmail: contactEmail?.trim().isNotEmpty == true
+          ? contactEmail!.trim()
+          : null,
       images: images,
       location: location.trim(),
       date: date,

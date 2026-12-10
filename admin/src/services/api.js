@@ -3,7 +3,7 @@
 
 export const API_BASE = (
   import.meta.env.VITE_API_BASE_URL ||
-  'https://homeease-production-f7439074.up.railway.app/api/v1/admin'
+  'https://homeease-production-95bf7e91.up.railway.app/api/v1/admin'
 ).replace(/\/+$/, '');
 
 export const AdminApi = {

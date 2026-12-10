@@ -413,6 +413,9 @@ async def init_schema():
     ALTER TABLE service_requests ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP;
     ALTER TABLE service_requests ADD COLUMN IF NOT EXISTS selected_at TIMESTAMP WITH TIME ZONE;
     ALTER TABLE service_requests ADD COLUMN IF NOT EXISTS selected_provider_name VARCHAR(150);
+    ALTER TABLE service_requests ADD COLUMN IF NOT EXISTS contact_number VARCHAR(50);
+    ALTER TABLE service_requests ADD COLUMN IF NOT EXISTS additional_contact_number VARCHAR(50);
+    ALTER TABLE service_requests ADD COLUMN IF NOT EXISTS contact_email VARCHAR(255);
     ALTER TABLE quotations ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP;
     ALTER TABLE quotations ADD COLUMN IF NOT EXISTS provider_phone VARCHAR(50);
     ALTER TABLE quotations ADD COLUMN IF NOT EXISTS provider_category VARCHAR(100);
@@ -453,6 +456,18 @@ async def init_schema():
         created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
     );
+
+    CREATE TABLE IF NOT EXISTS email_otps (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        email VARCHAR(255) NOT NULL,
+        purpose VARCHAR(50) NOT NULL DEFAULT 'register',
+        otp_code VARCHAR(10) NOT NULL,
+        is_verified BOOLEAN DEFAULT FALSE,
+        attempts INTEGER DEFAULT 0,
+        expires_at TIMESTAMP WITH TIME ZONE NOT NULL,
+        created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+    );
+    CREATE INDEX IF NOT EXISTS idx_email_otps_email ON email_otps(email);
 
     -- Performance Indexes
     CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);

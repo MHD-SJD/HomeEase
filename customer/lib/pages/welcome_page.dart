@@ -233,38 +233,7 @@ class _WelcomePageState extends State<WelcomePage>
                         ),
                       ),
 
-                      const Spacer(flex: 3),
-
-                      // ── 3 Feature Badges Row ──
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                        children: [
-                          _buildFeatureItem(
-                            icon: Icons.verified_user_rounded,
-                            title: 'Trusted\nProviders',
-                          ),
-                          Container(
-                            width: 1,
-                            height: 36,
-                            color: Colors.white.withValues(alpha: 0.18),
-                          ),
-                          _buildFeatureItem(
-                            icon: Icons.bolt_rounded,
-                            title: 'Quick\nBooking',
-                          ),
-                          Container(
-                            width: 1,
-                            height: 36,
-                            color: Colors.white.withValues(alpha: 0.18),
-                          ),
-                          _buildFeatureItem(
-                            icon: Icons.headset_mic_rounded,
-                            title: 'Reliable\nSupport',
-                          ),
-                        ],
-                      ),
-
-                      const Spacer(flex: 3),
+                      const Spacer(flex: 4),
 
                       // ── Action Buttons ──
                       // 1. Join Button (Solid White Pill)
@@ -356,29 +325,6 @@ class _WelcomePageState extends State<WelcomePage>
           ),
         ],
       ),
-    );
-  }
-
-  Widget _buildFeatureItem({
-    required IconData icon,
-    required String title,
-  }) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, color: _kAccentGreen, size: 28),
-        const SizedBox(height: 8),
-        Text(
-          title,
-          textAlign: TextAlign.center,
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: 11.5,
-            fontWeight: FontWeight.w700,
-            height: 1.25,
-          ),
-        ),
-      ],
     );
   }
 }

@@ -546,83 +546,92 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
 
     return Column(
       children: [
-        // Search and Filters Bar
-        Container(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(18),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFF3A506B), AppColors.deepEvergreen],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
+        // Pinned Title Banner ("Job marketplace" / "Direct & quick bookings")
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+          child: Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [Color(0xFF3A506B), AppColors.deepEvergreen],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(22),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        switch (_selectedSection) {
+                          'Direct' => 'Direct & quick bookings',
+                          'Approved' => 'Your approved jobs',
+                          'Pending' || 'Not selected' => 'Your quotations',
+                          _ => 'Job marketplace',
+                        },
+                        style: const TextStyle(
+                          fontSize: 21,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        switch (_selectedSection) {
+                          'Direct' =>
+                            'Personal & instant booking requests sent directly to you',
+                          'Approved' =>
+                            'Customer-approved work, ready to continue',
+                          'Pending' =>
+                            'Track quotations awaiting customer approval',
+                          'Not selected' => 'Your quotation history',
+                          _ =>
+                            'Browse customer posts and send your quotation',
+                        },
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: Color(0xFFCAE8DC),
+                        ),
+                      ),
+                    ],
                   ),
-                  borderRadius: BorderRadius.circular(24),
                 ),
-                child: Row(
+                const SizedBox(width: 10),
+                Container(
+                  padding: const EdgeInsets.all(11),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: .12),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Icon(
+                    _selectedSection == 'Direct'
+                        ? Icons.flash_on_rounded
+                        : Icons.work_outline_rounded,
+                    color: Colors.white,
+                    size: 26,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        Expanded(
+          child: NestedScrollView(
+            headerSliverBuilder: (context, innerBoxIsScrolled) => [
+              SliverToBoxAdapter(
+                child: Column(
                   children: [
-                    Expanded(
+                    // Scrollable Cards, Search and Filters Bar
+                    Container(
+                      padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            switch (_selectedSection) {
-                              'Direct' => 'Direct & quick bookings',
-                              'Approved' => 'Your approved jobs',
-                              'Pending' || 'Not selected' => 'Your quotations',
-                              _ => 'Job marketplace',
-                            },
-                            style: const TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.w700,
-                              color: Colors.white,
-                            ),
-                          ),
-                          const SizedBox(height: 5),
-                          Text(
-                            switch (_selectedSection) {
-                              'Direct' =>
-                                'Personal & instant booking requests sent directly to you',
-                              'Approved' =>
-                                'Customer-approved work, ready to continue',
-                              'Pending' =>
-                                'Track quotations awaiting customer approval',
-                              'Not selected' => 'Your quotation history',
-                              _ =>
-                                'Browse customer posts and send your quotation',
-                            },
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: Color(0xFFCAE8DC),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: .12),
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: Icon(
-                        _selectedSection == 'Direct'
-                            ? Icons.flash_on_rounded
-                            : Icons.work_outline_rounded,
-                        color: Colors.white,
-                        size: 27,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 14),
-              _buildSectionTabs(),
+                          _buildSectionTabs(),
               if (_selectedSection != 'Direct') ...[
                 const SizedBox(height: 10),
                 _buildPostSubTabs(),
@@ -791,14 +800,15 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
               style: const TextStyle(color: Colors.redAccent),
             ),
           ),
-        if (_selectedSection == 'Direct')
-          Expanded(child: _buildDirectBookings())
-        else if (_selectedSection == 'Approved')
-          Expanded(child: _buildApprovedJobs())
-        else
-          // Posts List
-          Expanded(
-            child: RefreshIndicator(
+            ],
+          ),
+        ),
+      ],
+      body: _selectedSection == 'Direct'
+          ? _buildDirectBookings()
+          : _selectedSection == 'Approved'
+          ? _buildApprovedJobs()
+          : RefreshIndicator(
               color: AppColors.primaryGreen,
               onRefresh: _refreshAll,
               child: posts.isEmpty
@@ -862,6 +872,7 @@ class _JobsPageState extends State<JobsPage> with WidgetsBindingObserver {
                     ),
             ),
           ),
+        ),
       ],
     );
   }

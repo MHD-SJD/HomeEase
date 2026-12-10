@@ -313,8 +313,25 @@ class _PeoplesPageState extends State<PeoplesPage>
             ..clear()
             ..addAll(_defaultCategories);
         }
+        String resolvedSelected = _selectedCategory;
+        if (resolvedSelected != 'All' &&
+            !names.any((e) => e.toLowerCase() == resolvedSelected.toLowerCase())) {
+          final selCanon = _detectCategory('', resolvedSelected).toLowerCase();
+          final matched = names.firstWhere(
+            (e) => _detectCategory('', e).toLowerCase() == selCanon,
+            orElse: () => '',
+          );
+          if (matched.isNotEmpty) {
+            resolvedSelected = matched;
+          } else {
+            names.add(resolvedSelected);
+          }
+        }
         if (mounted) {
-          setState(() => _categories = names);
+          setState(() {
+            _categories = names;
+            _selectedCategory = resolvedSelected;
+          });
         }
       }
     } catch (_) {}
@@ -678,7 +695,9 @@ class _PeoplesPageState extends State<PeoplesPage>
             children: [
               GestureDetector(
                 onTap: () {
-                  if (widget.onNavigateTab != null) {
+                  if (Navigator.canPop(context)) {
+                    Navigator.pop(context);
+                  } else if (widget.onNavigateTab != null) {
                     widget.onNavigateTab!(0);
                   } else {
                     Navigator.pushReplacementNamed(context, AppRoutes.home);
@@ -698,9 +717,11 @@ class _PeoplesPageState extends State<PeoplesPage>
                   ),
                 ),
               ),
-              const Text(
-                'Service Provider Team',
-                style: TextStyle(
+              Text(
+                _selectedCategory == 'All'
+                    ? 'Service Provider Team'
+                    : '$_selectedCategory Providers',
+                style: const TextStyle(
                   color: Colors.white,
                   fontSize: 18,
                   fontWeight: FontWeight.w700,

@@ -2,6 +2,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 import 'routers/app_routes.dart';
+import 'services/api_client.dart';
 import 'services/language_service.dart';
 import 'theme/app_colors.dart';
 import 'services/local_state_store.dart';
@@ -9,6 +10,7 @@ import 'services/local_state_store.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await LocalStateStore.instance.initialize();
+  ApiClient().restoreAuthToken();
   runApp(const MyApp());
 }
 

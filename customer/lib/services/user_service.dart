@@ -101,15 +101,20 @@ class UserService extends ChangeNotifier {
             : <String, dynamic>{};
         final pAvatar = p['avatar_url']?.toString().trim() ?? '';
         final uAvatar = u['avatar_url']?.toString().trim() ?? '';
+        final rawBio = p['bio']?.toString().trim() ?? '';
+        final isDefaultBio = rawBio.toLowerCase() == 'customer looking for trusted home services.';
+        final resolvedFullAddress = (p['full_address']?.toString().trim().isNotEmpty == true)
+            ? p['full_address'].toString().trim()
+            : (isDefaultBio ? '' : rawBio);
         _profile = UserProfile(
           id: u['id']?.toString() ?? '',
           fullName: '$firstName $lastName'.trim(),
           email: u['email']?.toString() ?? '',
           phone: u['phone']?.toString() ?? '',
           streetNo: p['street_no']?.toString() ?? '',
-          city: p['city']?.toString() ?? 'Colombo',
-          hometown: p['hometown']?.toString() ?? '',
-          fullAddress: p['full_address']?.toString() ?? '',
+          city: p['city']?.toString().trim() ?? '',
+          hometown: p['hometown']?.toString().trim() ?? '',
+          fullAddress: resolvedFullAddress,
           avatarPath: resolveAvatarUrl(pAvatar.isNotEmpty ? pAvatar : uAvatar),
         );
         notifyListeners();
@@ -149,6 +154,10 @@ class UserService extends ChangeNotifier {
           'last_name': lastName,
           'phone': phone.trim().isNotEmpty ? phone.trim() : null,
           'account_type': 'customer',
+          'street_no': streetNo.trim().isNotEmpty ? streetNo.trim() : null,
+          'city': city.trim().isNotEmpty ? city.trim() : (hometown.trim().isNotEmpty ? hometown.trim() : null),
+          'hometown': hometown.trim().isNotEmpty ? hometown.trim() : null,
+          'full_address': fullAddress.trim().isNotEmpty ? fullAddress.trim() : null,
         },
         authenticated: false,
       );
@@ -172,12 +181,16 @@ class UserService extends ChangeNotifier {
             refreshToken: refreshToken,
           );
 
-          // Update customer profile on backend with location details
+          // Update customer profile on backend with all registered location details
           await ApiClient.instance.put(
             '/profiles/me',
             body: {
               'profile_type': 'customer',
-              'service_area': city.trim().isNotEmpty ? city.trim() : 'Colombo',
+              'street_no': streetNo.trim().isNotEmpty ? streetNo.trim() : null,
+              'city': city.trim().isNotEmpty ? city.trim() : (hometown.trim().isNotEmpty ? hometown.trim() : null),
+              'hometown': hometown.trim().isNotEmpty ? hometown.trim() : null,
+              'full_address': fullAddress.trim().isNotEmpty ? fullAddress.trim() : null,
+              'service_area': city.trim().isNotEmpty ? city.trim() : hometown.trim(),
               'bio': fullAddress.trim(),
             },
           );
@@ -304,7 +317,7 @@ class UserService extends ChangeNotifier {
         }
 
         // Fetch profile details
-        String city = 'Colombo';
+        String city = '';
         String fullAddress = '';
         String streetNo = '';
         String hometown = '';
@@ -312,10 +325,14 @@ class UserService extends ChangeNotifier {
         final profileRes = await ApiClient.instance.get('/profiles/me');
         if (profileRes.isSuccess && profileRes.data is Map) {
           final pMap = profileRes.data as Map;
-          city = pMap['service_area']?.toString() ?? pMap['city']?.toString() ?? 'Colombo';
-          fullAddress = pMap['full_address']?.toString() ?? pMap['bio']?.toString() ?? '';
-          streetNo = pMap['street_no']?.toString() ?? '';
-          hometown = pMap['hometown']?.toString() ?? '';
+          city = pMap['city']?.toString().trim() ?? pMap['service_area']?.toString().trim() ?? '';
+          final rawBio = pMap['bio']?.toString().trim() ?? '';
+          final isDefaultBio = rawBio.toLowerCase() == 'customer looking for trusted home services.';
+          fullAddress = (pMap['full_address']?.toString().trim().isNotEmpty == true)
+              ? pMap['full_address'].toString().trim()
+              : (isDefaultBio ? '' : rawBio);
+          streetNo = pMap['street_no']?.toString().trim() ?? '';
+          hometown = pMap['hometown']?.toString().trim() ?? '';
           profAvatar = pMap['avatar_url']?.toString().trim() ?? '';
         }
 

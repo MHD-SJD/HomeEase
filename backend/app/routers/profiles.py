@@ -41,15 +41,20 @@ async def get_my_profile(current_user: Dict[str, Any] = Depends(get_current_user
     user_row = await fetch_one("SELECT avatar_url FROM users WHERE id = $1", user_id)
     avatar = profile.get("avatar_url") or (user_row.get("avatar_url") if user_row else None)
 
+    raw_bio = (profile.get("bio") or "").strip()
+    is_default_bio = raw_bio.lower() == "customer looking for trusted home services."
+    resolved_full_address = (profile.get("full_address") or "").strip() or ("" if is_default_bio else raw_bio) or None
+    resolved_city = (profile.get("city") or "").strip() or (profile.get("hometown") or "").strip() or ""
+
     return ProfileResponse(
         id=str(profile["id"]),
         user_id=str(profile["user_id"]),
-        service_area=profile.get("service_area") or profile.get("city") or "Colombo",
-        bio=profile.get("bio") or "",
+        service_area=resolved_city or (resolved_full_address or ""),
+        bio=raw_bio,
         street_no=profile.get("street_no"),
-        city=profile.get("city") or "Colombo",
+        city=resolved_city,
         hometown=profile.get("hometown"),
-        full_address=profile.get("full_address"),
+        full_address=resolved_full_address,
         avatar_url=avatar,
         created_at=profile.get("created_at"),
         updated_at=profile.get("updated_at"),
@@ -154,8 +159,8 @@ async def update_my_profile(
     Updates the customer profile details (location, address, bio, avatar).
     """
     user_id = current_user["id"]
-    target_city = payload.city or payload.service_area or "Colombo"
-    target_bio = payload.bio or payload.full_address or ""
+    target_city = (payload.city or payload.service_area or payload.hometown or "").strip() or None
+    target_bio = (payload.bio or payload.full_address or "").strip() or None
 
     profile = await fetch_one(
         """
@@ -186,15 +191,20 @@ async def update_my_profile(
     user_row = await fetch_one("SELECT avatar_url FROM users WHERE id = $1", user_id)
     avatar = profile.get("avatar_url") or (user_row.get("avatar_url") if user_row else None)
 
+    raw_bio = (profile.get("bio") or "").strip()
+    is_default_bio = raw_bio.lower() == "customer looking for trusted home services."
+    resolved_full_address = (profile.get("full_address") or "").strip() or ("" if is_default_bio else raw_bio) or None
+    resolved_city = (profile.get("city") or "").strip() or (profile.get("hometown") or "").strip() or ""
+
     return ProfileResponse(
         id=str(profile["id"]),
         user_id=str(profile["user_id"]),
-        service_area=profile.get("service_area") or profile.get("city") or "Colombo",
-        bio=profile.get("bio") or "",
+        service_area=resolved_city or (resolved_full_address or ""),
+        bio=raw_bio,
         street_no=profile.get("street_no"),
-        city=profile.get("city") or "Colombo",
+        city=resolved_city,
         hometown=profile.get("hometown"),
-        full_address=profile.get("full_address"),
+        full_address=resolved_full_address,
         avatar_url=avatar,
         created_at=profile.get("created_at"),
         updated_at=profile.get("updated_at"),

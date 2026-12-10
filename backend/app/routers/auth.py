@@ -122,7 +122,12 @@ async def register(payload: Dict[str, Any]):
             payload.get("district", "Colombo"),
         )
     else:
-        # Customer Profile
+        # Customer Profile — persist all location fields provided during registration
+        street_no = (payload.get("street_no") or "").strip() or None
+        hometown = (payload.get("hometown") or "").strip() or None
+        full_address = (payload.get("full_address") or "").strip() or None
+        raw_city = (payload.get("city") or payload.get("service_area") or "").strip()
+        resolved_city = raw_city or hometown or (full_address.split(",")[-1].strip() if full_address else "") or "Colombo"
         await execute(
             """
             INSERT INTO user_profiles (
@@ -131,11 +136,11 @@ async def register(payload: Dict[str, Any]):
             VALUES ($1, $2, $3, $4, $5, $6)
             """,
             user_record["id"],
-            payload.get("street_no"),
-            payload.get("city", "Colombo"),
-            payload.get("hometown"),
-            payload.get("full_address"),
-            payload.get("bio", "Customer looking for trusted home services."),
+            street_no,
+            resolved_city,
+            hometown,
+            full_address,
+            payload.get("bio") or full_address or "",
         )
 
     # 6. Welcome Notification
@@ -1298,6 +1303,148 @@ async def verify_oauth_token(payload: Dict[str, Any]):
                 "avatarUrl": pic,
                 "role": role,
             })
+
+
+@router.post("/send-otp")
+async def send_email_otp(payload: Dict[str, Any]):
+    """
+    Generate a 6-digit OTP, store it in PostgreSQL `email_otps` (10-minute expiry),
+    and send it to the user's email address via Gmail SMTP.
+    """
+    import secrets
+    import re
+    from app.services.email_service import send_otp_email
+
+    raw_email = str(payload.get("email") or "").strip().lower()
+    purpose = str(payload.get("purpose") or "register").strip().lower()
+    name = str(payload.get("name") or payload.get("fullName") or payload.get("full_name") or "").strip()
+
+    if not raw_email or not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", raw_email):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Please provide a valid email address.",
+        )
+
+    if purpose == "register":
+        existing = await fetch_one(
+            "SELECT id FROM users WHERE LOWER(email) = $1",
+            raw_email,
+        )
+        if existing:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="An account with this email address already exists. Please sign in instead.",
+            )
+
+    otp_code = f"{secrets.randbelow(900000) + 100000}"
+
+    # Remove older unverified OTPs for this email & purpose
+    await execute(
+        "DELETE FROM email_otps WHERE LOWER(email) = $1 AND purpose = $2 AND is_verified = FALSE",
+        raw_email,
+        purpose,
+    )
+
+    await execute(
+        """
+        INSERT INTO email_otps (email, purpose, otp_code, is_verified, attempts, expires_at)
+        VALUES ($1, $2, $3, FALSE, 0, CURRENT_TIMESTAMP + INTERVAL '10 minutes')
+        """,
+        raw_email,
+        purpose,
+        otp_code,
+    )
+
+    try:
+        await send_otp_email(raw_email, otp_code, recipient_name=name, purpose=purpose)
+    except Exception as exc:
+        await execute(
+            "DELETE FROM email_otps WHERE LOWER(email) = $1 AND otp_code = $2",
+            raw_email,
+            otp_code,
+        )
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to send verification email: {exc}",
+        )
+
+    return {
+        "success": True,
+        "message": f"A 6-digit verification code has been sent to {raw_email}.",
+        "expires_in_seconds": 600,
+    }
+
+
+@router.post("/verify-otp")
+async def verify_email_otp(payload: Dict[str, Any]):
+    """
+    Verify a 6-digit Email OTP against PostgreSQL `email_otps`.
+    """
+    raw_email = str(payload.get("email") or "").strip().lower()
+    otp = str(payload.get("otp") or payload.get("code") or "").strip()
+    purpose = str(payload.get("purpose") or "register").strip().lower()
+
+    if not raw_email or not otp:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Email and 6-digit verification code are required.",
+        )
+
+    record = await fetch_one(
+        """
+        SELECT id, otp_code, attempts, is_verified,
+               (expires_at < CURRENT_TIMESTAMP) AS is_expired
+        FROM email_otps
+        WHERE LOWER(email) = $1 AND purpose = $2
+        ORDER BY created_at DESC
+        LIMIT 1
+        """,
+        raw_email,
+        purpose,
+    )
+
+    if not record:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="No verification code found for this email. Please request a new code.",
+        )
+
+    if record.get("is_verified"):
+        return {"success": True, "verified": True, "message": "Email already verified."}
+
+    if record.get("is_expired"):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Verification code has expired. Please tap Resend Code.",
+        )
+
+    attempts = int(record.get("attempts") or 0)
+    if attempts >= 5:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many failed attempts. Please request a new verification code.",
+        )
+
+    if str(record["otp_code"]).strip() != otp:
+        await execute(
+            "UPDATE email_otps SET attempts = attempts + 1 WHERE id = $1",
+            record["id"],
+        )
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid verification code. Please check your email and try again.",
+        )
+
+    await execute(
+        "UPDATE email_otps SET is_verified = TRUE WHERE id = $1",
+        record["id"],
+    )
+
+    return {
+        "success": True,
+        "verified": True,
+        "message": "Email verified successfully!",
+    }
 
     raise HTTPException(
         status_code=status.HTTP_400_BAD_REQUEST,

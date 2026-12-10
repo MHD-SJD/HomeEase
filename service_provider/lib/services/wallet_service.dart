@@ -150,8 +150,8 @@ class WalletService extends ChangeNotifier {
 
   /// Fetch real wallet balance, payout balance, lifetime earnings, and transactions from PostgreSQL
   Future<void> fetchWallet() async {
+    if (!_apiClient.isAuthenticated) return;
     _isLoading = true;
-    notifyListeners();
     try {
       final res = await _apiClient.get('/provider/wallet');
       if (res is Map<String, dynamic>) {

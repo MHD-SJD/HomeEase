@@ -420,9 +420,16 @@ class _ProfilePageState extends State<ProfilePage>
                   final displayEmail = user.email.trim().isNotEmpty
                       ? user.email.trim()
                       : 'App User';
-                  final locationText = (user.city.trim().isNotEmpty || user.hometown.trim().isNotEmpty)
-                      ? '${user.city.trim().isNotEmpty ? user.city.trim() : user.hometown.trim()}, Sri Lanka'
-                      : 'Colombo, Sri Lanka';
+                  final locationParts = <String>[
+                    if (user.streetNo.trim().isNotEmpty) user.streetNo.trim(),
+                    if (user.hometown.trim().isNotEmpty) user.hometown.trim(),
+                    if (user.city.trim().isNotEmpty) user.city.trim(),
+                  ];
+                  final locationText = user.fullAddress.trim().isNotEmpty
+                      ? user.fullAddress.trim()
+                      : (locationParts.isNotEmpty
+                          ? locationParts.toSet().join(', ')
+                          : 'Location not set');
 
                   return Column(
                     children: [

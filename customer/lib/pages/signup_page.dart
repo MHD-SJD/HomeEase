@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../routes/app_routes.dart';
+import '../services/api_client.dart';
 import '../services/user_service.dart';
 import '../services/theme_service.dart';
 import '../validation/validators.dart';
+import '../widgets/email_otp_dialog.dart';
 
 // ─────────────────────────────────────────────
 //  Dynamic Design tokens via ThemeService
@@ -103,11 +105,51 @@ class _SignupPageState extends State<SignupPage>
     if (_formKey.currentState!.validate()) {
       setState(() => _isLoading = true);
 
-      // Simulating network authentication
-      await Future.delayed(const Duration(milliseconds: 1200));
+      // 1. Send 6-digit Email OTP via Gmail SMTP
+      final otpRes = await ApiClient.instance.post(
+        '/auth/send-otp',
+        body: {
+          'email': _emailCtrl.text.trim().toLowerCase(),
+          'name': _nameCtrl.text.trim(),
+          'purpose': 'register',
+        },
+        authenticated: false,
+      );
+
+      if (!mounted) return;
+
+      if (!otpRes.isSuccess) {
+        setState(() => _isLoading = false);
+        HapticFeedback.heavyImpact();
+        ScaffoldMessenger.of(context).hideCurrentSnackBar();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(otpRes.errorMessage ?? 'Failed to send verification code to your email.'),
+            backgroundColor: const Color(0xFFE53935),
+            duration: const Duration(seconds: 3),
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          ),
+        );
+        return;
+      }
+
+      setState(() => _isLoading = false);
+
+      // 2. Ask user to verify the 6-digit OTP sent to their email
+      final isVerified = await showEmailOtpDialog(
+        context,
+        email: _emailCtrl.text.trim(),
+        name: _nameCtrl.text.trim(),
+        purpose: 'register',
+      );
+
+      if (!mounted || !isVerified) return;
+
+      setState(() => _isLoading = true);
 
       if (mounted) {
-        // Register user account on Backend API
+        // 3. Complete user account registration on Backend API
         final errorMessage = await UserService.instance.registerAccount(
           fullName    : _nameCtrl.text.trim(),
           email       : _emailCtrl.text.trim(),

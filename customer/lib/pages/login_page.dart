@@ -265,41 +265,67 @@ class _LoginPageState extends State<LoginPage>
                           keyboardType: TextInputType.emailAddress,
                           style: TextStyle(
                             color: _kTextDark,
-                            fontSize: 14,
+                            fontSize: 14.5,
                             fontWeight: FontWeight.w600,
                           ),
                           decoration: InputDecoration(
-                            hintText: 'you@email.com',
+                            hintText: 'Enter your email address',
                             hintStyle: TextStyle(
-                              color: _kSubtext.withValues(alpha: 0.8),
-                              fontSize: 14,
+                              color: _kSubtext.withValues(alpha: 0.75),
+                              fontSize: 13.5,
                               fontWeight: FontWeight.w400,
                             ),
-                            prefixIcon: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(Icons.mail_outline_rounded, color: _kSubtext, size: 20),
-                                const SizedBox(width: 8),
-                                Container(
-                                  width: 1.2,
-                                  height: 18,
-                                  color: _kBorder,
-                                ),
-                                const SizedBox(width: 10),
-                              ],
+                            filled: true,
+                            fillColor: ThemeService.instance.isDarkMode
+                                ? const Color(0xFF1C2541)
+                                : Colors.white,
+                            prefixIcon: Padding(
+                              padding: const EdgeInsets.only(left: 14, right: 10),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(Icons.mail_outline_rounded, color: _kHeaderGreen, size: 20),
+                                  const SizedBox(width: 10),
+                                  Container(
+                                    width: 1.2,
+                                    height: 20,
+                                    color: _kBorder,
+                                  ),
+                                ],
+                              ),
                             ),
-                            enabledBorder: UnderlineInputBorder(
-                              borderSide: BorderSide(color: _kBorder, width: 1.5),
+                            prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(14),
+                              borderSide: BorderSide(color: _kBorder, width: 1.4),
                             ),
-                            focusedBorder: const UnderlineInputBorder(
-                              borderSide: BorderSide(color: _kHeaderGreen, width: 2),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(14),
+                              borderSide: BorderSide(
+                                color: ThemeService.instance.isDarkMode
+                                    ? const Color(0xFF3A506B)
+                                    : const Color(0xFFCBD5E1),
+                                width: 1.4,
+                              ),
                             ),
-                            contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(14),
+                              borderSide: const BorderSide(color: _kHeaderGreen, width: 2),
+                            ),
+                            errorBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(14),
+                              borderSide: const BorderSide(color: Color(0xFFE53935), width: 1.4),
+                            ),
+                            focusedErrorBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(14),
+                              borderSide: const BorderSide(color: Color(0xFFE53935), width: 2),
+                            ),
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
                           ),
                           validator: AppValidators.validateEmail,
                         ),
 
-                        const SizedBox(height: 24),
+                        const SizedBox(height: 20),
 
                         // ── Password Label & Input ──
                         Text(
@@ -316,48 +342,74 @@ class _LoginPageState extends State<LoginPage>
                           obscureText: _obscurePassword,
                           style: TextStyle(
                             color: _kTextDark,
-                            fontSize: 14,
+                            fontSize: 14.5,
                             fontWeight: FontWeight.w600,
                           ),
                           decoration: InputDecoration(
-                            hintText: '••••••••',
+                            hintText: 'Enter your password',
                             hintStyle: TextStyle(
-                              color: _kSubtext.withValues(alpha: 0.8),
-                              fontSize: 16,
+                              color: _kSubtext.withValues(alpha: 0.75),
+                              fontSize: 13.5,
                               fontWeight: FontWeight.w400,
                             ),
-                            prefixIcon: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(Icons.lock_outline_rounded, color: _kSubtext, size: 20),
-                                const SizedBox(width: 8),
-                                Container(
-                                  width: 1.2,
-                                  height: 18,
-                                  color: _kBorder,
-                                ),
-                                const SizedBox(width: 10),
-                              ],
+                            filled: true,
+                            fillColor: ThemeService.instance.isDarkMode
+                                ? const Color(0xFF1C2541)
+                                : Colors.white,
+                            prefixIcon: Padding(
+                              padding: const EdgeInsets.only(left: 14, right: 10),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(Icons.lock_outline_rounded, color: _kHeaderGreen, size: 20),
+                                  const SizedBox(width: 10),
+                                  Container(
+                                    width: 1.2,
+                                    height: 20,
+                                    color: _kBorder,
+                                  ),
+                                ],
+                              ),
                             ),
+                            prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
                             suffixIcon: IconButton(
                               icon: Icon(
                                 _obscurePassword
                                     ? Icons.visibility_off_outlined
                                     : Icons.visibility_outlined,
-                                color: _kSubtext,
+                                color: _kHeaderGreen,
                                 size: 20,
                               ),
                               onPressed: () {
                                 setState(() => _obscurePassword = !_obscurePassword);
                               },
                             ),
-                            enabledBorder: UnderlineInputBorder(
-                              borderSide: BorderSide(color: _kBorder, width: 1.5),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(14),
+                              borderSide: BorderSide(color: _kBorder, width: 1.4),
                             ),
-                            focusedBorder: const UnderlineInputBorder(
-                              borderSide: BorderSide(color: _kHeaderGreen, width: 2),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(14),
+                              borderSide: BorderSide(
+                                color: ThemeService.instance.isDarkMode
+                                    ? const Color(0xFF3A506B)
+                                    : const Color(0xFFCBD5E1),
+                                width: 1.4,
+                              ),
                             ),
-                            contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(14),
+                              borderSide: const BorderSide(color: _kHeaderGreen, width: 2),
+                            ),
+                            errorBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(14),
+                              borderSide: const BorderSide(color: Color(0xFFE53935), width: 1.4),
+                            ),
+                            focusedErrorBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(14),
+                              borderSide: const BorderSide(color: Color(0xFFE53935), width: 2),
+                            ),
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
                           ),
                           validator: AppValidators.validatePassword,
                         ),

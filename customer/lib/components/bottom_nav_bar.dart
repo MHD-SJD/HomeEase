@@ -12,10 +12,10 @@ const _kPlusAmberTop    = Color(0xFFF59E0B); // Warm Amber highlight
 const _kPlusAmberBottom = Color(0xFFD97706); // Rich Amber Orange
 const _kBubbleSkyTop    = Color(0xFFD4F1FA); // Soft Bright Sky Cyan tint
 const _kBubbleSkyBottom = Color(0xFFA7E3F5); // Bright Sky Cyan tint
-const _kBubbleSize      = 52.0;
+const _kBubbleSize      = 56.0;
 const _kPillTop         = 14.0;
-const _kPillHeight      = 64.0;
-const _kTotalHeight     = 82.0;
+const _kPillHeight      = 68.0;
+const _kTotalHeight     = 86.0;
 const _kBtnRadius       = 27.0; // 54x54 button
 const _kNotchGap        = 7.5;  // 7.5px gap so button and navbar never touch
 
@@ -47,6 +47,13 @@ class WaterDropNavBar extends StatefulWidget {
     Icons.person_outline_rounded,
   ];
 
+  static const _labels = [
+    'Home',
+    'Providers',
+    'Bookings',
+    'Profile',
+  ];
+
   @override
   State<WaterDropNavBar> createState() => _WaterDropNavBarState();
 }
@@ -60,7 +67,7 @@ class _WaterDropNavBarState extends State<WaterDropNavBar> {
       color: Colors.transparent,
       child: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(28, 2, 28, 12),
+          padding: const EdgeInsets.fromLTRB(18, 2, 18, 12),
           child: SizedBox(
             height: _kTotalHeight,
             child: LayoutBuilder(
@@ -151,23 +158,43 @@ class _WaterDropNavBarState extends State<WaterDropNavBar> {
                               child: SizedBox(
                                 height: _kPillHeight,
                                 child: Center(
-                                  child: AnimatedSwitcher(
-                                    duration: const Duration(milliseconds: 260),
-                                    switchInCurve: Curves.easeOutBack,
-                                    switchOutCurve: Curves.easeIn,
-                                    transitionBuilder: (child, anim) =>
-                                        ScaleTransition(
-                                            scale: anim, child: child),
-                                    child: Icon(
-                                      on
-                                          ? WaterDropNavBar._activeIcons[navIdx]
-                                          : WaterDropNavBar._inactiveIcons[navIdx],
-                                      key: ValueKey('nav_icon_${navIdx}_$on'),
-                                      size: 24,
-                                      color: on
-                                          ? _kPillColor
-                                          : Colors.white.withValues(alpha: 0.65),
-                                    ),
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      AnimatedSwitcher(
+                                        duration: const Duration(milliseconds: 260),
+                                        switchInCurve: Curves.easeOutBack,
+                                        switchOutCurve: Curves.easeIn,
+                                        transitionBuilder: (child, anim) =>
+                                            ScaleTransition(
+                                                scale: anim, child: child),
+                                        child: Icon(
+                                          on
+                                              ? WaterDropNavBar._activeIcons[navIdx]
+                                              : WaterDropNavBar._inactiveIcons[navIdx],
+                                          key: ValueKey('nav_icon_${navIdx}_$on'),
+                                          size: 21,
+                                          color: on
+                                              ? _kPillColor
+                                              : Colors.white.withValues(alpha: 0.72),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        WaterDropNavBar._labels[navIdx],
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 9.5,
+                                          height: 1.0,
+                                          fontWeight: on ? FontWeight.w800 : FontWeight.w600,
+                                          color: on
+                                              ? _kPillColor
+                                              : Colors.white.withValues(alpha: 0.72),
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
                               ),

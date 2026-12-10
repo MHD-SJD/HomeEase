@@ -39,6 +39,13 @@ class Settings:
     SERVER_HOST: str = os.getenv("SERVER_HOST", "0.0.0.0")
     SERVER_PORT: int = int(os.getenv("PORT") or os.getenv("SERVER_PORT") or "8000")
 
+    # Gmail SMTP Email OTP Settings
+    SMTP_HOST: str = os.getenv("SMTP_HOST", "smtp.gmail.com")
+    SMTP_PORT: int = int(os.getenv("SMTP_PORT", "587"))
+    SMTP_EMAIL: str = os.getenv("SMTP_EMAIL", "").strip()
+    SMTP_APP_PASSWORD: str = os.getenv("SMTP_APP_PASSWORD", "").replace(" ", "").strip()
+    SMTP_FROM_NAME: str = os.getenv("SMTP_FROM_NAME", "HomeEase").strip()
+
     # OAuth 2.0 Providers (Google, Facebook, Apple)
     GOOGLE_CLIENT_ID: str = os.getenv("GOOGLE_CLIENT_ID", "")
     GOOGLE_CLIENT_SECRET: str = os.getenv("GOOGLE_CLIENT_SECRET", "")

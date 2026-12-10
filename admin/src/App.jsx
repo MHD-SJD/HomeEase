@@ -902,6 +902,12 @@ export default function App() {
 
               providers={providers}
 
+              customers={customers}
+
+              bookings={bookings}
+
+              reviews={reviews}
+
               sosAlerts={sosAlerts}
 
               monthlyFinancialData={monthlyFinancialData}

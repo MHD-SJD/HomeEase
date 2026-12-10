@@ -22,7 +22,6 @@ import 'peoples_page.dart';
 import 'schedule_page.dart';
 import 'profile_page.dart';
 import 'active_bookings_page.dart';
-import 'service_category_detail_page.dart';
 
 // ─────────────────────────────────────────────
 //  Dynamic Design tokens via ThemeService
@@ -342,8 +341,10 @@ class _HomePageState extends State<HomePage>
                             Navigator.push(
                               context,
                               MaterialPageRoute(
-                                builder: (_) =>
-                                    ServiceCategoryDetailPage(service: s),
+                                builder: (_) => PeoplesPage(
+                                  initialCategory: s.label,
+                                  showBottomNav: false,
+                                ),
                               ),
                             );
                           },

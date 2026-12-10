@@ -12,6 +12,9 @@ class ServiceRequestCreate(BaseModel):
     preferred_start_time: Optional[str] = None
     address_line: Optional[str] = "Colombo"
     city: Optional[str] = "Colombo"
+    contact_number: Optional[str] = None
+    additional_contact_number: Optional[str] = None
+    contact_email: Optional[str] = None
 
 
 class ServiceRequestUpdate(BaseModel):
@@ -36,6 +39,9 @@ class ServiceRequestResponse(BaseModel):
     preferred_start_time: Optional[str] = None
     address_line: Optional[str] = "Colombo"
     city: Optional[str] = "Colombo"
+    contact_number: Optional[str] = None
+    additional_contact_number: Optional[str] = None
+    contact_email: Optional[str] = None
     status: str = "open"
     is_custom_category: Optional[bool] = False
     selected_provider_name: Optional[str] = None

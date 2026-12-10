@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'api_config.dart';
+import 'local_state_store.dart';
 
 /// Custom exception thrown when an API call fails.cd
 class ApiException implements Exception {
@@ -24,7 +25,9 @@ class ApiException implements Exception {
 class ApiClient {
   static final ApiClient _instance = ApiClient._internal();
   factory ApiClient() => _instance;
-  ApiClient._internal();
+  ApiClient._internal() {
+    restoreAuthToken();
+  }
 
   final http.Client _httpClient = http.Client();
   String? _authToken;
@@ -32,14 +35,36 @@ class ApiClient {
   String? get authToken => _authToken;
   bool get isAuthenticated => _authToken != null && _authToken!.isNotEmpty;
 
-  /// Set the JWT Bearer token after login/signup.
-  void setAuthToken(String? token) {
-    _authToken = token;
+  /// Restore persisted JWT Bearer token from LocalStateStore (survives hot restart & app reopen).
+  void restoreAuthToken() {
+    if (!LocalStateStore.instance.isReady) return;
+    final saved = LocalStateStore.instance.read('auth_session');
+    final token = saved?['token']?.toString().trim();
+    if (token != null && token.isNotEmpty) {
+      _authToken = token;
+    }
   }
 
-  /// Clear the JWT Bearer token on logout.
+  /// Set and persist the JWT Bearer token after login/signup.
+  void setAuthToken(String? token) {
+    _authToken = token;
+    if (LocalStateStore.instance.isReady) {
+      unawaited(
+        LocalStateStore.instance.write('auth_session', {
+          'token': token ?? '',
+        }),
+      );
+    }
+  }
+
+  /// Clear the persisted JWT Bearer token on logout.
   void clearAuthToken() {
     _authToken = null;
+    if (LocalStateStore.instance.isReady) {
+      unawaited(
+        LocalStateStore.instance.write('auth_session', {'token': ''}),
+      );
+    }
   }
 
   /// Builds standard HTTP headers including Authorization if available.
