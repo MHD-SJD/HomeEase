@@ -1380,15 +1380,24 @@ async def get_admin_analytics():
         LIMIT 6
         """
     )
-    topup_total = float(
-        await fetch_val("SELECT COALESCE(SUM(amount), 0) FROM wallet_topups WHERE status = 'Approved'") or 0.0
+    topup_rows = await fetch_all(
+        """
+        SELECT
+            TO_CHAR(DATE_TRUNC('month', COALESCE(approved_at, requested_at)), 'Mon') AS month_label,
+            COALESCE(SUM(amount), 0) AS topup_volume
+        FROM wallet_topups
+        WHERE status = 'Approved'
+        GROUP BY DATE_TRUNC('month', COALESCE(approved_at, requested_at))
+        """
     )
+    topup_by_month = {r["month_label"]: round(float(r["topup_volume"] or 0.0), 2) for r in topup_rows}
     monthly_financial = [
         {
             "month": r["month_label"],
             "revenue": round(float(r["commission_revenue"] or 0.0), 2),
             "escrowVolume": round(float(r["booking_volume"] or 0.0), 2),
-            "topups": round(topup_total / max(len(monthly_rows), 1), 2),
+            "topups": topup_by_month.get(r["month_label"], 0.0),
+            "topupVolume": topup_by_month.get(r["month_label"], 0.0),
             "jobs": int(r["jobs_count"] or 0),
         }
         for r in monthly_rows
@@ -1407,9 +1416,10 @@ async def get_admin_analytics():
             sc.bg,
             (SELECT COUNT(*) FROM provider_profiles pp WHERE LOWER(pp.category) = LOWER(sc.name)) AS providers_count,
             (SELECT COUNT(*) FROM bookings b WHERE LOWER(b.category_name) = LOWER(sc.name)) AS bookings_count,
+            (SELECT COALESCE(SUM(b.amount), 0) FROM bookings b WHERE LOWER(b.category_name) = LOWER(sc.name)) AS bookings_revenue,
             (SELECT COUNT(*) FROM service_requests sr WHERE LOWER(COALESCE(sr.category_name, '')) = LOWER(sc.name)) AS requests_count
         FROM service_categories sc
-        ORDER BY bookings_count DESC, providers_count DESC, sc.name ASC
+        ORDER BY bookings_revenue DESC, bookings_count DESC, providers_count DESC, sc.name ASC
         """
     )
     category_distribution = []
@@ -1418,11 +1428,13 @@ async def get_admin_analytics():
         total_activity = int(c["bookings_count"] or 0) + int(c["requests_count"] or 0) + int(c["providers_count"] or 0)
         color_hex = c["color"] or palette[idx % len(palette)]
         total_jobs = int(c["bookings_count"] or 0) + int(c["requests_count"] or 0)
+        cat_revenue = round(float(c["bookings_revenue"] or 0.0), 2)
         category_distribution.append({
             "name": c["name"],
             "value": total_activity if total_activity > 0 else 1,
             "jobs": total_jobs,
             "count": total_jobs,
+            "revenue": cat_revenue,
             "providers": int(c["providers_count"] or 0),
             "color": color_hex,
         })
